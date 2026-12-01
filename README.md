@@ -61,11 +61,11 @@ flowchart TB
     RX -.->|"weak match only"| AI
     AI -.-> H
     H -->|"no"| NONE
-    H -->|"yes: severity · reason · alternatives"| W
+    H -->|"yes:<br/>warning +<br/>alternatives"| W
     H -->|"yes"| RED
     RED --> DB
     DB -.->|"active rules"| RX
-    DB <--> ADMAPI
+    DB -->|"reports & rules"| ADMAPI
     ADMAPI --> RE & ST
     RU -->|"rule changes"| ADMAPI
 ```
@@ -93,18 +93,26 @@ besafe-2026/
 ## Git workflow
 
 ```mermaid
+%%{init: {'theme': 'base', 'gitGraph': {'rotateCommitLabel': false, 'showCommitLabel': true, 'mainBranchName': 'main'}, 'themeVariables': {'fontFamily': 'arial', 'git0': '#1f6feb', 'git1': '#8957e5', 'git2': '#2da44e', 'git3': '#d4a72c', 'gitBranchLabel0': '#ffffff', 'gitBranchLabel1': '#ffffff', 'gitBranchLabel2': '#ffffff', 'gitBranchLabel3': '#ffffff', 'commitLabelColor': '#24292f', 'commitLabelBackground': '#f6f8fa', 'commitLabelFontSize': '12px', 'tagLabelColor': '#ffffff', 'tagLabelBackground': '#1f6feb', 'tagLabelBorder': '#1f6feb', 'tagLabelFontSize': '12px'}}}%%
 gitGraph
-    commit id: "init"
+    commit id: "start"
     branch development
     checkout development
     commit id: "skeleton"
-    branch feature/M6-dom-reader
-    checkout feature/M6-dom-reader
-    commit id: "DOM reader"
+    branch feature/M6-extension
     checkout development
-    merge feature/M6-dom-reader id: "PR approved"
+    branch feature/M8-backend
+    checkout feature/M6-extension
+    commit id: "posts"
+    commit id: "DMs"
+    checkout feature/M8-backend
+    commit id: "API"
+    commit id: "rules"
+    checkout development
+    merge feature/M6-extension id: "PR #1"
+    merge feature/M8-backend id: "PR #2"
     checkout main
-    merge development id: "v0.1" tag: "v0.1"
+    merge development id: "week 2" tag: "v0.1"
 ```
 
 - **`main`**: stable code only. Updated at milestones and tagged (`v0.1`, `v0.2`, `v1.0`).
