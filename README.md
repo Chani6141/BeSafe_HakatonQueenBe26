@@ -1,4 +1,4 @@
-# BeSafe-2026-hackathon queenB
+# BeSafe 2026
 
 **A Chrome extension that makes Instagram safer in the moment.** BeSafe spots harmful text in posts, comments and DMs, warns the user, and suggests a kinder way to respond. An admin dashboard lets the team tune the safety rules and see what is being flagged.
 
@@ -21,41 +21,53 @@ The user always stays in control: BeSafe warns and suggests, it never blocks or 
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph IG["Instagram (instagram.com)"]
-        P["Posts & comments"]
-        D["DMs: history & input box"]
+flowchart TB
+    subgraph IG["1 · Instagram (instagram.com)"]
+        direction LR
+        P["Post descriptions"]
+        C["Comments"]
+        DH["DM history"]
+        DI["DM input box<br/>(before sending)"]
     end
 
-    subgraph EXT["Chrome extension"]
-        R["DOM reader"]
-        UI["Warning badge & popover<br/>reason + safer alternatives"]
+    subgraph EXT["2 · Frontend: Chrome extension"]
+        R["DOM reader<br/>collects text only while BeSafe is on"]
+        W["Warning UI<br/>badge + reason · blur for high severity<br/>safer alternatives for outgoing DMs"]
     end
 
-    subgraph BE["Backend"]
+    subgraph BE["3 · Backend"]
         API["Scan API<br/>POST /api/scan"]
-        RX["Regex rule engine<br/>normalize → match → severity"]
-        AI["AI check<br/>(optional, stretch)"]
-        DB[("Database<br/>rules · redacted reports")]
+        N["Normalize text<br/>lowercase · collapse repeated letters · 0 → o"]
+        RX["Regex rule engine<br/>match rules → category + severity"]
+        AI["AI check<br/>optional · stretch"]
+        H{"Harmful?"}
+        NONE["Nothing shown<br/>flagged: false"]
+        RED["Redact personal details<br/>names · usernames · phones · emails"]
+        DB[("Database<br/>rules · anonymized reports")]
+        ADMAPI["Admin API<br/>/api/rules · /api/reports · /api/stats"]
     end
 
-    subgraph ADM["Admin dashboard"]
-        RU["Rules"]
-        RE["Reports"]
-        ST["Stats"]
+    subgraph ADM["4 · Frontend: Admin dashboard"]
+        direction LR
+        RU["Rules<br/>add · edit · test patterns"]
+        RE["Reports<br/>newest first · filters"]
+        ST["Stats<br/>over time · top rules · severity"]
     end
 
-    P --> R
-    D --> R
-    R -- "text + source" --> API
-    API --> RX
-    RX -.->|weak match only| AI
-    AI -.-> API
-    RX --> DB
-    API -- "flagged · severity · reason · alternatives" --> UI
-    DB --> RE
-    DB --> ST
-    RU -- "rule changes apply on next scan" --> DB
+    P & C & DH & DI --> R
+    R -->|"text + source"| API
+    API --> N --> RX
+    RX --> H
+    RX -.->|"weak match only"| AI
+    AI -.-> H
+    H -->|"no"| NONE
+    H -->|"yes: severity · reason · alternatives"| W
+    H -->|"yes"| RED
+    RED --> DB
+    DB -.->|"active rules"| RX
+    DB <--> ADMAPI
+    ADMAPI --> RE & ST
+    RU -->|"rule changes"| ADMAPI
 ```
 
 1. The extension reads text as it appears on Instagram and sends it to the backend.
@@ -71,11 +83,11 @@ An **optional AI layer** (stretch goal) can double-check "weak" regex matches th
 
 ```
 besafe-2026/
-├── frontend/
-│   ├── extension/         # Chrome extension: reads Instagram, shows warnings
-│   └── admin-dashboard/   # Admin UI: rules, reports, stats
-├── backend/               # Scan API, rules check, database
-└── docs/                  # Spec, Tech Design, API contract, QA
+├── extension/        # Chrome extension (Manifest V3): Instagram DOM reader
+│   └── ui/           # Warning badge, popover, extension popup
+├── backend/          # Scan API, regex rule engine, database
+├── admin-ui/         # Admin dashboard: Rules, Reports, Stats
+└── docs/             # Product spec, Tech Design, API contract, mock JSON, QA & compliance
 ```
 
 ## Git workflow
