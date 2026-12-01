@@ -1,6 +1,19 @@
-# BeSafe 2026
+<div align="center">
 
-**A Chrome extension that makes Instagram safer in the moment.** BeSafe spots harmful text in posts, comments and DMs, warns the user, and suggests a kinder way to respond. An admin dashboard lets the team tune the safety rules and see what is being flagged.
+<img src="assets/besafe-banner.svg" alt="BeSafe 2026 — QueenB Hackathon, Team 8" width="100%">
+
+<br>
+
+![QueenB](https://img.shields.io/badge/QueenB-Hackathon-A38ABB?style=flat-square)
+![Team](https://img.shields.io/badge/Team-08-D9A5BF?style=flat-square&labelColor=30253E)
+![Platform](https://img.shields.io/badge/Platform-Chrome-9EBEDB?style=flat-square&labelColor=30253E)
+![Status](https://img.shields.io/badge/Status-In%20development-B8C99B?style=flat-square&labelColor=30253E)
+
+[The idea](#the-idea) · [Architecture](#how-it-works) · [Repository](#repository-structure) · [Git workflow](#git-workflow) · [Team](#team)
+
+</div>
+
+**Our goal is to build a Chrome extension that makes Instagram safer in the moment.** BeSafe is designed to spot harmful text in posts, comments and DMs, warn the user, and suggest a kinder way to respond. A planned admin dashboard will let the team tune the safety rules and see what is being flagged.
 
 > QueenB Hackathon · Team 8 · 4 weeks · Demo day: **23 December 2026**
 
@@ -18,10 +31,23 @@ Harmful content on social media reaches users before anyone can step in. Platfor
 
 The user always stays in control: BeSafe warns and suggests, it never blocks or reports on its own.
 
+---
+
 ## How it works
+
+<img src="assets/besafe-architecture.svg" alt="Planned system architecture: Instagram, Chrome extension, backend, database and admin dashboard" width="100%">
+
+### Technical flow
 
 ```mermaid
 flowchart TB
+    classDef instagram fill:#FCE4F0,stroke:#B77D9D,color:#321345
+    classDef extension fill:#EDE0FF,stroke:#A38ABB,color:#321345
+    classDef backend fill:#E0F0FF,stroke:#7599B8,color:#162E50
+    classDef dashboard fill:#EAF6D2,stroke:#879E69,color:#263A13
+    classDef decision fill:#321345,stroke:#BBA5DD,color:#FFFFFF
+    classDef optional fill:#F4EEFA,stroke:#A38ABB,stroke-dasharray:5 4,color:#321345
+
     subgraph IG["1 · Instagram (instagram.com)"]
         direction LR
         P["Post descriptions"]
@@ -68,7 +94,15 @@ flowchart TB
     DB -->|"reports & rules"| ADMAPI
     ADMAPI --> RE & ST
     RU -->|"rule changes"| ADMAPI
+    class P,C,DH,DI instagram
+    class R,W extension
+    class API,N,RX,NONE,RED,DB,ADMAPI backend
+    class RU,RE,ST dashboard
+    class H decision
+    class AI optional
 ```
+
+**Diagram legend:** Pink — Instagram · Lavender — Chrome extension · Blue — Backend · Sage — Admin dashboard
 
 1. The extension reads text as it appears on Instagram and sends it to the backend.
 2. The backend normalizes the text and checks it against **regex and keyword rules**. Each rule has a category, a severity, a reason and pre-written safer alternatives.
@@ -76,6 +110,8 @@ flowchart TB
 4. Admins manage rules and review reports and stats in the dashboard.
 
 An **optional AI layer** (stretch goal) can double-check "weak" regex matches that depend on context and rewrite outgoing messages. BeSafe works fully without it.
+
+---
 
 ## Repository structure
 
@@ -90,10 +126,12 @@ besafe-2026/
 └── docs/             # Product spec, Tech Design, API contract, mock JSON, QA & compliance
 ```
 
+---
+
 ## Git workflow
 
 ```mermaid
-%%{init: {'theme': 'base', 'gitGraph': {'rotateCommitLabel': false, 'showCommitLabel': true, 'mainBranchName': 'main'}, 'themeVariables': {'fontFamily': 'arial', 'git0': '#1f6feb', 'git1': '#8957e5', 'git2': '#2da44e', 'git3': '#d4a72c', 'gitBranchLabel0': '#ffffff', 'gitBranchLabel1': '#ffffff', 'gitBranchLabel2': '#ffffff', 'gitBranchLabel3': '#ffffff', 'commitLabelColor': '#24292f', 'commitLabelBackground': '#f6f8fa', 'commitLabelFontSize': '12px', 'tagLabelColor': '#ffffff', 'tagLabelBackground': '#1f6feb', 'tagLabelBorder': '#1f6feb', 'tagLabelFontSize': '12px'}}}%%
+%%{init: {'theme': 'base', 'gitGraph': {'rotateCommitLabel': false, 'showCommitLabel': true, 'mainBranchName': 'main'}, 'themeVariables': {'fontFamily': 'arial', 'git0': '#655078', 'git1': '#A38ABB', 'git2': '#7599B8', 'git3': '#A66F8D', 'gitBranchLabel0': '#ffffff', 'gitBranchLabel1': '#ffffff', 'gitBranchLabel2': '#ffffff', 'gitBranchLabel3': '#ffffff', 'commitLabelColor': '#24292f', 'commitLabelBackground': '#f6f8fa', 'commitLabelFontSize': '12px', 'tagLabelColor': '#ffffff', 'tagLabelBackground': '#655078', 'tagLabelBorder': '#655078', 'tagLabelFontSize': '12px'}}}%%
 gitGraph
     commit id: "start"
     branch development
@@ -132,6 +170,8 @@ A task is done when:
 - [ ] No API keys, passwords or personal data in the code or logs
 - [ ] The Notion status and the relevant docs are updated
 
+---
+
 ## Getting started
 
 > Setup instructions will be added with the project skeleton, after Tech Design.
@@ -141,6 +181,8 @@ git clone <repo-url>
 cd besafe-2026
 git checkout development
 ```
+
+---
 
 ## Team
 
@@ -157,3 +199,11 @@ git checkout development
 - **Notion workspace (tasks & status):** [Hackathon Team Workspace — BeSafe 2026](https://app.notion.com/p/Hackathon-Team-Workspace-4-Weeks-BeSafe-2026-51955cde6d1282e98ac081edb95ab39a)
 - **Product spec:** `docs/` (coming soon)
 - **Figma:** _TBD_
+
+---
+
+<div align="center">
+
+**BeSafe · QueenB Hackathon 2026 · Team 8**
+
+</div>
