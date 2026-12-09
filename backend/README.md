@@ -1,0 +1,2 @@
+How to connect
+Clone the shared repository and open it in WebStorm. In backend, copy .env.example to .env and fill in DATABASE_URL and DIRECT_URL from the team password manager. Run npm ci, then node --env-file=.env server.js. The server starts on port 3000. To verify it, send POST /scan with {"text":"test-word"} and expect flagged: true. A request with {"text":"Hello from Be Safe"} should return flagged: false. Keep .env out of Git.
