@@ -1,0 +1,285 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { getMessages } from "../i18n/messages";
+import { getSnackbarBox } from "../snackbar/snackbarHost";
+import { isSnackbarHost } from "../snackbar/snackbarMarker";
+import { subscribeSnackbar } from "../snackbar/snackbarStore";
+import { computePopoverPosition, isOutsideViewport } from "../popover/position";
+import type { Ref } from "react";
+import type { ReportStatus } from "../reporting/useReport";
+import type { BadgeViewModel } from "../viewModels";
+import {
+  ChevronIcon,
+  CloseIcon,
+  InfoCircleIcon,
+  OctagonAlertIcon,
+  ShieldCheckIcon,
+  TriangleAlertIcon,
+} from "./icons";
+import { ReportButton } from "./ReportButton";
+
+const SEVERITY_ICON = {
+  low: InfoCircleIcon,
+  medium: TriangleAlertIcon,
+  high: OctagonAlertIcon,
+} as const;
+
+export interface ExplanationPopoverProps {
+  /** Id the badge points to with aria-controls. */
+  id: string;
+  view: BadgeViewModel;
+  /** The badge button: the popover is positioned next to it and treats clicks on it as "inside". */
+  anchor: HTMLElement;
+  /**
+   * Ask the owner to close the popover. `restoreFocus` is true for Escape and the close button
+   * (focus goes back to the badge) and false when the user moved on by clicking or tabbing
+   * somewhere else (their focus is not stolen).
+   */
+  onClose: (restoreFocus: boolean) => void;
+  /**
+   * Reporting. Omitted = no Report button and no privacy note (nothing to report with).
+   * The state lives in the owner (WarnlyBadge), so it survives the popover closing.
+   */
+  report?: { status: ReportStatus; onReport: () => void; buttonRef?: Ref<HTMLButtonElement> };
+}
+
+/**
+ * The explanation popover: category, severity and the explanation of the highest-severity rule.
+ *
+ * Layout safety: it is `position: fixed` and shown in the browser's TOP LAYER (popover API), so
+ * it neither takes space in Instagram's layout nor gets clipped by an `overflow: hidden` or
+ * `transform` ancestor. Where the popover API does not exist it falls back to plain fixed
+ * positioning with a very high z-index.
+ *
+ * Stage 6 adds "Show all (N)" (the other matched rules, in the contract's severity order) and
+ * the Report button with its privacy note.
+ */
+/** The popover API (top layer) exists in current Chrome; jsdom and old browsers lack it. */
+const supportsPopoverApi = () =>
+  typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
+
+export function ExplanationPopover({ id, view, anchor, onClose, report }: ExplanationPopoverProps) {
+  const messages = getMessages(view.language);
+  const ref = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  // Latest props in refs so the long-lived listeners below never go stale.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const reposition = () => {
+    const el = ref.current;
+    if (!el) return;
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const anchorBox = anchor.getBoundingClientRect();
+    if (isOutsideViewport(anchorBox, viewport)) {
+      // The badge scrolled away: close, and leave focus where the user is.
+      onCloseRef.current(false);
+      return;
+    }
+    // Cap the height first, so the measurement already reflects the inner scrolling.
+    el.style.maxHeight = `${Math.max(0, viewport.height - 16)}px`;
+    el.style.paddingBottom = ""; // drop the previous inset before measuring
+    const { top, left, maxHeight, bottomInset } = computePopoverPosition({
+      anchor: anchorBox,
+      popover: { width: el.offsetWidth, height: el.offsetHeight },
+      viewport,
+      dir: view.dir,
+      // The report snackbar sits at the bottom of the window: the popover keeps clear of it.
+      avoid: getSnackbarBox() ?? undefined,
+    });
+    el.style.maxHeight = `${maxHeight}px`;
+    // Very short window: the snackbar overlaps the popover, so leave room to scroll past it.
+    if (bottomInset) el.style.paddingBottom = `${16 + bottomInset}px`;
+    el.style.top = `${top}px`;
+    el.style.left = `${left}px`;
+  };
+
+  // Show in the top layer, then position, before the first paint (no flash in a wrong place).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && typeof el.showPopover === "function") {
+      try {
+        el.showPopover();
+      } catch {
+        // Already open or unsupported state: the fixed-position fallback still works.
+      }
+    }
+    reposition();
+    // Re-measure when the content (language, rules) or its height (Show all) changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, expanded]);
+
+  // Keep it attached to the badge while the page scrolls or resizes.
+  useEffect(() => {
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(reposition);
+    };
+    // capture: scroll does not bubble, and any scrollable ancestor of the badge can scroll.
+    window.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
+    // A snackbar appearing or disappearing changes where the popover may be. The snackbar is
+    // rendered by its own React root a moment after the store changes, so measure twice.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = subscribeSnackbar(() => {
+      schedule();
+      clearTimeout(timer);
+      timer = setTimeout(schedule, 60);
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchor, view.dir]);
+
+  // Outside click. The click happens in the host page's DOM or in another Shadow root, so the
+  // event target is retargeted; composedPath() still lists every element it crossed, including
+  // those inside OUR shadow tree.
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const path = event.composedPath();
+      if (ref.current && path.includes(ref.current)) return;
+      if (path.includes(anchor)) return; // the badge toggles the popover itself
+      if (path.some(isSnackbarHost)) return; // "Try again" / close on our snackbar: stay open
+      onCloseRef.current(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [anchor]);
+
+  // Move focus into the dialog when it opens (the dialog itself, so a screen reader reads its
+  // name and content first; the next Tab reaches the close button).
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+
+  // No key press made inside the popover may reach Instagram's own shortcuts (Escape closes
+  // Instagram dialogs, Space scrolls, Enter activates things). This does not affect Tab
+  // navigation, which is the browser's default action, not an event listener.
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose(true);
+    }
+  };
+  const stopKeyUp = (event: ReactKeyboardEvent<HTMLDivElement>) => event.stopPropagation();
+
+  // Focus left the popover for somewhere else (Tab, or a click on another control): close it.
+  // Going to the badge (Shift+Tab) keeps it open; relatedTarget null (window blur, click on
+  // plain page background) is handled by the outside-click listener instead.
+  const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+    const next = event.relatedTarget as Node | null;
+    if (!next) return;
+    if (event.currentTarget.contains(next) || next === anchor || isSnackbarHost(next)) return;
+    onClose(false);
+  };
+
+  const { primary } = view;
+  const severityName = messages.severity[view.severity].name;
+  // "Show all (N)": N counts every matched rule. The primary one is already shown above, so the
+  // expanded list holds the remaining ones, in the contract's order (highest severity first).
+  const otherRules = view.rules.slice(1);
+  const rulesId = `${id}-rules`;
+  const severityLine =
+    messages.popover.severityLine(severityName) +
+    (view.totalRules > 1 ? ` · ${messages.popover.mostSevereRule}` : "");
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      className="popover"
+      // "manual": no browser light-dismiss; closing is ours (Esc, outside click, close button).
+      popover={supportsPopoverApi() ? "manual" : undefined}
+      role="dialog"
+      aria-label={messages.popover.dialogLabel}
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      onKeyUp={stopKeyUp}
+      onBlur={handleBlur}
+    >
+      <div className="popover__header">
+        <span className="popover__brand" dir="ltr">
+          <ShieldCheckIcon className="popover__brand-icon" />
+          <span>
+            Warnly<span className="popover__brand-dot">.</span>
+          </span>
+        </span>
+        <button
+          type="button"
+          className="popover__close"
+          aria-label={messages.popover.close}
+          onClick={() => onClose(true)}
+        >
+          <CloseIcon />
+        </button>
+      </div>
+
+      <div className="popover__category">
+        <div className="popover__category-name">{messages.categories[view.category]}</div>
+        <div className="popover__severity">{severityLine}</div>
+      </div>
+
+      {primary.explanation && (
+        <div className="popover__why">
+          <div className="popover__why-title">{messages.popover.heading}</div>
+          <div className="popover__why-text">{primary.explanation}</div>
+        </div>
+      )}
+
+      {view.totalRules > 1 && (
+        <div className="popover__more">
+          <button
+            type="button"
+            className="popover__more-toggle"
+            aria-expanded={expanded}
+            aria-controls={rulesId}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            <span>{expanded ? messages.popover.showLess : messages.popover.showAll(view.totalRules)}</span>
+            <ChevronIcon open={expanded} />
+          </button>
+          {expanded && (
+            <ul id={rulesId} className="popover__rules">
+              {otherRules.map((rule) => {
+                // Severity and category are only known for the winning rule until the contract
+                // question with Noa is answered, so the meta line is optional.
+                const RuleIcon = rule.severity ? SEVERITY_ICON[rule.severity] : null;
+                return (
+                  <li key={rule.ruleId} className="popover__rule">
+                    {rule.severity && rule.category && RuleIcon && (
+                      <div className="popover__rule-meta" style={{ color: `var(--w-${rule.severity}-fg)` }}>
+                        <RuleIcon />
+                        <span>
+                          {messages.categories[rule.category]} · {messages.severity[rule.severity].name}
+                        </span>
+                      </div>
+                    )}
+                    {rule.explanation && <div className="popover__rule-text">{rule.explanation}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {report && (
+        <>
+          <ReportButton
+            status={report.status}
+            language={view.language}
+            onReport={report.onReport}
+            buttonRef={report.buttonRef}
+          />
+          <div className="popover__note">{messages.popover.privacyNote}</div>
+        </>
+      )}
+    </div>
+  );
+}

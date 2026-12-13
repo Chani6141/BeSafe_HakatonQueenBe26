@@ -1,0 +1,96 @@
+/*
+ * Warnly design tokens.
+ *
+ * Source of truth: the original HTML exports of the approved extension designs
+ * ("Wireframes T03 - Extension" EN/HE), which carry exact values in their inline styles.
+ * Every value below is EXACT unless it is marked "approx" or "provisional".
+ *   - approx:       read from the design but not stated as a single value there
+ *   - provisional:  not specified by the design (the design has no focus ring, for example)
+ * Declared on :host so every element inside the shadow tree can use them.
+ */
+:host {
+  /* Surfaces and text */
+  --w-surface: #ffffff;
+  --w-page: #fbf8fd;
+  --w-tint: #f6f1fa; /* category box, copy rows */
+  --w-tint-quiet: #f4f0f8; /* "already reported" button */
+  --w-chip: #ede3f5; /* ticket chips (EXT-x) */
+  --w-text: #22172b;
+  --w-text-body: #33283d; /* explanation paragraphs */
+  --w-text-muted: #4a3d55; /* icons, close buttons, secondary buttons */
+  --w-text-secondary: #5b4e66; /* captions, "Severity: ...", footnotes */
+
+  /* Lines */
+  --w-border: #e6ddee; /* card and popover border */
+  --w-border-control: #d6cce0; /* secondary buttons, expander */
+  --w-divider: #eee7f3; /* hairlines inside a card */
+
+  /* Brand */
+  --w-primary: #3e1158;
+  --w-primary-pending: #5e3a80;
+  --w-on-primary: #ffffff;
+  --w-accent: #e8105f; /* the dot in the "Warnly." wordmark */
+
+  /* Severity: low (info), medium (warning), high (serious) */
+  --w-low-bg: #eef1f7;
+  --w-low-fg: #33415e;
+  --w-low-border: #c9d2e3;
+  --w-medium-bg: #fff3dc;
+  --w-medium-fg: #6e4300;
+  --w-medium-border: #e8b95a;
+  --w-high-bg: #fde8ec;
+  --w-high-fg: #9b1029;
+  --w-high-border: #d9536c;
+
+  /* Feedback (snackbar, "Copied") */
+  --w-success-bg: #e6f4ec;
+  --w-success-fg: #155c34;
+  --w-success-border: #7cc49c;
+  --w-error-bg: #fde8ec;
+  --w-error-fg: #8a0f27;
+  --w-error-border: #e58a9e;
+
+  /* Support card (self_harm): warm purple instead of red */
+  --w-support-bg: #f1eaf8;
+  --w-support-fg: #3e1158;
+  --w-support-border: #3e1158;
+
+  /* Radii */
+  --w-radius-pill: 999px; /* badge: 14px on a 28px-high badge, i.e. a full pill */
+  --w-radius-card: 16px; /* popover, composer, support card */
+  --w-radius-control: 12px; /* report button, snackbar, ERAN/SAHAR rows */
+  --w-radius-row: 10px; /* category box, copy rows, severity chip */
+  --w-radius-small: 9px; /* Copy button, "Copied", try-again */
+  --w-radius-xs: 8px; /* snackbar close button */
+
+  /* Shadows (each surface has its own in the design) */
+  --w-shadow-popover: 0 10px 30px rgba(46, 12, 70, 0.16);
+  --w-shadow-composer: 0 6px 22px rgba(46, 12, 70, 0.12);
+  --w-shadow-support: 0 10px 30px rgba(46, 12, 70, 0.14);
+  --w-shadow-success: 0 8px 24px rgba(21, 92, 52, 0.22);
+  --w-shadow-error: 0 8px 24px rgba(138, 15, 39, 0.22);
+
+  /* Type (Rubik is bundled, see src/ui/fonts) */
+  --w-font: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --w-fs-small: 12px; /* footnotes, chip text */
+  --w-fs-label: 13px; /* badge, Copy button, captions */
+  --w-fs-body: 14px; /* explanation text */
+  --w-fs-title: 15px; /* category name, report button */
+  --w-fs-heading: 16px; /* "Warnly." wordmark */
+  --w-lh-body: 1.5;
+
+  /* Control sizes */
+  --w-badge-height: 28px;
+  --w-button-height: 44px; /* report button, support buttons */
+  --w-button-small-height: 34px; /* Copy, "Copied" */
+  --w-close-size: 32px;
+  --w-expander-height: 40px; /* "Show all (N)" header row */
+  --w-snackbar-action-height: 32px; /* "Try again" */
+  --w-snackbar-close-size: 30px;
+  --w-snackbar-bottom: 24px; /* distance from the bottom of the window (design, section D) */
+  --w-popover-width: 360px; /* approx: the design's popover sits in a ~362px column, no fixed width */
+  --w-popover-z: 2147483647; /* fallback when the browser has no top layer (popover API) */
+
+  /* Provisional: the design shows no focus ring (only a 2px primary border on the open badge) */
+  --w-focus: 0 0 0 3px rgba(94, 58, 128, 0.45);
+}

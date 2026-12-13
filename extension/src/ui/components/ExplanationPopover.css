@@ -1,0 +1,185 @@
+/*
+ * Explanation popover. Values from the approved design ("Explanation popover and report",
+ * panel A): card with 1px border, 16px radius, 16px padding, 14px gaps.
+ */
+.popover {
+  /* The browser's default [popover] styles (centered, bordered, Canvas colors) are replaced. */
+  position: fixed;
+  inset: auto;
+  top: 0;
+  left: 0;
+  margin: 0;
+  z-index: var(--w-popover-z);
+  width: var(--w-popover-width);
+  max-width: calc(100vw - 16px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface);
+  color: var(--w-text);
+  box-shadow: var(--w-shadow-popover);
+  font-family: var(--w-font);
+  font-size: var(--w-fs-body);
+  line-height: var(--w-lh-body);
+  text-align: start;
+}
+
+/*
+ * When the popover is capped in height (small window, snackbar below it) it must scroll as a
+ * whole. Without this, flex shrinks the sections and the expander box clips its own list.
+ */
+.popover > * {
+  flex: none;
+}
+
+/* Only the focus ring of controls: the dialog container is focused programmatically. */
+.popover:focus,
+.popover:focus-visible {
+  outline: none;
+  box-shadow: var(--w-shadow-popover);
+}
+
+.popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.popover__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--w-primary);
+  font-size: var(--w-fs-heading);
+  font-weight: 700;
+}
+
+.popover__brand-icon {
+  flex: none;
+}
+
+.popover__brand-dot {
+  color: var(--w-accent);
+}
+
+.popover__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w-close-size);
+  height: var(--w-close-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-xs);
+  background: transparent;
+  color: var(--w-text-muted);
+}
+
+.popover__category {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--w-radius-row);
+  background: var(--w-tint);
+}
+
+.popover__category-name {
+  font-size: var(--w-fs-title);
+  font-weight: 600;
+}
+
+.popover__severity {
+  font-size: var(--w-fs-label);
+  color: var(--w-text-secondary);
+}
+
+.popover__why {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.popover__why-title {
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+  color: var(--w-primary);
+}
+
+.popover__why-text {
+  font-size: var(--w-fs-body);
+  line-height: var(--w-lh-body);
+  color: var(--w-text-body);
+}
+
+/* "Show all (N)": the design's expander box (section C). */
+.popover__more {
+  border: 1px solid var(--w-border-control);
+  border-radius: var(--w-radius-row);
+  background: var(--w-surface);
+  overflow: hidden;
+}
+
+.popover__more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--w-expander-height);
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--w-primary);
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+  text-align: start;
+}
+
+.popover__rules {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--w-divider);
+  list-style: none;
+}
+
+.popover__rule {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Rules after the first are separated, because their explanations can be several lines long. */
+.popover__rule + .popover__rule {
+  padding-top: 8px;
+  border-top: 1px solid var(--w-divider);
+}
+
+.popover__rule-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--w-fs-body);
+}
+
+.popover__rule-meta svg {
+  flex: none;
+}
+
+.popover__rule-text {
+  font-size: var(--w-fs-body);
+  line-height: var(--w-lh-body);
+  color: var(--w-text-body);
+}
+
+.popover__note {
+  font-size: var(--w-fs-small);
+  line-height: 1.45;
+  color: var(--w-text-secondary);
+}
