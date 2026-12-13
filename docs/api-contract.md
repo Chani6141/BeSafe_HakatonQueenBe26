@@ -1,0 +1,227 @@
+# BeSafe · API contract v1
+
+**Review draft · 13 December 2026 · Owner Noa Agassi**  
+[Product Spec, 8 Dec](https://app.notion.com/p/42955cde6d128163b708f52d7de39dfb) · [Tech Design, 7 Dec](https://app.notion.com/p/42e55cde6d1280498039cdc70fbf7559) · [T01](https://app.notion.com/p/42755cde6d1281e0ac5dda813902cf96)
+
+The Chrome extension matches text locally. For example, a comment matching two rules produces one flag, two rule links and zero stored characters. If the reader presses Report, the same flag gains a masked excerpt and counts as one user report. An outgoing DM can trigger a warning but can never be reported.
+
+## 1. Route map
+
+Paths are relative to the configured backend origin. v1 is the document version. No path prefix is required. The previous scan prototype is outside v1.
+
+| Caller | Method and path | Success | Purpose |
+|---|---|---|---|
+| Extension | GET /rules | 200 or 304 | Refresh active rules |
+| Extension | POST /events | 204 | Count one local match |
+| Extension | POST /reports | 200 | Report incoming content to BeSafe |
+| Dashboard | POST /admin/session | 204 | Sign in |
+| Dashboard | DELETE /admin/session | 204 | Sign out |
+| Dashboard | GET /admin/reports | 200 | Browse reports or all flags |
+| Dashboard | GET /admin/rules | 200 | Read all seeded rules |
+| Dashboard | PATCH /admin/rules/{ruleId} | 200 | Edit a seeded rule |
+| Dashboard | GET /admin/stats | 200 | Summarize flags and reports |
+
+Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 204 and 304 have no response body. All fields are required unless marked optional. Reject unexpected request keys, wrong types and invalid values with 400. Never log content, credentials or cookies. Retain events and linked excerpts for at most 30 days.
+
+## 2. Shared values and validation
+
+**Review convention.** The product fixes the 200-character storage limit, Hebrew and English support, severity levels and supported surfaces. The wire names, numeric input limits, defaults and tie-breaks below are proposals pending review. Count Unicode code points before normalization.
+
+| Field | Contract |
+|---|---|
+| source | `post`, `comment`, `dm_incoming`, `dm_draft`. Reports exclude `dm_draft`. |
+| language | `he` or `en`. For mixed text use the language of the highest-ranked match, preferring Hebrew if that rule matches both. |
+| severity | `high` > `medium` > `low`. The server derives the maximum at creation and preserves it after edits. |
+| category | `harassment`, `hate_speech`, `threats`, `personal_info`, `grooming_signals`, `sexual_content`, `self_harm`, `scam` |
+| eventId, submissionId, ruleId | Opaque case-sensitive strings matching `^[A-Za-z0-9_-]{1,64}$`. Generate fresh globally unique event and submission IDs. |
+| matchedRuleIds | 1–50 distinct known IDs, highest severity first, then ascending ASCII ruleId. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
+| text | Nonblank incoming text, 1–5,000 characters. For longer content send a window around the first highest-ranked match, preserving complete contact details for masking. |
+| localized fields | Both `he` and `en` required. Per language supply 1–50 literal patterns of 1–100 characters each, one explanation of 1–500 characters and 0–5 alternatives of 1–300 characters each. No blank strings. |
+| timestamps | Server-generated UTC ISO 8601 strings. A missing report has `reportedAt: null`. |
+
+## 3. Extension
+
+### GET /rules · BE-1, EXT-13
+
+On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
+
+```json
+{
+  "rulesVersion": 17,
+  "items": [{
+    "ruleId": "rule_12",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {"he": ["מטומטם"], "en": ["idiot"]},
+    "explanationsByLanguage": {"he": "התגובה כוללת עלבון אישי.", "en": "This contains a personal insult."},
+    "alternativesByLanguage": {"he": ["אני לא מסכימה עם מה שכתבת."], "en": ["I disagree with what you wrote."]}
+  }]
+}
+```
+
+Cache the validated set and version together. Send `If-None-Match: "17"` on refresh. If current, return 304 with the same ETag and reuse the cache. Otherwise return 200 with the complete new set and its ETag. An empty items array is valid. Keep the last valid cache on failure. Without one, show a retry notice and keep the composer usable.
+
+### POST /events · BE-6
+
+Generate one eventId per newly detected flag. Display the result without waiting for HTTP. Send metadata only, including for drafts. No text, username, URL, client identity or client-supplied severity.
+
+```json
+{"eventId":"evt_123","source":"comment","language":"he","matchedRuleIds":["rule_12"]}
+```
+
+Return 204 after recording the event and all rule links atomically. An identical replay returns 204 without changing counts or time. A late event must preserve an existing report. A failed metadata request must not disable reporting.
+
+### POST /reports · BE-5, BE-7
+
+Only an explicit Report action sends incoming text. Disable the button while pending. Create one submissionId per action. Include the original eventId when available, even if the event request is still pending.
+
+```json
+{"submissionId":"rep_456","eventId":"evt_123","source":"comment","text":"את מטומטמת @demo","matchedRuleIds":["rule_12"]}
+```
+
+**200 response**
+
+```json
+{"reported":true,"eventId":"evt_123"}
+```
+
+1. Resolve the event key as `eventId ?? submissionId`. Omit an unavailable eventId entirely. Reject null.
+2. Before any write, replace Israeli and international phone numbers, emails and @handles with `[REDACTED]`. Keep at most 200 characters around the match after masking. Never persist the original. Names, addresses and links may remain. The example saves `את מטומטמת [REDACTED]`.
+3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language from the matched text. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
+4. Confirm only after commit. On failure retain the request in page memory and allow manual retry with the **same submissionId and identical payload**. Return the original confirmation on replay. Never queue raw text to disk.
+
+**Proposed conflict handling.** Enforce uniqueness for eventId and submissionId. Compare retries using a server-keyed digest of canonical request fields, without storing raw text. Reject changed payloads under the same submissionId or conflicting event sources or rule sets with 400. A second submission for an already reported event keeps the first excerpt and counts once.
+
+## 4. Dashboard · BE-10
+
+Serve the dashboard and admin API on the same HTTPS origin. Every admin route except sign-in requires a valid signed session cookie. Invalid or expired sessions return 401. Never expose the shared password to the extension.
+
+### POST /admin/session and DELETE /admin/session
+
+Sign in with the following body using a nonblank password. The example is a placeholder.
+
+```json
+{"password":"<team-password>"}
+```
+
+Rate-limit attempts and slow repeated failures. Compare fixed-length digests in constant time. On success return 204 and set a signed, expiring cookie with HttpOnly, Secure, SameSite=Lax and Path=/admin. On DELETE verify the session, expire that cookie with the same path and return 204. Wrong credentials return 401.
+
+### GET /admin/reports · ADM-3
+
+Example request — `GET /admin/reports?reportedOnly=false&source=comment&limit=20&offset=0`
+
+| Optional query | Meaning |
+|---|---|
+| reportedOnly | Boolean text true (default) or false (all flags) |
+| ruleId, severity, source | Exact values from section 2. Match ruleId against any linked rule. |
+| from, to | UTC timestamps on createdAt, inclusive start and exclusive end. Omitted bounds are open. Reject from ≥ to. |
+| limit, offset | Integer page size 1–100 (default 20) and nonnegative integer offset (default 0) |
+
+Combine filters with AND. Sort by createdAt descending, then eventId ascending. Count distinct events before pagination. Return an empty items array for an empty page. Only reported rows include excerpt.
+
+```json
+{
+  "total": 2,
+  "items": [
+    {"eventId":"evt_123","createdAt":"2026-12-13T09:00:00Z","source":"comment","language":"he","severity":"medium","matchedRuleIds":["rule_12"],"reportedAt":"2026-12-13T09:01:00Z","excerpt":"את מטומטמת [REDACTED]"},
+    {"eventId":"evt_122","createdAt":"2026-12-13T08:00:00Z","source":"comment","language":"en","severity":"medium","matchedRuleIds":["rule_12"],"reportedAt":null}
+  ]
+}
+```
+
+### GET /admin/rules and PATCH /admin/rules/{ruleId} · BE-8
+
+GET returns 200 with `{"items":[...]}` containing all seeded rules, including disabled ones. Each item has the public rule fields plus boolean active. No create or delete operation. Test drafts locally without sending an event.
+
+**Example PATCH /admin/rules/rule_12**
+
+```json
+{"active":false}
+```
+
+Accept a nonempty subset of active, category, severity and the three localized fields. Replace each supplied map in full. Reject ruleId changes. Treat patterns as literal words or phrases and escape regex syntax when compiling. Validate the merged rule before saving. For self_harm require empty alternatives and supportive explanations.
+
+**200 response** — the complete updated rule, also an example of one GET item.
+
+```json
+{
+  "ruleId":"rule_12","active":false,"category":"harassment","severity":"medium",
+  "patternsByLanguage":{"he":["מטומטם"],"en":["idiot"]},
+  "explanationsByLanguage":{"he":"התגובה כוללת עלבון אישי.","en":"This contains a personal insult."},
+  "alternativesByLanguage":{"he":["אני לא מסכימה עם מה שכתבת."],"en":["I disagree with what you wrote."]}
+}
+```
+
+Commit the change and increment the integer rulesVersion together. In the example, version 18 excludes rule_12 from GET /rules. Refresh the dashboard list after success. On failure preserve the editor draft and leave the version unchanged.
+
+### GET /admin/stats · BE-9
+
+Accept only the optional from and to filters defined for reports. Count distinct event IDs, including unreported flags. reportCount counts reported events in the same creation window. Each linked rule earns one hit per event. Break ties by ascending ruleId. For the two rows above the response is
+
+```json
+{"flagCount":2,"reportCount":1,"bySeverity":{"low":0,"medium":2,"high":0},"topRule":{"ruleId":"rule_12","count":2}}
+```
+
+An empty range returns 200 with all counts zero and topRule null.
+
+## 5. Errors
+
+All endpoints return the same error envelope. Branch on code. Never echo input or internal exceptions.
+
+| HTTP | JSON response | Trigger |
+|---|---|---|
+| 400 | `{"error":{"code":"INVALID_INPUT","message":"Invalid request."}}` | Malformed JSON, invalid fields, filters, limits or conflicting IDs |
+| 401 | `{"error":{"code":"UNAUTHENTICATED","message":"Authentication required."}}` | Wrong password or missing, expired or invalid session |
+| 404 | `{"error":{"code":"NOT_FOUND","message":"Rule not found."}}` | PATCH targets a missing seeded rule |
+| 500 | `{"error":{"code":"INTERNAL_ERROR","message":"Internal server error."}}` | Unexpected backend or storage failure |
+
+## 6. Shared browser interfaces · T06 and UI kit
+
+Proposed TypeScript definitions for packages/shared. These calls run locally. DOM references and handlers never enter JSON.
+
+```ts
+type Source = "post" | "comment" | "dm_incoming" | "dm_draft"
+type Severity = "low" | "medium" | "high"
+type Category = "harassment" | "hate_speech" | "threats" | "personal_info"
+  | "grooming_signals" | "sexual_content" | "self_harm" | "scam"
+type MatchResult = {
+  matched: boolean
+  severity: Severity | null
+  category: Category | null
+  matchedRuleIds: string[]
+  explanations: string[]
+  alternatives: string[]
+}
+declare function matchText(text: string, compiledRules: readonly CompiledRule[],
+  source: Source): MatchResult
+declare function renderBadge(el: HTMLElement, result: MatchResult,
+  handlers: { onReport: () => Promise<void> }): void
+declare function renderComposerWarning(anchor: HTMLElement, result: MatchResult,
+  handlers: { onCopy: (value: string) => void }): void
+```
+
+CompiledRule is internal to the shared matcher. Both clients use the same compiler. Normalize case, repeated letters, common substitutions, Hebrew niqqud and final letters per BE-2. Handle Hebrew prefixes within keyword boundaries. Never strip prefixes globally.
+
+- No match returns false, null severity and category, and three empty arrays. Remove stale UI.
+- For matches, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines severity and category. Display its explanation first and expose “Show all (N)” for multiple matches.
+- Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
+- Check outgoing DMs after about one second of inactivity. Offer localized alternatives from the winning rule via Copy only. Never write to the composer. If any self_harm rule matches, suppress alternatives and show supportive guidance.
+
+## 7. Review and verification
+
+**Open questions for Devory and Eden**
+
+1. Confirm the source strings, limits, pagination defaults, full-map PATCH semantics and conflict behavior proposed above against the seeded dataset.
+2. Confirm integer rulesVersion with ETag, the stats shape and tie-breaks. T01 specifies the version field and BE-1 requires 304.
+3. POST /reports carries neither language nor match offsets. Confirm the fallback language and how to locate the excerpt if cached patterns have changed. Proposed fallback when the match cannot be located is the first 200 masked characters.
+4. Confirm that both clients use the same language selector for event metadata and matcher output. The fixed matchText result has no language field.
+
+**Implementation checklist for T01**
+
+- [ ] Define strict Zod request, query and response schemas in packages/shared and infer TypeScript types. Export matcher and UI signatures.
+- [ ] Under docs/mocks add rules.response.json, event.request.json, report.request.json, report.confirmation.json and error-400/401/404/500 files, one per status. Include dashboard examples and a report without eventId.
+- [ ] In CI validate every mock against its mapped schema. Fail on unmapped files. Test bodyless 204 and 304 separately.
+- [ ] Verify duplicate events, report-first delivery, retry after lost confirmation, draft rejection, redaction before persistence, unauthorized admin access and version refresh.
+- [ ] Verify that a two-rule event contributes one flag, one severity bucket and two rule hits. Confirm that unreported rows omit excerpt.
+- [ ] Obtain Devory and Maayan’s PR approval for v1 and every later contract change.
+
