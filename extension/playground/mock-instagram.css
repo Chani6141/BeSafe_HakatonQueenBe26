@@ -147,3 +147,66 @@
   color: #737373;
   font-size: 12px;
 }
+
+/* ---- DM composer area (Stage 7): thread, warning slot, message box ---- */
+.ig-dmbox {
+  width: 100%;
+  border: 1px solid #dbdbdb;
+  border-radius: 8px;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+
+.ig-dmbox-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid #efefef;
+  font-weight: 600;
+}
+
+.ig-dmbox-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.ig-bubble-mine {
+  align-self: flex-end;
+  background: #5b2a86;
+  color: #fff;
+}
+
+/* The design leaves 12px at each side of the warning. */
+.ig-dmbox-slot {
+  padding: 0 12px;
+}
+
+.ig-dmbox-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.ig-dmbox-input input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #dbdbdb;
+  border-radius: 22px;
+  font: inherit;
+  color: #262626;
+}
+
+.ig-dmbox-input button {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #5b2a86;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

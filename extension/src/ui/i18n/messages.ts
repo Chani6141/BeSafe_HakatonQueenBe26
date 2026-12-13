@@ -27,8 +27,8 @@ import type { Category, Language, Severity } from "../contract/types";
  * categories are tracked separately in HEBREW_CATEGORIES_PROPOSED.
  */
 export const PROPOSED_MESSAGES: Record<Language, readonly string[]> = {
-  en: ["popover.showLess", "composer.hideSuggestions", "support.badgeAria"],
-  he: ["popover.showAll", "popover.showLess", "composer.hideSuggestions"],
+  en: ["popover.showLess", "composer.hideSuggestions", "composer.copyFailed", "support.badgeAria"],
+  he: ["popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed"],
 };
 
 export interface SeverityMessages {
@@ -74,6 +74,8 @@ export interface Messages {
     otherWays: string;
     copy: string;
     copied: string;
+    /** Shown when the clipboard refused the copy (never "Copied" in that case). */
+    copyFailed: string;
     seeSuggestions: string;
     hideSuggestions: string;
     neverChanges: string;
@@ -162,6 +164,7 @@ const en: Messages = {
     otherWays: "Other ways to say it",
     copy: "Copy",
     copied: "Copied",
+    copyFailed: "Couldn't copy. Select the text and copy it yourself.", // PROPOSED
     seeSuggestions: "See suggestions",
     hideSuggestions: "Hide suggestions", // PROPOSED
     neverChanges: "Warnly never changes what you wrote. Copy, edit, or send it as is.",
@@ -256,6 +259,7 @@ const he: Messages = {
     otherWays: "ניסוחים אחרים",
     copy: "העתקה",
     copied: "הועתק",
+    copyFailed: "ההעתקה נכשלה. אפשר לסמן את הטקסט ולהעתיק בעצמך.", // PROPOSED
     seeSuggestions: "להצעות",
     hideSuggestions: "הסתרת ההצעות", // PROPOSED
     neverChanges: "Warnly לא משנה את מה שכתבת. אפשר להעתיק, לערוך, או לשלוח כמו שזה.",

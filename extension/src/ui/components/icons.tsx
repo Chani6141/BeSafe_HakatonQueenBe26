@@ -117,6 +117,16 @@ export function AlertCircleIcon({ size = 18, ...props }: IconProps) {
   );
 }
 
+/** Copy: two overlapping squares (the Copy button of the composer warning). */
+export function CopyIcon({ size = 15, ...props }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={2} {...props}>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+    </Icon>
+  );
+}
+
 /** Chevron of the "Show all" expander: points up when open, down when closed. */
 export function ChevronIcon({ open, ...props }: IconProps & { open: boolean }) {
   return (

@@ -114,3 +114,20 @@ body {
   font-size: 13px;
   color: #5b4e66;
 }
+
+/* DM composer panel: stand-in Instagram DM frames (page chrome; the warning is Shadow DOM). */
+.pg-composer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
+}
+
+.pg-dm {
+  align-items: stretch;
+}
+
+.pg-card-log {
+  font-size: 12px;
+  color: #5b4e66;
+  word-break: break-word;
+}

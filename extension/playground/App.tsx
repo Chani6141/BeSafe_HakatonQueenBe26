@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Language } from "../src/ui/contract/types";
+import { CLIPBOARD_MODES, setClipboardMode, useClipboardMode, type ClipboardMode } from "./clipboardSim";
+import { ComposerDemo } from "./ComposerDemo";
 import { ContractInspector } from "./ContractInspector";
 import { fixtureFor, type FixtureId } from "./fixtures";
 import { mountInShadow } from "../src/ui/shadow/mountInShadow";
@@ -60,6 +62,7 @@ export function App() {
   const scrollRow = useRef<HTMLDivElement>(null);
   const inspectorSlot = useRef<HTMLDivElement>(null);
   const sim = useSimState();
+  const clipboardMode = useClipboardMode();
 
   const medium = useMemo(() => fixtureFor("medium", language), [language]);
   const high = useMemo(() => fixtureFor("high", language), [language]);
@@ -105,6 +108,20 @@ export function App() {
           <button type="button" onClick={resetSimCalls}>
             reset count
           </button>
+        </fieldset>
+        <fieldset>
+          <legend>Simulated clipboard</legend>
+          <select
+            aria-label="Simulated clipboard"
+            value={clipboardMode}
+            onChange={(e) => setClipboardMode(e.target.value as ClipboardMode)}
+          >
+            {CLIPBOARD_MODES.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}
+              </option>
+            ))}
+          </select>
         </fieldset>
         <label>
           <input type="checkbox" checked={hostile} onChange={(e) => setHostile(e.target.checked)} />{" "}
@@ -198,6 +215,11 @@ export function App() {
               </div>
             </div>
           </div>
+        </section>
+
+        <section className="pg-panel pg-wide">
+          <h2>DM composer warning (production component, via renderComposerWarning)</h2>
+          <ComposerDemo language={language} enabled={mounted} />
         </section>
 
         <section className="pg-panel pg-wide">
