@@ -3,8 +3,9 @@
 Covers: T02 (test accounts, demo backup ladder step 1) · Feeds: T10 (selectors), D1–D3 demo scenarios
 Owner: Eden · Last updated: 2026-12-11
 
-> **No passwords in this file, the repo or Notion.** Passwords and 2FA backup codes live only in the team
-> password manager. This file only says which entry to look for.
+- Username: noaag2026
+- Password: Available in the team password manager
+- Entry name: BeSafe – Instagram Demo – Noa
 
 ## 1. The accounts
 
