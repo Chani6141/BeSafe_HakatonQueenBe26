@@ -1,0 +1,258 @@
+/**
+ * Finds the texts on the Instagram page that BeSafe needs to check (T10).
+ *
+ * Purpose: keep everything that depends on Instagram's HTML in one file.
+ * If Instagram changes its layout, this is the only file to fix.
+ *
+ * What is in this file:
+ * 1. SELECTORS: the patterns that find each part of the page.
+ * 2. Find functions: return the captions, comments, DM messages and DM draft
+ *    that are on the page right now, with the text and its element.
+ *    Comments also have their id, and feed captions have their post code.
+ * 3. Badge functions: return the place for the warning badge of a caption or a comment.
+ *
+ * What this file does not do: it does not check if a text is harmful, change the page,
+ * save anything or send anything. The scanner (T11) uses these functions for that.
+ *
+ * Rules we follow:
+ * - No CSS class names. Instagram generates them and they change often.
+ * - No button labels. The same button can have different labels.
+ *
+ * How each selector was found: docs/instagram/instagram-findings.md
+ */
+
+export const SELECTORS = {
+  /** A post opened as a popup on top of a profile or feed. */
+  popupPost: '[role="dialog"] article',
+
+  /** Popup only: the caption is the only h1 in the post. */
+  popupCaption: 'h1[dir="auto"]',
+
+  /** Main feed: one post. */
+  feedPost: 'main article',
+
+  /** Main feed: the visible part of the caption. */
+  feedCaption: 'span[dir="auto"] > div > span[dir="auto"]',
+
+  /** Reels tab: the caption on top of the video. */
+  reelCaption: '[role="presentation"] > [role="button"] div[dir="auto"]',
+
+  /** The date link of a comment. It works in both layouts and holds the comment id. */
+  commentLink: 'a[href*="/c/"]',
+
+  /** The text of a comment sits in a span like this (so does the username, see findCommentText). */
+  textSpan: 'span[dir="auto"]',
+
+  /** One DM message. Posts use the <article> tag, not this role. */
+  dmMessage: '[role="article"]',
+
+  /** The text inside a DM message. */
+  dmText: 'span[dir="auto"] div[dir="auto"]',
+
+  /** The box where the user types a DM. */
+  dmComposer: '[role="textbox"][contenteditable="true"]',
+} as const;
+
+export interface FoundText {
+  /** The element that holds the text. */
+  element: Element;
+  text: string;
+}
+
+export interface FoundComment extends FoundText {
+  /** Instagram's permanent comment id. It survives when the element is rebuilt. */
+  id: string;
+}
+
+export interface FoundFeedCaption extends FoundText {
+  /** The post code from the post's link. Ads have no link, so it is null for them. */
+  postCode: string | null;
+}
+
+/**
+ * Reads text the way a person sees it.
+ * textContent is not enough: it drops line breaks (<br>) and emoji that are images.
+ */
+export function readText(element: Element): string {
+  let out = '';
+  const visit = (node: Node): void => {
+    if (node.nodeType === 3) {
+      out += node.nodeValue ?? '';
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const el = node as Element;
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'br') {
+      out += '\n';
+      return;
+    }
+    if (tag === 'img') {
+      out += el.getAttribute('alt') ?? '';
+      return;
+    }
+    // The composer may hold more than one paragraph.
+    if (tag === 'p' && el.previousElementSibling) out += '\n';
+    el.childNodes.forEach(visit);
+  };
+  visit(element);
+  return out.replace(/\u00a0/g, ' ').trim();
+}
+
+/** If a post popup or the Reels comments panel is open, read it and not the page behind it. */
+export function findPostRoot(doc: Document): Element {
+  return (
+    doc.querySelector(SELECTORS.popupPost) ??
+    doc.querySelector(`[role="dialog"] ${SELECTORS.commentLink}`)?.closest('[role="dialog"]') ??
+    doc.querySelector('main') ??
+    doc.body
+  );
+}
+
+/** The caption of the open post, or null when there is none. */
+export function findCaption(root: Element): FoundText | null {
+  const popupCaption = root.querySelector(SELECTORS.popupCaption);
+  if (popupCaption) return withText(popupCaption);
+
+  // Full page: the caption has no tag of its own. It comes right after the row
+  // with the caption's date, which is the only date that is not a link.
+  const date = [...root.querySelectorAll('time')].find((time) => !time.closest('a'));
+  const caption = date?.parentElement?.parentElement?.nextElementSibling;
+  return caption ? withText(caption) : null;
+}
+
+/**
+ * The captions of the posts in the main feed.
+ * A long caption ends with "... more". The rest is not on the page until the user
+ * opens it, and then the same element gets the full text.
+ */
+export function findFeedCaptions(root: ParentNode): FoundFeedCaption[] {
+  const captions: FoundFeedCaption[] = [];
+  for (const post of root.querySelectorAll(SELECTORS.feedPost)) {
+    const element = post.querySelector(SELECTORS.feedCaption);
+    const found = element && withText(element);
+    if (found) captions.push({ ...found, postCode: readPostCode(post) });
+  }
+  return captions;
+}
+
+/** The captions on the Reels tab. Each one belongs to a different video. */
+export function findReelCaptions(root: ParentNode): FoundText[] {
+  return [...root.querySelectorAll(SELECTORS.reelCaption)]
+    .map(withText)
+    .filter((found) => found !== null);
+}
+
+function readPostCode(post: Element): string | null {
+  for (const link of post.querySelectorAll('a[href]')) {
+    const match = /\/(?:p|reel)\/([\w-]+)\/(?:\?.*)?$/.exec(link.getAttribute('href') ?? '');
+    if (match) return match[1] ?? null;
+  }
+  return null;
+}
+
+/** All comments and open replies that are on the page right now. */
+export function findComments(root: Element): FoundComment[] {
+  const comments: FoundComment[] = [];
+  for (const link of root.querySelectorAll(SELECTORS.commentLink)) {
+    const id = readCommentId(link);
+    const element = link.querySelector('time') && findCommentText(link);
+    const found = element && withText(element);
+    if (id && found) comments.push({ ...found, id });
+  }
+  return comments;
+}
+
+/** "/p/CODE/c/111/" gives "111". A reply, "/p/CODE/c/111/r/222/", gives "222". */
+export function readCommentId(link: Element): string | null {
+  const match = /\/c\/(\d+)(?:\/r\/(\d+))?/.exec(link.getAttribute('href') ?? '');
+  return match ? (match[2] ?? match[1] ?? null) : null;
+}
+
+function findCommentText(link: Element): Element | null {
+  // Popup: each comment is one <li> and the text is its only span[dir=auto].
+  const item = link.closest('li');
+  if (item) return item.querySelector(SELECTORS.textSpan);
+
+  // Full page: the date is in the username row and the text is in the next row.
+  let row = link.closest(SELECTORS.textSpan)?.parentElement?.nextElementSibling;
+  while (row) {
+    const text = row.matches(SELECTORS.textSpan) ? row : row.querySelector(SELECTORS.textSpan);
+    if (text && !text.closest('[role="button"]')) return text;
+    row = row.nextElementSibling;
+  }
+  return null;
+}
+
+/**
+ * DM messages that are on the page right now.
+ * The quote above a reply is outside the message element, so it is never included.
+ */
+export function findDmMessages(root: ParentNode): FoundText[] {
+  const messages: FoundText[] = [];
+  for (const message of root.querySelectorAll(SELECTORS.dmMessage)) {
+    // A single big emoji has no bubble, so it does not match dmText.
+    const element = message.querySelector(SELECTORS.dmText) ?? message.querySelector('span');
+    const found = element && withText(element);
+    if (found) messages.push(found);
+  }
+  return messages;
+}
+
+/** The DM box and the current draft. We only read it and never write in it. */
+export function findDmDraft(root: ParentNode): FoundText | null {
+  const element = root.querySelector(SELECTORS.dmComposer);
+  return element ? { element, text: readText(element) } : null;
+}
+
+/**
+ * The username of the person in the open chat, or null when there is no such link.
+ * It works in the full chat page and in the small chat window, where the address
+ * does not have the chat id. Use it in the key of a DM message.
+ */
+export function findDmUser(root: ParentNode): string | null {
+  let chat = root.querySelector(SELECTORS.dmComposer);
+  while (chat && !chat.querySelector('h2')) chat = chat.parentElement;
+  const link = chat?.querySelector('h2')?.closest('a[href]');
+  return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;
+}
+
+/**
+ * Badge place for a caption or a comment: on its own line, between the username and the text.
+ * Both functions return the element that comes right after the badge. Add the badge like this:
+ * spot.insertAdjacentElement('beforebegin', badge)
+ */
+export function findCaptionBadgeSpot(caption: Element): Element {
+  // Popup: the h1 is wrapped, and the wrapper is what sits next to the username (h2).
+  if (caption.tagName === 'H1') return climbToSiblingOf('h2', caption);
+
+  // Feed: the text is inside two wrappers, and the outer one sits next to the username.
+  const feedWrapper = caption.matches(SELECTORS.feedCaption) && caption.parentElement?.parentElement;
+  if (feedWrapper && caption.closest('article')) return feedWrapper;
+
+  // Reels tab: the whole caption button moves down, and the username stays above the badge.
+  if (caption.matches(SELECTORS.reelCaption)) {
+    return caption.closest('[role="presentation"]') ?? caption;
+  }
+  return caption;
+}
+
+export function findCommentBadgeSpot(commentText: Element): Element {
+  // Popup: the username is an h3. Full page and Reels: the date link is in the username row.
+  const usernameRow = commentText.closest('li') ? 'h3' : SELECTORS.commentLink;
+  return climbToSiblingOf(usernameRow, commentText);
+}
+
+/** Goes up from the text until the next step up also holds the username. */
+function climbToSiblingOf(username: string, text: Element): Element {
+  let element = text;
+  while (element.parentElement && !element.parentElement.querySelector(username)) {
+    element = element.parentElement;
+  }
+  return element;
+}
+
+function withText(element: Element): FoundText | null {
+  const text = readText(element);
+  return text ? { element, text } : null;
+}
