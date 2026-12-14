@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { copyToClipboard } from "../composer/copyToClipboard";
 import { getMessages } from "../i18n/messages";
 import type { ComposerViewModel } from "../viewModels";
+import { SelfHarmComposerCard } from "./SelfHarmCard";
 import { CheckIcon, CloseIcon, CopyIcon, InfoCircleIcon, OctagonAlertIcon, TriangleAlertIcon } from "./icons";
 
 /** "Copied" stays this long, then the button returns to "Copy" (design: "~2 seconds"). */
@@ -35,8 +36,7 @@ type CopyFeedback = { index: number; status: "copied" | "failed" } | null;
  *
  *  - low: collapsed by default, "See suggestions" opens the reason and the rewrites.
  *  - medium, high: open. High has a red border around the warning (not around the message).
- *  - The support variant (self_harm) never shows rewrites. Its own card is Stage 8, so this
- *    component renders nothing for it.
+ *  - The support variant (self_harm) shows the support card (SelfHarmCard) and never rewrites.
  *
  * It only offers text to copy. It never writes into the message box, never sends and never
  * blocks sending.
@@ -61,7 +61,8 @@ export function ComposerWarning({ view, onCopy, onDismiss }: ComposerWarningProp
     };
   }, []);
 
-  if (view.variant === "support") return null;
+  // self_harm: the support card instead of a warning. No rewrites, whatever the result carries.
+  if (view.variant === "support") return <SelfHarmComposerCard language={view.language} onDismiss={onDismiss} />;
 
   const Icon = ICONS[view.severity];
   const severity = messages.severity[view.severity];

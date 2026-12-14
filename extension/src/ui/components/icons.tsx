@@ -89,6 +89,24 @@ export function FlagIcon({ size = 18, ...props }: IconProps) {
   );
 }
 
+/** Phone handset: the ERAN row (stroke 2, as in the design). */
+export function PhoneIcon({ size = 20, ...props }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={2} {...props}>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
+    </Icon>
+  );
+}
+
+/** Speech bubble: the SAHAR row (stroke 2, as in the design). */
+export function ChatIcon({ size = 20, ...props }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={2} {...props}>
+      <path d="M4 5h16v11H9l-5 4z" />
+    </Icon>
+  );
+}
+
 /** Open arc: the "Sending…" spinner (rotated by CSS; static under reduced motion). */
 export function SpinnerIcon({ size = 18, ...props }: IconProps) {
   return (

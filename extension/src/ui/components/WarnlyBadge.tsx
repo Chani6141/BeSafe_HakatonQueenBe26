@@ -40,10 +40,8 @@ export function WarnlyBadge({ view, onReport }: WarnlyBadgeProps) {
   };
   const popoverId = useId();
 
-  // TODO(Stage 8): the self_harm support variant opens the support card instead of this
-  // popover. Until that card exists the support badge opens nothing and does not announce a popup.
-  const hasPopup = view.variant === "severity";
-  const isOpen = open && hasPopup && anchor !== null;
+  // Both variants open a popover: the explanation, or (self_harm "support") the support card.
+  const isOpen = open && anchor !== null;
 
   const close = (restoreFocus: boolean) => {
     setOpen(false);
@@ -55,11 +53,9 @@ export function WarnlyBadge({ view, onReport }: WarnlyBadgeProps) {
       <SeverityBadge
         ref={setAnchor}
         view={view}
-        hasPopup={hasPopup}
         expanded={isOpen}
         controlsId={isOpen ? popoverId : undefined}
         onActivate={() => {
-          if (!hasPopup) return;
           if (isOpen) close(true);
           else setOpen(true);
         }}

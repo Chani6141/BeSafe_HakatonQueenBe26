@@ -249,14 +249,58 @@ describe("closing and focus", () => {
   });
 });
 
-describe("self_harm support variant (its support card is Stage 8)", () => {
-  it("opens no popover and does not announce one", async () => {
-    render(<WarnlyBadge view={view("selfHarm")} />);
-    const support = screen.getByRole("button");
-    expect(support).not.toHaveAttribute("aria-haspopup");
-    expect(support).not.toHaveAttribute("aria-expanded");
-    await userEvent.click(support);
+describe.each(["en", "he"] as const)("self_harm support variant opens the support card (%s)", (language) => {
+  const messages = getMessages(language);
+  const support = messages.support;
+  const supportBadge = () => screen.getByRole("button", { name: support.badgeAria });
+
+  it("announces a dialog, opens the support card instead of the explanation, and closes with X", async () => {
+    render(<WarnlyBadge view={view("selfHarm", language)} />);
+    expect(supportBadge()).toHaveAttribute("aria-haspopup", "dialog");
+    expect(supportBadge()).toHaveAttribute("aria-expanded", "false");
+
+    await userEvent.click(supportBadge());
+    expect(supportBadge()).toHaveAttribute("aria-expanded", "true");
+    expect(dialog()).toHaveAccessibleName(support.dialogLabel);
+    const card = within(dialog()!);
+    expect(card.getByText(support.incoming.title)).toBeInTheDocument();
+    expect(card.getByText(support.incoming.body)).toBeInTheDocument();
+    // Not the regular popover: no category, no severity line, no brand header, no explanation.
+    expect(card.queryByText(messages.popover.heading)).not.toBeInTheDocument();
+    expect(card.queryByText(messages.categories.self_harm)).not.toBeInTheDocument();
+    expect(card.queryByText(/Warnly/)).not.toBeInTheDocument();
+
+    await userEvent.click(card.getByRole("button", { name: support.close }));
     expect(dialog()).toBeNull();
+    expect(supportBadge()).toHaveFocus();
+  });
+
+  it("Escape closes it and returns focus to the badge", async () => {
+    const user = userEvent.setup();
+    render(<WarnlyBadge view={view("selfHarm", language)} />);
+    await user.click(supportBadge());
+    await user.keyboard("{Escape}");
+    expect(dialog()).toBeNull();
+    expect(supportBadge()).toHaveFocus();
+  });
+
+  it("offers ERAN 1201 as a phone link, and a quiet Report button that reports", async () => {
+    const onReport = vi.fn().mockResolvedValue(undefined);
+    render(<WarnlyBadge view={view("selfHarm", language)} onReport={onReport} />);
+    await userEvent.click(supportBadge());
+    const card = within(dialog()!);
+    expect(card.getByRole("link", { name: new RegExp(support.eran.description) })).toHaveAttribute("href", "tel:1201");
+    const report = card.getByRole("button", { name: messages.report.default });
+    expect(report).toHaveClass("report--quiet");
+    await userEvent.click(report);
+    expect(onReport).toHaveBeenCalledTimes(1);
+  });
+
+  it("never shows rewrites or Copy, whatever the result carries", async () => {
+    render(<WarnlyBadge view={view("selfHarm", language)} />);
+    await userEvent.click(supportBadge());
+    expect(within(dialog()!).queryByRole("button", { name: messages.composer.copy })).not.toBeInTheDocument();
+    expect(within(dialog()!).queryByText("Maybe say it another way.")).not.toBeInTheDocument();
   });
 });
 

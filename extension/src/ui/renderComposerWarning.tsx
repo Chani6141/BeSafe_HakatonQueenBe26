@@ -1,4 +1,5 @@
 import composerCss from "./components/ComposerWarning.css?inline";
+import supportCss from "./components/SelfHarmCard.css?inline";
 import { ComposerWarning } from "./components/ComposerWarning";
 import { toComposerViewModel } from "./contract/adapters";
 import type { Language, MatchResult } from "./contract/types";
@@ -24,8 +25,8 @@ export interface ComposerHandlers {
  */
 export interface ComposerWarningHandle {
   /**
-   * Re-render for a new check of the draft. A result without a match, or a self_harm result
-   * (no warning, see below), removes the warning. Calling it also brings back a warning the
+   * Re-render for a new check of the draft. A result without a match removes the warning; a
+   * self_harm result replaces it with the support card. Calling it also brings back a warning the
    * person dismissed: "X dismisses until the text changes", and T11 only checks after the
    * text changed.
    */
@@ -43,8 +44,9 @@ const handles = new WeakMap<HTMLElement, ComposerWarningHandle>();
  * Exactly one `<warnly-ui>` is added; nothing of Instagram is modified, and the warning never
  * writes into the message box, sends, or blocks sending.
  *
- * Nothing is rendered for `matched: false`, and none for a self_harm draft: that case gets the
- * support card in Stage 8 (`variant: "support"`, never any rewrites).
+ * Nothing is rendered for `matched: false`. A self_harm draft gets the support card instead of the
+ * warning (`variant: "support"`, never any rewrites). Detecting self_harm when it is not the
+ * primary category is an UNRESOLVED contract question (see adapters.ts).
  */
 export function renderComposerWarning(
   anchor: HTMLElement,
@@ -77,8 +79,7 @@ export function renderComposerWarning(
   const apply = (next: MatchResult) => {
     if (disposed) return;
     const view = toComposerViewModel(next);
-    // TODO(Stage 8): render the self_harm support card for variant "support".
-    if (!view || view.variant === "support" || dismissed) {
+    if (!view || dismissed) {
       teardown();
       return;
     }
@@ -99,7 +100,7 @@ export function renderComposerWarning(
     }
     // lang/dir are set when a host is created, so a language change needs a fresh host.
     teardown();
-    mount = mountInShadow(anchor, node, { language: view.language, extraCss: [composerCss] });
+    mount = mountInShadow(anchor, node, { language: view.language, extraCss: [composerCss, supportCss] });
     mount.host.style.display = "block"; // the card fills the width of its container
     mountedLanguage = view.language;
   };

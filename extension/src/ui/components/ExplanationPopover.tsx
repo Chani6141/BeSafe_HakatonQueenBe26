@@ -16,6 +16,7 @@ import {
   TriangleAlertIcon,
 } from "./icons";
 import { ReportButton } from "./ReportButton";
+import { SelfHarmCard } from "./SelfHarmCard";
 
 const SEVERITY_ICON = {
   low: InfoCircleIcon,
@@ -189,95 +190,105 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
     messages.popover.severityLine(severityName) +
     (view.totalRules > 1 ? ` · ${messages.popover.mostSevereRule}` : "");
 
+  // self_harm: the support card replaces the explanation, inside the same popover shell
+  // (placement, top layer, Esc, outside click and focus handling are identical).
+  const support = view.variant === "support";
+
   return (
     <div
       ref={ref}
       id={id}
-      className="popover"
+      className={support ? "popover popover--support" : "popover"}
       // "manual": no browser light-dismiss; closing is ours (Esc, outside click, close button).
       popover={supportsPopoverApi() ? "manual" : undefined}
       role="dialog"
-      aria-label={messages.popover.dialogLabel}
+      aria-label={support ? messages.support.dialogLabel : messages.popover.dialogLabel}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
       onKeyUp={stopKeyUp}
       onBlur={handleBlur}
     >
-      <div className="popover__header">
-        <span className="popover__brand" dir="ltr">
-          <ShieldCheckIcon className="popover__brand-icon" />
-          <span>
-            Warnly<span className="popover__brand-dot">.</span>
-          </span>
-        </span>
-        <button
-          type="button"
-          className="popover__close"
-          aria-label={messages.popover.close}
-          onClick={() => onClose(true)}
-        >
-          <CloseIcon />
-        </button>
-      </div>
-
-      <div className="popover__category">
-        <div className="popover__category-name">{messages.categories[view.category]}</div>
-        <div className="popover__severity">{severityLine}</div>
-      </div>
-
-      {primary.explanation && (
-        <div className="popover__why">
-          <div className="popover__why-title">{messages.popover.heading}</div>
-          <div className="popover__why-text">{primary.explanation}</div>
-        </div>
-      )}
-
-      {view.totalRules > 1 && (
-        <div className="popover__more">
-          <button
-            type="button"
-            className="popover__more-toggle"
-            aria-expanded={expanded}
-            aria-controls={rulesId}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            <span>{expanded ? messages.popover.showLess : messages.popover.showAll(view.totalRules)}</span>
-            <ChevronIcon open={expanded} />
-          </button>
-          {expanded && (
-            <ul id={rulesId} className="popover__rules">
-              {otherRules.map((rule) => {
-                // Severity and category are only known for the winning rule until the contract
-                // question with Noa is answered, so the meta line is optional.
-                const RuleIcon = rule.severity ? SEVERITY_ICON[rule.severity] : null;
-                return (
-                  <li key={rule.ruleId} className="popover__rule">
-                    {rule.severity && rule.category && RuleIcon && (
-                      <div className="popover__rule-meta" style={{ color: `var(--w-${rule.severity}-fg)` }}>
-                        <RuleIcon />
-                        <span>
-                          {messages.categories[rule.category]} · {messages.severity[rule.severity].name}
-                        </span>
-                      </div>
-                    )}
-                    {rule.explanation && <div className="popover__rule-text">{rule.explanation}</div>}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      )}
-
-      {report && (
+      {support ? (
+        <SelfHarmCard language={view.language} variant="incoming" onClose={() => onClose(true)} report={report} />
+      ) : (
         <>
-          <ReportButton
-            status={report.status}
-            language={view.language}
-            onReport={report.onReport}
-            buttonRef={report.buttonRef}
-          />
-          <div className="popover__note">{messages.popover.privacyNote}</div>
+          <div className="popover__header">
+            <span className="popover__brand" dir="ltr">
+              <ShieldCheckIcon className="popover__brand-icon" />
+              <span>
+                Warnly<span className="popover__brand-dot">.</span>
+              </span>
+            </span>
+            <button
+              type="button"
+              className="popover__close"
+              aria-label={messages.popover.close}
+              onClick={() => onClose(true)}
+            >
+              <CloseIcon />
+            </button>
+          </div>
+
+          <div className="popover__category">
+            <div className="popover__category-name">{messages.categories[view.category]}</div>
+            <div className="popover__severity">{severityLine}</div>
+          </div>
+
+          {primary.explanation && (
+            <div className="popover__why">
+              <div className="popover__why-title">{messages.popover.heading}</div>
+              <div className="popover__why-text">{primary.explanation}</div>
+            </div>
+          )}
+
+          {view.totalRules > 1 && (
+            <div className="popover__more">
+              <button
+                type="button"
+                className="popover__more-toggle"
+                aria-expanded={expanded}
+                aria-controls={rulesId}
+                onClick={() => setExpanded((open) => !open)}
+              >
+                <span>{expanded ? messages.popover.showLess : messages.popover.showAll(view.totalRules)}</span>
+                <ChevronIcon open={expanded} />
+              </button>
+              {expanded && (
+                <ul id={rulesId} className="popover__rules">
+                  {otherRules.map((rule) => {
+                    // Severity and category are only known for the winning rule until the contract
+                    // question with Noa is answered, so the meta line is optional.
+                    const RuleIcon = rule.severity ? SEVERITY_ICON[rule.severity] : null;
+                    return (
+                      <li key={rule.ruleId} className="popover__rule">
+                        {rule.severity && rule.category && RuleIcon && (
+                          <div className="popover__rule-meta" style={{ color: `var(--w-${rule.severity}-fg)` }}>
+                            <RuleIcon />
+                            <span>
+                              {messages.categories[rule.category]} · {messages.severity[rule.severity].name}
+                            </span>
+                          </div>
+                        )}
+                        {rule.explanation && <div className="popover__rule-text">{rule.explanation}</div>}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {report && (
+            <>
+              <ReportButton
+                status={report.status}
+                language={view.language}
+                onReport={report.onReport}
+                buttonRef={report.buttonRef}
+              />
+              <div className="popover__note">{messages.popover.privacyNote}</div>
+        </>
+      )}
         </>
       )}
     </div>

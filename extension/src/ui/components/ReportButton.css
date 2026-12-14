@@ -20,6 +20,17 @@
   color: var(--w-on-primary);
 }
 
+/* Support card (design 4): a quiet outlined button, since the card is about support, not reporting. */
+.report--idle.report--quiet {
+  height: 40px;
+  border: 1px solid var(--w-border-control);
+  border-radius: var(--w-radius-row);
+  background: var(--w-surface);
+  color: var(--w-text-muted);
+  font-size: var(--w-fs-body);
+  font-weight: 500;
+}
+
 .report--pending {
   background: var(--w-primary-pending);
   color: var(--w-on-primary);

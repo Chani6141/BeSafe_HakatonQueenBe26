@@ -245,13 +245,14 @@ describe("ComposerWarning content rules", () => {
     expect(screen.queryByRole("button", { name: "Copy" })).not.toBeInTheDocument();
   });
 
-  it("the support (self_harm) variant renders nothing and never any rewrites", () => {
+  it("the support (self_harm) variant shows the support card and never any rewrites", () => {
     const base = viewFor("selfHarm", "en");
     expect(base.variant).toBe("support");
-    const { container } = render(
-      <ComposerWarning view={{ ...base, alternatives: ["Maybe say it another way."] }} />,
-    );
-    expect(container).toBeEmptyDOMElement();
+    render(<ComposerWarning view={{ ...base, alternatives: ["Maybe say it another way."] }} />);
+    expect(screen.getByRole("region", { name: "Support" })).toBeInTheDocument();
+    expect(screen.queryByText("Maybe say it another way.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copy" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Warnly warning" })).not.toBeInTheDocument();
   });
 
   it("does not update state after it was unmounted while a copy was pending", async () => {

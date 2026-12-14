@@ -22,7 +22,7 @@ const CAPTIONS: Record<"low" | "medium" | "high" | "selfHarm", string> = {
   low: "Low · collapsed, 'See suggestions' opens it",
   medium: "Medium · open",
   high: "High · open, red border around the warning",
-  selfHarm: "self_harm · no warning, no rewrites (support card: Stage 8)",
+  selfHarm: "self_harm · the support card instead of a warning, no rewrites",
 };
 
 /**

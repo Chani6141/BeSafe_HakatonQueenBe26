@@ -10,6 +10,8 @@ export interface ReportButtonProps {
   onReport: () => void;
   /** The owner needs the element to hand focus back to it (see the snackbar). */
   buttonRef?: Ref<HTMLButtonElement>;
+  /** "quiet": the outlined look of the support card (idle only). Default "primary". */
+  tone?: "primary" | "quiet";
 }
 
 /**
@@ -22,14 +24,14 @@ export interface ReportButtonProps {
  * keyboard focus, and the person who just pressed it would lose their place. Clicks are ignored
  * while it is not idle, so a report can never be sent twice from here.
  */
-export function ReportButton({ status, language, onReport, buttonRef }: ReportButtonProps) {
+export function ReportButton({ status, language, onReport, buttonRef, tone = "primary" }: ReportButtonProps) {
   const messages = getMessages(language).report;
   const idle = status === "idle";
   return (
     <button
       ref={buttonRef}
       type="button"
-      className={`report report--${status}`}
+      className={`report report--${status}${tone === "quiet" ? " report--quiet" : ""}`}
       aria-disabled={idle ? undefined : true}
       aria-busy={status === "pending" ? true : undefined}
       onClick={() => {

@@ -88,14 +88,38 @@ describe("renderComposerWarning", () => {
     expect(hosts()).toHaveLength(1);
   });
 
-  it("renders nothing for a self_harm draft, and never any rewrites (support card comes in Stage 8)", () => {
-    render(fixtureFor("selfHarm", "en"));
-    expect(hosts()).toHaveLength(0);
-    // Even if a warning was showing, a self_harm re-check removes it together with its rewrites.
-    act(() => handle!.update(fixtureFor("medium", "en")));
+  it("a self_harm draft gets the support card, never the warning or any rewrites", () => {
+    const result = fixtureFor("selfHarm", "en");
+    expect(result.alternatives.length).toBeGreaterThan(0); // the matcher result carries some on purpose
+    render(result);
     expect(hosts()).toHaveLength(1);
+    expect(shadow().querySelector('section[aria-label="Support"]')).toBeInTheDocument();
+    expect(shadow().querySelector(".composer")).toBeNull();
+    expect(shadow().textContent).not.toContain(result.alternatives[0]);
+    expect(buttons("Copy")).toHaveLength(0);
+    // Switching between a warning and the support card follows the latest check.
+    act(() => handle!.update(fixtureFor("medium", "en")));
+    expect(shadow().querySelector(".composer")).toBeInTheDocument();
+    expect(shadow().querySelector(".support")).toBeNull();
     act(() => handle!.update(fixtureFor("selfHarm", "en")));
+    expect(shadow().querySelector(".support")).toBeInTheDocument();
+  });
+
+  it("the support card's X dismisses it (until the next check), like the warning's", async () => {
+    render(fixtureFor("selfHarm", "he"));
+    await act(async () => shadow().querySelector<HTMLButtonElement>(".support__close")!.click());
     expect(hosts()).toHaveLength(0);
+    expect(handlers.onDismiss).toHaveBeenCalledTimes(1);
+    act(() => handle!.update(fixtureFor("selfHarm", "he")));
+    expect(hosts()).toHaveLength(1);
+  });
+
+  it("the support card never takes focus and never touches the message box", async () => {
+    const typed = box.value;
+    box.focus();
+    render(fixtureFor("selfHarm", "en"));
+    expect(document.activeElement).toBe(box);
+    expect(box.value).toBe(typed);
   });
 
   it("low starts collapsed, medium and high start open", () => {

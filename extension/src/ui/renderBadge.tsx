@@ -1,5 +1,6 @@
 import popoverCss from "./components/ExplanationPopover.css?inline";
 import reportCss from "./components/ReportButton.css?inline";
+import supportCss from "./components/SelfHarmCard.css?inline";
 import badgeCss from "./components/SeverityBadge.css?inline";
 import { WarnlyBadge } from "./components/WarnlyBadge";
 import { toBadgeViewModel } from "./contract/adapters";
@@ -79,7 +80,7 @@ export function renderBadge(
     }
     // lang/dir are set when a host is created, so a language change needs a fresh host.
     teardown();
-    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, reportCss] });
+    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, reportCss, supportCss] });
     mountedLanguage = view.language;
   };
 

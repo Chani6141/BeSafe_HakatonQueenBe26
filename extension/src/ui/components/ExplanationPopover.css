@@ -66,6 +66,13 @@
   color: var(--w-accent);
 }
 
+/* self_harm support card (design 4): same shell, its own padding and shadow. */
+.popover--support {
+  gap: 12px;
+  padding: 18px;
+  box-shadow: var(--w-shadow-support);
+}
+
 .popover__close {
   display: flex;
   align-items: center;
