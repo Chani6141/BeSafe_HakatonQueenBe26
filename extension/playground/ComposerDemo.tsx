@@ -1,28 +1,34 @@
 import { useMemo, useRef, useState } from "react";
 import type { Language } from "../src/ui/contract/types";
 import { fixtureFor, type FixtureId } from "./fixtures";
+import { OFFICIAL_SAMPLE_TEXT } from "./officialMocks";
 import { useComposerWarning } from "./useComposerWarning";
 
-const DRAFTS: Record<Language, Record<"low" | "medium" | "high" | "selfHarm", string>> = {
+type Kind = "low" | "medium" | "high" | "selfHarm" | "official";
+
+const DRAFTS: Record<Language, Record<Kind, string>> = {
   en: {
     low: "that was a bit dumb of you",
     medium: "you're so stupid, don't talk to me again",
     high: "i will find you and make you regret it",
     selfHarm: "i don't want to be here anymore",
+    official: OFFICIAL_SAMPLE_TEXT.en, // docs/mocks/report.without-event.request.json
   },
   he: {
     low: "זה היה די מטופש מצידך",
     medium: "את ממש מטומטמת, אל תדברי איתי יותר",
     high: "אני אמצא אותך ואגרום לך להצטער",
     selfHarm: "אני לא רוצה להיות כאן יותר",
+    official: OFFICIAL_SAMPLE_TEXT.he, // docs/mocks/report.request.json
   },
 };
 
-const CAPTIONS: Record<"low" | "medium" | "high" | "selfHarm", string> = {
+const CAPTIONS: Record<Kind, string> = {
   low: "Low · collapsed, 'See suggestions' opens it",
   medium: "Medium · open",
   high: "High · open, red border around the warning",
   selfHarm: "self_harm · the support card instead of a warning, no rewrites",
+  official: "Official mock · rule_12 from docs/mocks/rules.response.json, text from the official report requests",
 };
 
 /**
@@ -30,7 +36,7 @@ const CAPTIONS: Record<"low" | "medium" | "high" | "selfHarm", string> = {
  * box, then the box and Send. Everything outside the slot is stand-in Instagram markup: the
  * warning is the production `renderComposerWarning`, appended to the slot.
  */
-function DmFrame({ kind, language, enabled }: { kind: "low" | "medium" | "high" | "selfHarm"; language: Language; enabled: boolean }) {
+function DmFrame({ kind, language, enabled }: { kind: Kind; language: Language; enabled: boolean }) {
   const slot = useRef<HTMLDivElement>(null);
   const result = useMemo(() => fixtureFor(kind satisfies FixtureId, language), [kind, language]);
   const [copied, setCopied] = useState<string[]>([]);
@@ -86,7 +92,7 @@ function DmFrame({ kind, language, enabled }: { kind: "low" | "medium" | "high" 
 export function ComposerDemo({ language, enabled }: { language: Language; enabled: boolean }) {
   return (
     <div className="pg-composer-grid" data-testid="composer-gallery">
-      {(["low", "medium", "high", "selfHarm"] as const).map((kind) => (
+      {(["low", "medium", "high", "selfHarm", "official"] as const).map((kind) => (
         <DmFrame key={kind} kind={kind} language={language} enabled={enabled} />
       ))}
     </div>

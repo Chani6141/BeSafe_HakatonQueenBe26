@@ -18,6 +18,7 @@ const GALLERY: { id: FixtureId; title: string; alreadyReported?: boolean; testId
   { id: "multi", title: "3 rules matched · Show all (3)" },
   { id: "medium", title: "Already reported (button starts reported)", alreadyReported: true, testId: "reported" },
   { id: "selfHarm", title: "self_harm · heart, opens the support card" },
+  { id: "official", title: "Official mock · rule_12 (docs/mocks/rules.response.json)" },
 ];
 
 function GalleryItem({ id, title, language, enabled, alreadyReported, testId }: {
@@ -107,6 +108,7 @@ export function App() {
             ))}
           </select>{" "}
           <span data-testid="sim-calls">reports requested: {sim.calls}</span>{" "}
+          <span data-testid="sim-last" dir="ltr">last response: {sim.last ?? "-"}</span>{" "}
           <button type="button" onClick={resetSimCalls}>
             reset count
           </button>

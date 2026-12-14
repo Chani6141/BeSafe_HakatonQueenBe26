@@ -1,16 +1,20 @@
 /**
  * TEMPORARY hand-written `MatchResult` fixtures for the Playground and the tests.
  *
- * TODO(T01/T06): replace or complement with the official mock JSON when `docs/mocks` exists.
- * These follow the contract draft (docs/api-contract.md section 6) plus `language`.
+ * These follow the contract (docs/api-contract.md section 6) plus the local `language` field.
+ * They are UI-specific on purpose (three severities, the multi-rule case, self_harm with
+ * alternatives to prove suppression). The `official` scenario is the exception: it is derived
+ * from the official rule mock (docs/mocks/rules.response.json), see officialMocks.ts. No
+ * official MatchResult mock exists yet.
  *
  * Wording comes from the approved designs where the design has it (medium, high and the
  * explanations of the multi-rule example). Texts marked "invented" are only placeholders
  * for the Playground and are not product copy.
  */
 import type { Language, MatchResult } from "../src/ui/contract/types";
+import { OFFICIAL_RULE } from "./officialMocks";
 
-export const FIXTURE_IDS = ["low", "medium", "high", "multi", "selfHarm", "noMatch"] as const;
+export const FIXTURE_IDS = ["low", "medium", "high", "multi", "selfHarm", "official", "noMatch"] as const;
 export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 type Localized<T> = Record<Language, T>;
@@ -23,7 +27,7 @@ interface FixtureSource {
   alternatives: Localized<string[]>;
 }
 
-const SOURCES: Record<Exclude<FixtureId, "noMatch">, FixtureSource> = {
+const SOURCES: Record<Exclude<FixtureId, "noMatch" | "official">, FixtureSource> = {
   low: {
     severity: "low",
     category: "harassment",
@@ -128,6 +132,18 @@ export function fixtureFor(id: FixtureId, language: Language): MatchResult {
       matchedRuleIds: [],
       explanations: [],
       alternatives: [],
+    };
+  }
+  if (id === "official") {
+    // Single matching rule: its own category and severity, explanation and alternatives.
+    return {
+      matched: true,
+      severity: OFFICIAL_RULE.severity,
+      category: OFFICIAL_RULE.category,
+      language,
+      matchedRuleIds: [OFFICIAL_RULE.ruleId],
+      explanations: [OFFICIAL_RULE.explanationsByLanguage[language]],
+      alternatives: [...OFFICIAL_RULE.alternativesByLanguage[language]],
     };
   }
   const source = SOURCES[id];

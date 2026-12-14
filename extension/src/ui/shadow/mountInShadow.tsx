@@ -3,11 +3,12 @@ import { createRoot, type Root } from "react-dom/client";
 import tokensCss from "../styles/tokens.css?inline";
 import baseCss from "../styles/base.css?inline";
 import { loadRubik } from "../fonts/loadRubik";
-import { dirFor, type UiLanguage } from "./direction";
+import type { Language } from "@besafe/shared";
+import { dirFor } from "./direction";
 
 export interface MountOptions {
   /** Sets lang and dir (rtl for Hebrew, ltr for English) on the Warnly root. */
-  language: UiLanguage;
+  language: Language;
   /** Insert the host before this node. Default: append at the end of `parent`. */
   before?: Node | null;
   /** Extra CSS strings for the shadow tree, added after the shared tokens/base. */
