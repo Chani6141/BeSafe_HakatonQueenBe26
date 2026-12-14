@@ -1,0 +1,13 @@
+{
+  "flagCount": 2,
+  "reportCount": 1,
+  "bySeverity": {
+    "low": 0,
+    "medium": 2,
+    "high": 0
+  },
+  "topRule": {
+    "ruleId": "rule_12",
+    "count": 2
+  }
+}

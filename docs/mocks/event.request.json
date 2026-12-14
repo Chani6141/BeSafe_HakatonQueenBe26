@@ -1,0 +1,8 @@
+{
+  "eventId": "evt_123",
+  "source": "comment",
+  "language": "he",
+  "matchedRuleIds": [
+    "rule_12"
+  ]
+}
