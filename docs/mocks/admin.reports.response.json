@@ -1,0 +1,28 @@
+{
+  "total": 2,
+  "items": [
+    {
+      "eventId": "evt_123",
+      "createdAt": "2026-12-13T09:00:00Z",
+      "source": "comment",
+      "language": "he",
+      "severity": "medium",
+      "matchedRuleIds": [
+        "rule_12"
+      ],
+      "reportedAt": "2026-12-13T09:01:00Z",
+      "excerpt": "את מטומטמת [REDACTED]"
+    },
+    {
+      "eventId": "evt_122",
+      "createdAt": "2026-12-13T08:00:00Z",
+      "source": "comment",
+      "language": "en",
+      "severity": "medium",
+      "matchedRuleIds": [
+        "rule_12"
+      ],
+      "reportedAt": null
+    }
+  ]
+}
