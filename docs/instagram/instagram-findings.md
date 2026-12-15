@@ -111,6 +111,136 @@ In the small chat window, 3 buttons appear next to the message when the mouse is
 
 The file only reads. It does not decide what is harmful, change the page, save or send anything.
 
+### Implementation details
+
+#### The selectors
+
+All of them are in the `SELECTORS` object at the top of the file.
+
+**Posts and captions**
+
+- **`popupPost`**\
+  Finds a post that is open in a popup.\
+  We use it to read the popup and not the page behind it.
+- **`popupCaption`**\
+  Finds the caption in a popup.\
+  It is the only `<h1>` in the post.
+- **`feedPost`**\
+  Finds each post in the main feed.\
+  We look for the caption and the post code inside it.
+- **`feedCaption`**\
+  Finds the caption of a post in the main feed.\
+  If the caption is long, this is only the part that is on the page.
+- **`reelCaption`**\
+  Finds the caption on top of a video in the Reels tab.\
+  The caption is inside a button, because a click on it opens the full text.
+
+**Comments**
+
+- **`commentLink`**\
+  Finds the date link of a comment, with `/c/` in its address.\
+  The comment id is in this address, so this is how we find each comment.
+- **`textSpan`**\
+  Finds a `span` that holds text, like the text of a comment.\
+  The username is in a span like this too, so `findCommentText` picks the right one.
+
+**DM**
+
+- **`dmMessage`**\
+  Finds one message in a chat.\
+  The quote above a reply is outside this element, so we do not read it.
+- **`dmText`**\
+  Finds the text inside a message.\
+  One big emoji has a different structure, so the code has a second way to find it.
+- **`dmMessageGroup`**\
+  Finds a message together with the buttons next to it.\
+  We need the buttons to know who sent the message.
+- **`labeledIcon`**\
+  Finds an icon that has a label.\
+  The label of a message button has the username of the sender.
+- **`menuLink`**\
+  Finds the Explore link in Instagram's side menu.\
+  From there we find the link to the user's own profile.
+- **`dmComposer`**\
+  Finds the box where the user types a message.\
+  The text in this box is the draft.
+
+#### The functions
+
+**Read text**
+
+- **`readText`**\
+  Reads the text of an element the way a person sees it.\
+  It keeps line breaks and also reads emoji that are images.
+
+**Find posts, captions and comments**
+
+- **`findPostRoot`**\
+  Returns the part of the page that we need to read: the open popup, the Reels comments, or the main page.\
+  Call it first, and pass the result to `findCaption` and `findComments`.
+- **`findCaption`**\
+  Returns the caption of the open post, in a popup or in a full page.\
+  If the post has no caption, it returns `null`.
+- **`findFeedCaptions`**\
+  Returns the captions of all the posts that are on the feed page right now.\
+  Each one also has its post code. An ad has no post code, so it is `null`.
+- **`findReelCaptions`**\
+  Returns the captions that are on the Reels tab right now.\
+  Each one belongs to a different video.
+- **`findComments`**\
+  Returns all the comments and open replies that are on the page right now, each with its id.\
+  There is no limit on the number. A comment with no text, like a GIF, is skipped.
+- **`readCommentId`**\
+  Takes the comment id from the date link.\
+  If it is a reply, it returns the id of the reply and not of the comment above it.
+
+**Find DM texts**
+
+- **`findDmMessages`**\
+  Returns the messages that are on the page right now, each with `incoming`.\
+  `incoming` is `true` for a received message, `false` for a sent one, and `null` when we cannot tell.
+- **`findMyUsername`**\
+  Returns the username of the person who uses Instagram now, from the side menu.\
+  `findDmMessages` uses it to know which messages the user sent.
+- **`findDmDraft`**\
+  Returns the box and the text that is in it now, before it is sent.\
+  If the box is empty the text is empty, and if no chat is open it returns `null`.
+- **`findDmUser`**\
+  Returns the username of the other person, from the top of the chat.\
+  We use it in the key of a message. If there is no profile link, it returns `null`.
+
+**Find the badge place**
+
+- **`findCaptionBadgeSpot`**\
+  Gets the element of a caption and returns the element that comes right after the badge.\
+  This puts the badge on its own line, between the username and the caption.
+- **`findCommentBadgeSpot`**\
+  Does the same for a comment or a reply.\
+  It works in a popup, in a full page and in Reels.
+
+**Helper functions**
+
+These are used only inside the file. Other files cannot call them.
+
+- **`readPostCode`**\
+  Takes the post code from the links of a feed post.\
+  If there is no such link, like in an ad, it returns `null`.
+- **`findCommentText`**\
+  Starts from the date link of a comment and finds its text.\
+  It has one way for a popup and one way for a full page, because their HTML is different.
+- **`isIncoming`**\
+  Looks for the user's own username in the labels next to a message.\
+  If it is there, the user sent the message. If information is missing, it returns `null`.
+- **`readUsername`**\
+  Takes the username from a profile link: `/demo_friend/` gives `demo_friend`.\
+  If the link is not a profile link, it returns `null`.
+- **`climbToSiblingOf`**\
+  Goes up from the text until it reaches the element that is next to the username.\
+  The badge functions use it to find the line between the username and the text.
+- **`withText`**\
+  Puts an element and its text together in one result.\
+  If there is no text, it returns `null`, so we skip empty elements.
+
 ### What stays the same and what changes
 
 We checked this to know what the code can trust.
@@ -149,7 +279,7 @@ What we learn from this:
 - **The same button can have two labels.** "Show replies" is different in a popup and in a full page.
 - **Some labels have a male and a female form**, like `השב/השיבי`. Another account may see only one of them. We did not check this.
 
-So the code does not use the buttons at all.
+So the code does not use the words on the buttons. The only thing we read from a label is the username next to a DM message, to know who sent it.
 
 ### Comments
 
@@ -235,8 +365,19 @@ Instagram shows the caption like a first comment, but it has no comment id.
 - **A reply shows the old message too.** The quote is outside `role="article"`, so we do not read it again.
 - **Emoji are images.** We read the emoji from the image's `alt`.
 - **One big emoji has no bubble.** The code handles this too.
-- **The message itself does not say who sent it.** Only the color and the side are different. The buttons next to a message we checked have a label with the sender's username, but the label depends on the language, so the code does not use it.
+- **We know who sent each message.** The buttons next to a message have labels like "להשיב להודעה מאת demo_friend". We look only for the username in the label, so this does not depend on the language. If it is the user's own username, the user sent the message.
 - **The top of the chat has a link to the other person's profile.** We use the username from this link in the key (part 4).
+
+**Received, sent or draft?** The API contract has two sources for DM texts:
+
+| Text | What our code returns | Source in the contract |
+|---|---|---|
+| A message the user **received** | `incoming: true` | `dm_incoming` |
+| A message the user is **typing** | `findDmDraft` | `dm_draft` |
+| A message the user already **sent** | `incoming: false` | None. Skip it |
+| We could not tell | `incoming: null` | Do not send an event |
+
+The right time to warn the user about their own message is the draft, before they send it. The plan is to check about 1 second after typing stops, so a message that is sent faster than that gets no warning. Noa (T11): should we also check when the user presses Enter or Send?
 
 ### The DM draft
 
@@ -414,7 +555,7 @@ byKey.set('comment:111', {
 - **Two equal messages in one chat** have the same key. Both show the badge, and we send one event.
 - **A message you just sent** is built twice in about half a second. The key stops a second event.
 - **The small chat window:** the address there is not the chat's address, so we do not use the chat id. The username is at the top of the chat in both places. The function `findDmUser` returns it, and the key is the same in the small window and in the full page.
-- **Group chats:** we did not check them. If `findDmUser` returns `null`, use only the `WeakMap` and do not make a key.
+- **Group chats:** `incoming` worked in one chat that has no link to a profile, probably a group. There is no username for the key there. If `findDmUser` returns `null`, use only the `WeakMap` and do not make a key.
 
 ### The steps
 
@@ -447,6 +588,7 @@ A new element appears on the page
 | Captions in the main feed, with 4 ads | 19 of 19 |
 | Captions on the Reels tab | Found for 5 of 6 videos. We did not check if the sixth has a caption |
 | DM messages, small window and full page | 6 of 6 and 11 of 11, with emoji |
+| Who sent each DM message | 16 of 16 match the side of the message on the screen |
 | DM draft | Read correctly: 3 lines with emoji |
 | The badge under the username of a comment | Fits for 133 of 133 comments: popup 21, full page 96 (54 with a translation button), Reels 16 |
 | A post with no caption | Works in a popup and in a full page |
@@ -454,11 +596,13 @@ A new element appears on the page
 ### Not checked yet
 
 - A post with no comments at all
-- Group chats
+- Group chats with many people
 - The Hebrew labels on another account
 - The real badge from the UI kit. We used a demo badge
 
 **Later:** Instagram in English.
+
+The tests for this file are explained in [`extension/test`](../../extension/test/README.md).
 
 Instagram can change its HTML at any time. If something stops working, start with `selectors.ts`.
 

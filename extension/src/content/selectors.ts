@@ -9,6 +9,7 @@
  * 2. Find functions: return the captions, comments, DM messages and DM draft
  *    that are on the page right now, with the text and its element.
  *    Comments also have their id, and feed captions have their post code.
+ *    DM messages also say if the user received or sent them.
  * 3. Badge functions: return the place for the warning badge of a caption or a comment.
  *
  * What this file does not do: it does not check if a text is harmful, change the page,
@@ -16,7 +17,8 @@
  *
  * Rules we follow:
  * - No CSS class names. Instagram generates them and they change often.
- * - No button labels. The same button can have different labels.
+ * - No words from button labels. The same button can have different labels.
+ *   From the labels next to a DM message we read only the username.
  *
  * How each selector was found: docs/instagram/instagram-findings.md
  */
@@ -49,6 +51,15 @@ export const SELECTORS = {
   /** The text inside a DM message. */
   dmText: 'span[dir="auto"] div[dir="auto"]',
 
+  /** One DM message together with the buttons next to it. */
+  dmMessageGroup: '[role="group"]',
+
+  /** An icon with a label. The label of a DM button has the sender's username. */
+  labeledIcon: 'svg[aria-label]',
+
+  /** A link in Instagram's side menu that is always there. The user's own profile link is next to it. */
+  menuLink: 'a[href="/explore/"]',
+
   /** The box where the user types a DM. */
   dmComposer: '[role="textbox"][contenteditable="true"]',
 } as const;
@@ -62,6 +73,11 @@ export interface FoundText {
 export interface FoundComment extends FoundText {
   /** Instagram's permanent comment id. It survives when the element is rebuilt. */
   id: string;
+}
+
+export interface FoundDmMessage extends FoundText {
+  /** True: the user received it. False: the user sent it. Null: we could not tell. */
+  incoming: boolean | null;
 }
 
 export interface FoundFeedCaption extends FoundText {
@@ -187,16 +203,48 @@ function findCommentText(link: Element): Element | null {
 /**
  * DM messages that are on the page right now.
  * The quote above a reply is outside the message element, so it is never included.
+ * Pass the whole document: the user's own username is in the side menu.
  */
-export function findDmMessages(root: ParentNode): FoundText[] {
-  const messages: FoundText[] = [];
+export function findDmMessages(root: ParentNode): FoundDmMessage[] {
+  const messages: FoundDmMessage[] = [];
+  const myUsername = findMyUsername(root);
   for (const message of root.querySelectorAll(SELECTORS.dmMessage)) {
     // A single big emoji has no bubble, so it does not match dmText.
     const element = message.querySelector(SELECTORS.dmText) ?? message.querySelector('span');
     const found = element && withText(element);
-    if (found) messages.push(found);
+    if (found) messages.push({ ...found, incoming: isIncoming(message, myUsername) });
   }
   return messages;
+}
+
+/** The username of the person who uses Instagram now, or null when the side menu is not there. */
+export function findMyUsername(root: ParentNode): string | null {
+  let menu = root.querySelector(SELECTORS.menuLink);
+  while (menu) {
+    for (const image of menu.querySelectorAll('a[href] img')) {
+      const username = readUsername(image.closest('a'));
+      if (username) return username;
+    }
+    menu = menu.parentElement;
+  }
+  return null;
+}
+
+/**
+ * The buttons next to a message have labels like "Reply to message from demo_friend".
+ * We look only for the username in the label, so this does not depend on the language.
+ */
+function isIncoming(message: Element, myUsername: string | null): boolean | null {
+  const icons = message.closest(SELECTORS.dmMessageGroup)?.querySelectorAll(SELECTORS.labeledIcon);
+  const words = [...(icons ?? [])].flatMap(
+    (icon) => icon.getAttribute('aria-label')?.match(/[\w.]+/g) ?? [],
+  );
+  return myUsername && words.length > 0 ? !words.includes(myUsername) : null;
+}
+
+/** "/demo_friend/" gives "demo_friend". */
+function readUsername(link: Element | null | undefined): string | null {
+  return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;
 }
 
 /** The DM box and the current draft. We only read it and never write in it. */
@@ -213,8 +261,7 @@ export function findDmDraft(root: ParentNode): FoundText | null {
 export function findDmUser(root: ParentNode): string | null {
   let chat = root.querySelector(SELECTORS.dmComposer);
   while (chat && !chat.querySelector('h2')) chat = chat.parentElement;
-  const link = chat?.querySelector('h2')?.closest('a[href]');
-  return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;
+  return readUsername(chat?.querySelector('h2')?.closest('a'));
 }
 
 /**
