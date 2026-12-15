@@ -11,7 +11,7 @@ const errors = {
     },
     404: {
         code: 'NOT_FOUND',
-        message: 'Not found.'
+        message: 'Rule not found.'
     },
     500: {
         code: 'INTERNAL_ERROR',
