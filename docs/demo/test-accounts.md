@@ -13,7 +13,7 @@ Owner: Eden · Last updated: 2026-12-16
 | | Account A (protected user) | Account B (the "other side") |
 | --- | --- | --- |
 | Instagram username | `besafe_demo_account_1` | `besafe_demo_b` |
-| Sign-up email | `besafe.hackathon2026+demo1@gmail.com` | `besafe.hackathon2026+demo2@gmail.com` |
+| Connected to | Noa's phone number (ask Noa for login codes) | `besafe.hackathon2026+demo2@gmail.com` (email) |
 | Role | The extension runs on this account ("Noya" in the demo) | Writes the comments and DMs that A receives |
 | Password | Password manager → `BeSafe – Instagram Demo – Noa` | Password manager → `BeSafe – IG demo B` |
 
