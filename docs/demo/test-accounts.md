@@ -8,6 +8,9 @@ Owner: Eden · Last updated: 2026-12-16
 - Password: Available in the team password manager
 - Entry name: BeSafe – Instagram Demo – Noa
 
+**Status:** for now, this is our only demo account (Account A below). Account B does not exist yet. We will create it
+only if we need it.
+
 ## 1. The accounts
 
 | | Account A (protected user) | Account B (the "other side") |
