@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "ruleId": "rule_12",
+      "category": "harassment",
+      "severity": "medium",
+      "patternsByLanguage": {
+        "he": [
+          "מטומטם",
+          "מטומטמת"
+        ],
+        "en": [
+          "idiot"
+        ]
+      },
+      "explanationsByLanguage": {
+        "he": "התגובה כוללת עלבון אישי.",
+        "en": "This contains a personal insult."
+      },
+      "alternativesByLanguage": {
+        "he": [
+          "אני לא מסכימה עם מה שכתבת."
+        ],
+        "en": [
+          "I disagree with what you wrote."
+        ]
+      },
+      "active": true
+    }
+  ]
+}

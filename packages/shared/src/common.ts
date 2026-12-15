@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+export const LanguageSchema = z.enum([
+    'he',
+    'en'
+]);
+
+export const SourceSchema = z.enum([
+    'post',
+    'comment',
+    'dm_incoming',
+    'dm_draft'
+]);
+
+export const SeveritySchema = z.enum([
+    'low',
+    'medium',
+    'high'
+]);
+
+export const CategorySchema = z.enum([
+    'harassment',
+    'hate_speech',
+    'threats',
+    'personal_info',
+    'grooming_signals',
+    'sexual_content',
+    'self_harm',
+    'scam'
+]);
+
+export const IdSchema = z.string()
+    .regex(/^[A-Za-z0-9_-]{1,64}$/);
+
+export function nonEmptyText(maxLength: number) {
+    return z.string()
+        .refine(value => value.trim().length > 0, {
+            message: 'Text cannot be empty.'
+        })
+        .refine(value => Array.from(value).length <= maxLength, {
+            message: `Text cannot exceed ${maxLength} characters.`
+        });
+}
+
+export const MatchedRuleIdsSchema = z.array(IdSchema)
+    .min(1)
+    .max(50)
+    .refine(ids => new Set(ids).size === ids.length, {
+        message: 'Rule IDs must be unique.'
+    });
+
+export type MatchedRuleIds =
+    z.infer<typeof MatchedRuleIdsSchema>;
+
+export type Id = z.infer<typeof IdSchema>;
+
+export type Language = z.infer<typeof LanguageSchema>;
+export type Source = z.infer<typeof SourceSchema>;
+export type Severity = z.infer<typeof SeveritySchema>;
+export type Category = z.infer<typeof CategorySchema>;
