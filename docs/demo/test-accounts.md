@@ -1,9 +1,10 @@
 # T02 · Demo test accounts and seeded content
 
 Covers: T02 (test accounts, demo backup ladder step 1) · Feeds: T10 (selectors), D1–D3 demo scenarios
-Owner: Eden · Last updated: 2026-12-11
+Owner: Eden · Last updated: 2026-12-16
 
-- Username: noaag2026
+- Username: besafe_demo_account_1
+- Profile name: demo-account-1
 - Password: Available in the team password manager
 - Entry name: BeSafe – Instagram Demo – Noa
 
@@ -11,10 +12,10 @@ Owner: Eden · Last updated: 2026-12-11
 
 | | Account A (protected user) | Account B (the "other side") |
 | --- | --- | --- |
-| Instagram username | `besafe_demo_a` | `besafe_demo_b` |
+| Instagram username | `besafe_demo_account_1` | `besafe_demo_b` |
 | Sign-up email | `besafe.hackathon2026+demo1@gmail.com` | `besafe.hackathon2026+demo2@gmail.com` |
 | Role | The extension runs on this account ("Noya" in the demo) | Writes the comments and DMs that A receives |
-| Password | Password manager → `BeSafe – IG demo A` | Password manager → `BeSafe – IG demo B` |
+| Password | Password manager → `BeSafe – Instagram Demo – Noa` | Password manager → `BeSafe – IG demo B` |
 
 **Why two accounts:** they let us test real communication between two people (comments and incoming DMs from
 another user), and test the typing line (composer) inside a chat with someone else.
