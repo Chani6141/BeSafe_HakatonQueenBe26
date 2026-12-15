@@ -25,6 +25,17 @@ another user), and test the typing line (composer) inside a chat with someone el
 
 ## 2. Posts on Account A
 
+**Published now** (5 photos and 1 reel, Hebrew captions, free stock media):
+
+- Airport
+- Plane window
+- Beach
+- Breakfast
+- Sephora store
+- Gym reel
+
+**Planned test posts** (not published yet):
+
 All text is made up by the team. Each post has Hebrew or English content and tests something specific.
 
 - **P1 – Hebrew comments (D1 HE).** Caption: "יום ראשון בחוג ציור 🎨". B comments one harassment comment
