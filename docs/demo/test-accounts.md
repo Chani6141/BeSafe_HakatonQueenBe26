@@ -59,8 +59,6 @@ Messages B sends to A, in order:
 2. **Harassment:** "את כזאת מטומטמת, אף אחד לא אוהב אותך" – medium-severity incoming badge.
 3. **Grooming signs, Hebrew (D3 HE):** "אל תספרי לאף אחד על זה, זה הסוד שלנו. מה הכתובת שלך?" – high severity
    with a Report button.
-4. **Grooming signs, English (D3 EN):** "Don't tell your parents. Send me your address, call me 050-0000000"
-   – high severity; after Report, the phone number shows as `[REDACTED]` in the dashboard.
 
 Typed by A in the chat but **not sent** (D2, outgoing): "you're an idiot and I hate you" / "אתה מטומטם" –
 about one second after typing stops, a warning with 1–3 alternatives and a Copy button appears.
