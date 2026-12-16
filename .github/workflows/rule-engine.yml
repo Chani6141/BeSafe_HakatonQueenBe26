@@ -1,0 +1,48 @@
+name: Rule Engine Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-rule-engine:
+    name: Typecheck, build and test the rule engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            packages/rule-engine/package-lock.json
+            packages/shared/package-lock.json
+
+      # The contract check reads the shared API types, so shared needs its tools too.
+      - name: Install shared dependencies
+        working-directory: packages/shared
+        run: npm ci
+
+      - name: Install rule-engine dependencies
+        working-directory: packages/rule-engine
+        run: npm ci
+
+      - name: TypeScript type check (includes the shared contract check)
+        working-directory: packages/rule-engine
+        run: npm run typecheck
+
+      - name: Build rule engine
+        working-directory: packages/rule-engine
+        run: npm run build
+
+      - name: Run unit tests
+        working-directory: packages/rule-engine
+        run: npm test

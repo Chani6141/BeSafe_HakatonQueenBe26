@@ -1,0 +1,44 @@
+// These types mirror the shared API definitions in packages/shared/src
+// (common.ts, rules.ts, interfaces.ts). Keep them in sync with that package.
+
+export type Source = 'post' | 'comment' | 'dm_incoming' | 'dm_draft';
+export type Severity = 'low' | 'medium' | 'high';
+export type Language = 'he' | 'en';
+export type Category =
+  | 'harassment'
+  | 'hate_speech'
+  | 'threats'
+  | 'personal_info'
+  | 'grooming_signals'
+  | 'sexual_content'
+  | 'self_harm'
+  | 'scam';
+
+export interface Rule {
+  ruleId: string;
+  category: Category;
+  severity: Severity;
+  patternsByLanguage: Record<Language, string[]>;
+  explanationsByLanguage: Record<Language, string>;
+  alternativesByLanguage: Record<Language, string[]>;
+}
+
+export interface MatchResult {
+  matched: boolean;
+  severity: Severity | null;
+  category: Category | null;
+  matchedRuleIds: string[];
+  explanations: string[];
+  alternatives: string[];
+}
+
+// A rule after compileRules: the regexes are built once, so matching is fast.
+export interface CompiledRule {
+  ruleId: string;
+  category: Category;
+  severity: Severity;
+  explanations: Partial<Record<Language, string>>;
+  alternatives: Partial<Record<Language, string[]>>;
+  order: number;
+  patterns: RegExp[];
+}
