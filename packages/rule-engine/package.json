@@ -1,0 +1,19 @@
+{
+  "name": "@besafe/rule-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared rule matcher for the BeSafe extension and dashboard",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.json",
+    "test": "tsx --test tests/rule-engine.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

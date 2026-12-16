@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "esModuleInterop": true,
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["../src/**/*.ts", "contract.typecheck.ts"]
+}
