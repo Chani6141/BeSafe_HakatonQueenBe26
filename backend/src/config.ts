@@ -7,12 +7,16 @@ const envSchema = z.object({
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 
     DASHBOARD_ORIGIN: z.string().url().refine(value => {
-        const url = new URL(value);
+        try {
+            const url = new URL(value);
 
-        return url.origin === value &&
-            (url.protocol === 'https:' ||
-                (url.protocol === 'http:' &&
-                    ['localhost', '127.0.0.1'].includes(url.hostname)));
+            return url.origin === value &&
+                (url.protocol === 'https:' ||
+                    (url.protocol === 'http:' &&
+                        ['localhost', '127.0.0.1'].includes(url.hostname)));
+        } catch {
+            return false;
+        }
     }),
 
     EXTENSION_ID: z.string()
