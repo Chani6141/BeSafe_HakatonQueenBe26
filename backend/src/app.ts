@@ -3,6 +3,7 @@ import cors from 'cors';
 import { config } from './config';
 import { checkDatabase } from './db';
 import { ApiError, errorHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/requestLogger';
 
 const app = express();
 
@@ -15,6 +16,8 @@ if (config.EXTENSION_ID) {
         `chrome-extension://${config.EXTENSION_ID}`
     );
 }
+
+app.use(requestLogger);
 
 app.use(cors({
     origin: allowedOrigins,
