@@ -34,7 +34,8 @@ export interface BadgeHandle {
 }
 
 // One badge per element: rendering twice into the same element updates instead of duplicating.
-const handles = new WeakMap<HTMLElement, BadgeHandle>();
+// `setHandlers` lets a repeated call hand over its own handlers (see renderBadge).
+const handles = new WeakMap<HTMLElement, { handle: BadgeHandle; setHandlers(next: BadgeHandlers): void }>();
 
 /**
  * Renders the severity badge (with its explanation popover) as the LAST child of `el`, inside its own Shadow DOM host.
@@ -51,9 +52,14 @@ export function renderBadge(
 ): BadgeHandle {
   const existing = handles.get(el);
   if (existing) {
-    existing.update(result);
-    return existing;
+    // A repeated call may bring new closures (a reused row, an updated comment): refresh them
+    // before updating, so onReport / alreadyReported never stay bound to the first call.
+    existing.setHandlers(handlers);
+    existing.handle.update(result);
+    return existing.handle;
   }
+
+  let currentHandlers = handlers;
 
   let mount: ShadowMount | null = null;
   let mountedLanguage: Language | null = null;
@@ -72,8 +78,8 @@ export function renderBadge(
       teardown();
       return;
     }
-    const view = { ...baseView, alreadyReported: handlers.alreadyReported ?? baseView.alreadyReported };
-    const node = <WarnlyBadge view={view} onReport={handlers.onReport} />;
+    const view = { ...baseView, alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported };
+    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} />;
     if (mount && mountedLanguage === view.language) {
       mount.update(node);
       return;
@@ -94,7 +100,12 @@ export function renderBadge(
     },
   };
 
-  handles.set(el, handle);
+  handles.set(el, {
+    handle,
+    setHandlers(next) {
+      currentHandlers = next;
+    },
+  });
   apply(result);
   return handle;
 }

@@ -241,6 +241,22 @@ describe("renderComposerWarning", () => {
     expect(buttons("Copied")).toHaveLength(1);
   });
 
+  it("a repeated call on the same element uses the NEW onCopy and onDismiss", async () => {
+    const result = fixtureFor("medium", "en");
+    const next = { onCopy: vi.fn(), onDismiss: vi.fn() };
+    render(result);
+    act(() => {
+      renderComposerWarning(area, result, next);
+    });
+    expect(hosts()).toHaveLength(1);
+    await act(async () => buttons("Copy")[0].click());
+    expect(next.onCopy).toHaveBeenCalledWith(result.alternatives[0]);
+    expect(handlers.onCopy).not.toHaveBeenCalled();
+    await act(async () => shadow().querySelector<HTMLButtonElement>(".composer__close")!.click());
+    expect(next.onDismiss).toHaveBeenCalledTimes(1);
+    expect(handlers.onDismiss).not.toHaveBeenCalled();
+  });
+
   it("a clipboard failure shows no Copied and does not call onCopy", async () => {
     writeText.mockRejectedValue(new Error("denied"));
     render();

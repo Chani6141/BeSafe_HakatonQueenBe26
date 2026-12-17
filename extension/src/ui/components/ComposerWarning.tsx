@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { copyToClipboard } from "../composer/copyToClipboard";
 import { getMessages } from "../i18n/messages";
 import type { ComposerViewModel } from "../viewModels";
@@ -51,7 +51,10 @@ export function ComposerWarning({ view, onCopy, onDismiss }: ComposerWarningProp
   const alive = useRef(true);
   // Latest props for the async copy, which can finish after a re-render.
   const onCopyRef = useRef(onCopy);
-  onCopyRef.current = onCopy;
+  // Updated after the commit, not during render.
+  useLayoutEffect(() => {
+    onCopyRef.current = onCopy;
+  });
 
   useEffect(() => {
     alive.current = true;

@@ -42,7 +42,11 @@ function canFocus(el: HTMLElement | null): el is HTMLElement {
 }
 
 // One warning per element: rendering twice into the same element updates instead of duplicating.
-const handles = new WeakMap<HTMLElement, ComposerWarningHandle>();
+// `setHandlers` lets a repeated call hand over its own handlers (see renderComposerWarning).
+const handles = new WeakMap<
+  HTMLElement,
+  { handle: ComposerWarningHandle; setHandlers(next: ComposerHandlers): void }
+>();
 
 /**
  * Renders the DM composer warning as the LAST child of `anchor`, inside its own Shadow DOM
@@ -61,9 +65,14 @@ export function renderComposerWarning(
 ): ComposerWarningHandle {
   const existing = handles.get(anchor);
   if (existing) {
-    existing.update(result);
-    return existing;
+    // A repeated call may bring new closures: refresh them before updating, so onCopy /
+    // onDismiss never stay bound to the first call.
+    existing.setHandlers(handlers);
+    existing.handle.update(result);
+    return existing.handle;
   }
+
+  let currentHandlers = handlers;
 
   let mount: ShadowMount | null = null;
   let mountedLanguage: Language | null = null;
@@ -100,7 +109,7 @@ export function renderComposerWarning(
     dismissed = true;
     teardown();
     restoreFocus();
-    handlers.onDismiss?.();
+    currentHandlers.onDismiss?.();
   };
 
   const apply = (next: MatchResult) => {
@@ -117,7 +126,7 @@ export function renderComposerWarning(
       <ComposerWarning
         key={key}
         view={view}
-        onCopy={handlers.onCopy}
+        onCopy={currentHandlers.onCopy}
         onDismiss={dismiss}
       />
     );
@@ -146,7 +155,12 @@ export function renderComposerWarning(
     },
   };
 
-  handles.set(anchor, handle);
+  handles.set(anchor, {
+    handle,
+    setHandlers(next) {
+      currentHandlers = next;
+    },
+  });
   apply(result);
   return handle;
 }

@@ -309,3 +309,24 @@ describe("focus when the snackbar goes away", () => {
     expect(reportButton()).toHaveFocus();
   });
 });
+
+describe("latest props are used after a re-render (refs updated after commit)", () => {
+  it("a re-render with a new onReport sends the report to the new handler", async () => {
+    const oldReport = vi.fn(async () => {});
+    const newReport = vi.fn(async () => {});
+    const { rerender } = render(<WarnlyBadge view={view("medium")} onReport={oldReport} />);
+    rerender(<WarnlyBadge view={view("medium")} onReport={newReport} />);
+    await userEvent.click(badge());
+    await userEvent.click(reportButton());
+    expect(newReport).toHaveBeenCalledTimes(1);
+    expect(oldReport).not.toHaveBeenCalled();
+  });
+
+  it("re-rendering many times keeps the popover open (stable anchor ref, no loop)", async () => {
+    const onReport = async () => {};
+    const { rerender } = render(<WarnlyBadge view={view("medium")} onReport={onReport} />);
+    await userEvent.click(badge());
+    for (let i = 0; i < 5; i += 1) rerender(<WarnlyBadge view={view("medium")} onReport={onReport} />);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});

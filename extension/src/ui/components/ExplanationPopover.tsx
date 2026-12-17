@@ -64,7 +64,10 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
   const [expanded, setExpanded] = useState(false);
   // Latest props in refs so the long-lived listeners below never go stale.
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  // Updated after the commit (not during render); declared first so every effect below sees it.
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   const reposition = () => {
     const el = ref.current;

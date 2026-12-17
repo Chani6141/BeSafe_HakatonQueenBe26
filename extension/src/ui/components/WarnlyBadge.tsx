@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useReport } from "../reporting/useReport";
 import type { BadgeViewModel } from "../viewModels";
 import { ExplanationPopover } from "./ExplanationPopover";
@@ -34,10 +34,11 @@ export function WarnlyBadge({ view, onReport }: WarnlyBadgeProps) {
   const [open, setOpen] = useState(false);
   // The badge element is state, not a ref: the popover needs it as soon as it is mounted.
   const [anchor, setAnchorState] = useState<HTMLButtonElement | null>(null);
-  const setAnchor = (el: HTMLButtonElement | null) => {
+  // Stable, so React does not detach and re-attach the ref (null, then el) on every render.
+  const setAnchor = useCallback((el: HTMLButtonElement | null) => {
     badgeRef.current = el;
     setAnchorState(el);
-  };
+  }, []);
   const popoverId = useId();
 
   // Both variants open a popover: the explanation, or (self_harm "support") the support card.

@@ -296,6 +296,74 @@ describe("renderBadge reporting", () => {
     await act(async () => disposeSnackbarHost());
   });
 
+  it("a repeated call on the same element uses the NEW handlers, not the stale ones", async () => {
+    const oldReport = vi.fn(async () => {});
+    const newReport = vi.fn(async () => {});
+    act(() => {
+      handle = renderBadge(row, fixtureFor("medium", "en"), { onReport: oldReport });
+    });
+    const first = handle;
+    act(() => {
+      handle = renderBadge(row, fixtureFor("medium", "en"), { onReport: newReport });
+    });
+    expect(handle).toBe(first); // still one host and one handle
+    expect(hosts()).toHaveLength(1);
+    act(() => button().click());
+    await act(async () => reportBtn().click());
+    expect(newReport).toHaveBeenCalledTimes(1);
+    expect(oldReport).not.toHaveBeenCalled();
+    await act(async () => disposeSnackbarHost());
+  });
+
+  it("a repeated call with alreadyReported:true switches an idle badge to reported, and nothing is sent twice", async () => {
+    const onReport = vi.fn(async () => {});
+    act(() => {
+      handle = renderBadge(row, fixtureFor("medium", "en"), { onReport });
+    });
+    act(() => button().click());
+    expect(reportBtn()).toHaveTextContent("Report to the Warnly team");
+    act(() => {
+      renderBadge(row, fixtureFor("medium", "en"), { onReport, alreadyReported: true });
+    });
+    expect(reportBtn()).toHaveTextContent("You already reported this");
+    await act(async () => reportBtn().click());
+    expect(onReport).not.toHaveBeenCalled(); // duplicate-report protection intact
+  });
+
+  it("a repeated call with alreadyReported:false never un-reports a badge that was reported", async () => {
+    const onReport = vi.fn(async () => {});
+    act(() => {
+      handle = renderBadge(row, fixtureFor("medium", "en"), { onReport });
+    });
+    act(() => button().click());
+    await act(async () => reportBtn().click());
+    expect(onReport).toHaveBeenCalledTimes(1);
+    act(() => {
+      renderBadge(row, fixtureFor("medium", "en"), { onReport, alreadyReported: false });
+    });
+    expect(reportBtn()).toHaveTextContent("You already reported this");
+    await act(async () => reportBtn().click());
+    expect(onReport).toHaveBeenCalledTimes(1);
+    await act(async () => disposeSnackbarHost());
+  });
+
+  it("handlers also stay fresh across update() after a repeated call", async () => {
+    const oldReport = vi.fn(async () => {});
+    const newReport = vi.fn(async () => {});
+    act(() => {
+      handle = renderBadge(row, fixtureFor("medium", "en"), { onReport: oldReport });
+    });
+    act(() => {
+      renderBadge(row, fixtureFor("medium", "en"), { onReport: newReport });
+    });
+    act(() => handle!.update(fixtureFor("high", "en")));
+    act(() => button().click());
+    await act(async () => reportBtn().click());
+    expect(newReport).toHaveBeenCalledTimes(1);
+    expect(oldReport).not.toHaveBeenCalled();
+    await act(async () => disposeSnackbarHost());
+  });
+
   it("alreadyReported (PROPOSAL) starts the button as reported", () => {
     act(() => {
       handle = renderBadge(row, fixtureFor("medium", "en"), { onReport: async () => {}, alreadyReported: true });

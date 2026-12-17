@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Language } from "../contract/types";
 import { closeSnackbar, presentSnackbar } from "../snackbar/snackbarHost";
 
@@ -43,7 +43,11 @@ export function useReport({ onReport, alreadyReported, language, getFocusTarget 
   const statusRef = useRef<ReportStatus>(status);
   const mountedRef = useRef(true);
   const latest = useRef({ onReport, language, getFocusTarget });
-  latest.current = { onReport, language, getFocusTarget };
+  // Refs are updated after the commit, not during render, so an interrupted render can never leave
+  // them pointing at uncommitted values. Callers only read them in events and async code.
+  useLayoutEffect(() => {
+    latest.current = { onReport, language, getFocusTarget };
+  });
   // Stable function: the snackbar keeps it for its whole life and calls it at removal time.
   const restoreFocus = useCallback(() => latest.current.getFocusTarget?.() ?? null, []);
   const retryRef = useRef<() => void>(() => {});
@@ -84,7 +88,9 @@ export function useReport({ onReport, alreadyReported, language, getFocusTarget 
     update("reported");
     presentSnackbar({ kind: "success", language: latest.current.language, restoreFocus });
   }, [update, restoreFocus]);
-  retryRef.current = () => void report();
+  useLayoutEffect(() => {
+    retryRef.current = () => void report();
+  }, [report]);
 
   return { status, report };
 }

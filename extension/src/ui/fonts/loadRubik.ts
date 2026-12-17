@@ -44,14 +44,20 @@ export function loadRubik(): Promise<void> {
     { url: latinUrl, range: LATIN_RANGE },
     { url: hebrewUrl, range: HEBREW_RANGE },
   ].map(({ url, range }) => {
-    const face = new FontFace(RUBIK_FAMILY, dataUrlToBytes(url).buffer as ArrayBuffer, {
-      style: "normal",
-      weight: "400 700",
-      unicodeRange: range,
-      display: "swap",
-    });
-    document.fonts.add(face);
-    return face.load();
+    // Building the face can throw synchronously (a URL that is not a data: URL, an invalid
+    // descriptor). That must not escape into mountInShadow: fall back to the system font.
+    try {
+      const face = new FontFace(RUBIK_FAMILY, dataUrlToBytes(url).buffer as ArrayBuffer, {
+        style: "normal",
+        weight: "400 700",
+        unicodeRange: range,
+        display: "swap",
+      });
+      document.fonts.add(face);
+      return face.load();
+    } catch {
+      return Promise.resolve();
+    }
   });
 
   loading = Promise.all(faces).then(

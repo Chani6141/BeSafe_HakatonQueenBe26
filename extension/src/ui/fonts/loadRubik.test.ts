@@ -78,6 +78,57 @@ describe("loadRubik", () => {
   });
 });
 
+describe("loadRubik failure protection", () => {
+  it("a FontFace constructor that throws never throws out of loadRubik", async () => {
+    vi.stubGlobal(
+      "FontFace",
+      class {
+        constructor() {
+          throw new SyntaxError("invalid descriptor");
+        }
+      },
+    );
+    const { loadRubik } = await import("./loadRubik");
+    expect(() => loadRubik()).not.toThrow();
+    await expect(loadRubik()).resolves.toBeUndefined();
+    expect(added).toHaveLength(0);
+  });
+
+  it("document.fonts.add throwing is contained too", async () => {
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: {
+        add: () => {
+          throw new Error("blocked");
+        },
+      },
+    });
+    const { loadRubik } = await import("./loadRubik");
+    await expect(loadRubik()).resolves.toBeUndefined();
+  });
+
+  it("mountInShadow still mounts when the font cannot be created", async () => {
+    vi.stubGlobal(
+      "FontFace",
+      class {
+        constructor() {
+          throw new Error("boom");
+        }
+      },
+    );
+    const { mountInShadow } = await import("../shadow/mountInShadow");
+    const parent = document.createElement("div");
+    document.body.append(parent);
+    let mount: ReturnType<typeof mountInShadow> | undefined;
+    expect(() => {
+      mount = mountInShadow(parent, null, { language: "en" });
+    }).not.toThrow();
+    expect(parent.querySelectorAll("warnly-ui")).toHaveLength(1);
+    mount!.unmount();
+    parent.remove();
+  });
+});
+
 describe("dataUrlToBytes", () => {
   it("decodes a base64 data URL without fetch", async () => {
     const { dataUrlToBytes } = await import("./loadRubik");
