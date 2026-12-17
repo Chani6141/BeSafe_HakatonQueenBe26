@@ -7,3 +7,80 @@ datasource db {
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
+
+enum Source {
+  post
+  comment
+  dm_incoming
+  dm_draft
+}
+
+enum Language {
+  he
+  en
+}
+
+enum Severity {
+  low
+  medium
+  high
+}
+
+enum Category {
+  harassment
+  hate_speech
+  threats
+  personal_info
+  grooming_signals
+  sexual_content
+  self_harm
+  scam
+}
+
+model Rule {
+  ruleId                 String          @id @db.VarChar(64)
+  category               Category
+  severity               Severity
+  active                 Boolean         @default(true)
+  patternsByLanguage     Json
+  explanationsByLanguage Json
+  alternativesByLanguage Json
+  sortOrder              Int             @default(0)
+  updatedAt              DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
+  matches                FlagEventRule[]
+
+  @@map("rules")
+}
+
+model RulesVersion {
+  id           Int @id @default(1)
+  rulesVersion Int @default(0)
+
+  @@map("rules_version")
+}
+
+model FlagEvent {
+  eventId      String          @id @db.VarChar(64)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+  source       Source
+  language     Language
+  severity     Severity
+  reportedAt   DateTime?       @db.Timestamptz(3)
+  excerpt      String?         @db.VarChar(200)
+  submissionId String?         @unique @db.VarChar(64)
+  matches      FlagEventRule[]
+
+  @@index([createdAt])
+  @@index([reportedAt])
+  @@map("flag_events")
+}
+
+model FlagEventRule {
+  eventId String    @db.VarChar(64)
+  ruleId  String    @db.VarChar(64)
+  event   FlagEvent @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
+  rule    Rule      @relation(fields: [ruleId], references: [ruleId], onDelete: Restrict)
+
+  @@id([eventId, ruleId])
+  @@map("flag_event_rules")
+}

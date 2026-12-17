@@ -10,6 +10,29 @@ in the v1 contract belong to later tasks.
 Use `npm run dev` to start the TypeScript server. The old `server.js` file runs
 the separate `POST /scan` prototype outside API v1.
 
+## T05 database
+
+Run commands from `backend/` after installing dependencies and building
+`../packages/shared`. Run `npx prisma generate` after schema changes.
+`npm test` runs the migration and retention checks in an isolated in-memory
+PostgreSQL instance (PGlite). These checks do not use Supabase.
+
+For a fresh database, verify the target in `DIRECT_URL` and run
+`npm run db:deploy` followed by `npm run db:seed`. Review any existing
+schema and migration history before deploying to a nonempty project.
+Do not reset a shared database. The SQL migration includes privacy checks,
+row-level security and a version trigger that a schema push would omit.
+
+The seed reads `docs/rules/seed-rules.json` as an array or rules response.
+Until T15 supplies that file it uses three demo rules. Existing IDs are
+skipped to preserve edits. Review and deactivate the demo rules when
+switching to the final set. The activeRules query in `prisma/data.ts`
+provides the order expected by the browser matcher.
+
+The manual `npm run db:cleanup` command permanently deletes events older
+than 720 hours and their rule links. It leaves the detection rules intact.
+The report handler must mask text before storing excerpts.
+
 ## Tech Stack
 
 - Node.js, TypeScript and Express for HTTP requests
