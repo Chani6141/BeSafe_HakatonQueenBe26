@@ -25,6 +25,8 @@ export interface Rule {
 
 export interface MatchResult {
   matched: boolean;
+  language: Language;
+  hasSelfHarm: boolean;
   severity: Severity | null;
   category: Category | null;
   matchedRuleIds: string[];

@@ -89,16 +89,19 @@ export function matchText(
     .filter(rule => rule.patterns.some(p => p.test(clean)))
     .sort((a, b) => (ORDER[b.severity] ?? 0) - (ORDER[a.severity] ?? 0) || a.order - b.order);
   const top = matched[0];
+  const hasSelfHarm = matched.some(rule => rule.category === 'self_harm');
 
   return {
     matched: matched.length > 0,
+    language: lang,
+    hasSelfHarm,
     severity: top ? top.severity : null,
     category: top ? top.category : null,
     matchedRuleIds: matched.map(r => r.ruleId),
     explanations: matched.map(r => r.explanations[lang]).filter((e): e is string => Boolean(e)),
     alternatives:
-      source === 'dm_draft'
-        ? [...new Set(matched.flatMap(r => r.alternatives[lang] ?? []))]
+      source === 'dm_draft' && !hasSelfHarm
+        ? [...new Set(top?.alternatives[lang] ?? [])]
         : [],
   };
 }

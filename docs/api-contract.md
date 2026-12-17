@@ -186,6 +186,8 @@ type Category = "harassment" | "hate_speech" | "threats" | "personal_info"
   | "grooming_signals" | "sexual_content" | "self_harm" | "scam"
 type MatchResult = {
   matched: boolean
+  language: "he" | "en"
+  hasSelfHarm: boolean
   severity: Severity | null
   category: Category | null
   matchedRuleIds: string[]
@@ -202,7 +204,9 @@ declare function renderComposerWarning(anchor: HTMLElement, result: MatchResult,
 
 CompiledRule is internal to the shared matcher. Both clients use the same compiler. Normalize case, repeated letters, common substitutions, Hebrew niqqud and final letters per BE-2. Handle Hebrew prefixes within keyword boundaries. Never strip prefixes globally.
 
-- No match returns false, null severity and category, and three empty arrays. Remove stale UI.
+- Always return the detected text language in `language`, including when no rule matches. Use it for localized UI.
+- Set `hasSelfHarm` to true if any matching rule has category `self_harm`. Show the support card even when another category wins. Keep `alternatives` empty in this case.
+- No match returns `matched: false`, `hasSelfHarm: false`, null severity and category, and three empty arrays. Remove stale UI.
 - For matches, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines severity and category. Display its explanation first and expose “Show all (N)” for multiple matches.
 - Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
 - Check outgoing DMs after about one second of inactivity. Offer localized alternatives from the winning rule via Copy only. Never write to the composer. If any self_harm rule matches, suppress alternatives and show supportive guidance.

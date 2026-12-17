@@ -128,7 +128,37 @@ test('alternatives only for dm_draft, in the text language', () => {
   assert.deepEqual(matchText('you idiot', compiled, 'comment').explanations, ['serious insult']);
 });
 
+test('language is available even without a match', () => {
+  const result = matchText('שלום עולם', compiled, 'post');
+  assert.equal(result.matched, false);
+  assert.equal(result.language, 'he');
+  assert.equal(result.hasSelfHarm, false);
+});
+
+test('ordinary drafts offer only the winning rule’s alternatives', () => {
+  const result = matchText('dumb idiot', compiled, 'dm_draft');
+  assert.equal(result.language, 'en');
+  assert.equal(result.hasSelfHarm, false);
+  assert.deepEqual(result.alternatives, ["let's talk nicely"]);
+});
+
+test('secondary self-harm triggers support and suppresses draft alternatives', () => {
+  for (const source of ['post', 'comment', 'dm_incoming', 'dm_draft'] as const) {
+    const result = matchText('idiot kill myself', compiled, source);
+    assert.equal(result.category, 'harassment');
+    assert.equal(result.severity, 'high');
+    assert.equal(result.hasSelfHarm, true);
+    assert.deepEqual(result.matchedRuleIds, ['harass_2', 'self_1']);
+    assert.deepEqual(result.explanations, ['serious insult', 'self harm']);
+    assert.deepEqual(result.alternatives, []);
+  }
+});
+
 test('self-harm rules never offer alternatives', () => {
+  const result = matchText('טיפש להתאבד', compiled, 'dm_draft');
+  assert.equal(result.language, 'he');
+  assert.equal(result.hasSelfHarm, true);
+  assert.deepEqual(result.alternatives, []);
   assert.deepEqual(matchText('להתאבד', compiled, 'dm_draft').alternatives, []);
   assert.equal(matchText('להתאבד', compiled, 'dm_draft').category, 'self_harm');
 });
