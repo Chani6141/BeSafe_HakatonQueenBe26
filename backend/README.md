@@ -1,2 +1,186 @@
-How to connect
-Clone the shared repository and open it in WebStorm. In backend, copy .env.example to .env and fill in DATABASE_URL and DIRECT_URL from the team password manager. Run npm ci, then node --env-file=.env server.js. The server starts on port 3000. To verify it, send POST /scan with {"text":"test-word"} and expect flagged: true. A request with {"text":"Hello from Be Safe"} should return flagged: false. Keep .env out of Git.
+# BeSafe Backend
+
+## Overview
+
+The backend provides the API infrastructure for the BeSafe Chrome extension and
+admin dashboard. T07 implements `GET /health`, database connectivity, request
+validation middleware, error handling and request logging. The business endpoints
+in the v1 contract belong to later tasks.
+
+Use `npm run dev` to start the TypeScript server. The old `server.js` file runs
+the separate `POST /scan` prototype outside API v1.
+
+## Tech Stack
+
+- Node.js, TypeScript and Express for HTTP requests
+- Prisma and Supabase-hosted PostgreSQL for database access
+- Zod and the local `@besafe/shared` package for API validation
+- Node.js test runner, tsx and Supertest for automated tests
+
+## Prerequisites
+
+- Git and a clone of the full repository, including `packages/shared` and `docs/mocks`
+- Node.js and npm. The development environment used Node.js 24.22.1 and npm 11.19.1.
+- Access to the team's Supabase connection settings for a live health check
+
+## Project Structure
+
+Paths below are relative to the repository root.
+
+```text
+backend/
+  prisma/schema.prisma   PostgreSQL connection and Prisma Client configuration
+  src/
+    server.ts            Development entry point and HTTP listener
+    app.ts               Express middleware and routes
+    config.ts            Environment validation
+    db.ts                Shared Prisma client and database check
+    middleware/          Request logging, body validation and error handling
+  test/                  Backend integration tests
+packages/shared/
+  src/                   API schemas and TypeScript types
+  tests/                 Schema and mock JSON tests
+  dist/                  Generated JavaScript and type declarations
+```
+
+## Getting Started
+
+Run the steps in order, starting at the repository root. If you only need to
+run automated tests, complete steps 1 and 2, then go to [Testing and Type Checking](#testing-and-type-checking).
+
+### 1. Install and build the shared package
+
+```sh
+cd packages/shared
+npm ci
+npm run build
+```
+
+The backend links to `@besafe/shared` through `file:../packages/shared`. Git
+ignores the generated `dist/` directory. Rebuild the package after changing or
+pulling updates to its source.
+
+### 2. Install backend dependencies
+
+```sh
+cd ../../backend
+npm ci
+```
+
+Stay in `backend/` for the remaining setup steps.
+
+### 3. Configure environment variables
+
+Create a local `.env` only if it does not already exist. Choose the command
+for your shell.
+
+**Windows PowerShell**
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**macOS or Linux**
+
+```sh
+test -e .env || cp .env.example .env
+```
+
+Get both database URLs from the team password manager. Check that your local
+file contains the settings below and add any missing entries.
+
+| Variable | Required for | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL` | Server startup | PostgreSQL connection URL starting with `postgresql://` or `postgres://`. |
+| `DIRECT_URL` | Prisma operations that require a direct connection | Direct PostgreSQL URL referenced by the Prisma schema. |
+| `DASHBOARD_ORIGIN` | Server startup | Exact dashboard origin, including the port if needed. Omit paths and trailing slashes. Use HTTPS, or HTTP on `localhost` or `127.0.0.1` for local development. |
+| `PORT` | Optional | Integer from 1 to 65535. Omit it to use 3000. |
+| `EXTENSION_ID` | Optional | Chrome extension ID with exactly 32 lowercase letters from `a` to `p`. Leave empty or omit to exclude the extension from the CORS allowlist. |
+
+### 4. Generate Prisma Client
+
+```sh
+npx prisma generate
+```
+
+This generates the client from `prisma/schema.prisma`. The health check uses
+`SELECT 1` and requires no application tables or migrations.
+
+### 5. Start the development server
+
+```sh
+npm run dev
+```
+
+With the default port, expect `Be Safe server is running on port 3000`.
+Keep this terminal open for the health check. Press Ctrl+C to stop the server.
+
+## Health Check
+
+Open [http://localhost:3000/health](http://localhost:3000/health) in a browser
+or run the following in a second PowerShell terminal. Replace 3000 if you set
+a different `PORT`.
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:3000/health
+```
+
+**HTTP 200** means the server completed the database query.
+
+```json
+{ "status": "ok" }
+```
+
+**HTTP 500** indicates that the check failed.
+
+```json
+{ "error": { "code": "INTERNAL_ERROR", "message": "Internal server error." } }
+```
+
+## Testing and Type Checking
+
+Run both commands in `backend/`, then repeat them in `packages/shared/`.
+
+```sh
+npm test
+npm run typecheck
+```
+
+The backend tests cover request validation, JSON size limits, error responses,
+health checks, logging privacy, CORS and environment configuration. They use
+synthetic settings and simulated database checks. A running server and live
+Supabase credentials are unnecessary. Use the [health check](#health-check)
+to verify real connectivity.
+
+The shared tests check the schemas and the JSON examples in `docs/mocks/`.
+
+## API Contract
+
+- [API contract v1](../docs/api-contract.md)
+- [Mock JSON files](../docs/mocks/)
+- [Shared schemas and types](../packages/shared/src/)
+
+Express limits JSON bodies to 192 KiB (196,608 bytes). Use the shared Zod
+schemas to enforce field limits, including the 5,000-character report limit.
+
+## Security and Privacy
+
+- Keep `.env`, credentials and real personal data out of Git. Use synthetic test data.
+- Keep CORS restricted to the configured dashboard and extension origins.
+  Apply authentication separately to protected routes.
+- Log only the timestamp, level, method, approved route template, status code
+  and duration. Unrecognized routes appear as `UNKNOWN_ROUTE`.
+- Never log request or response bodies, raw URLs, cookies, passwords or tokens.
+  Keep internal database errors out of client responses.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Cannot resolve `@besafe/shared` | Repeat steps 1 and 2 in order. Check that `packages/shared/dist/index.js` exists. |
+| Missing or invalid environment variables | Start from `backend/` and check the named settings against the table above. |
+| Prisma Client initialization fails | Check the database settings and run `npx prisma generate` from `backend/`. |
+| `EADDRINUSE` | Stop the process using the port or set a different `PORT` and restart. |
+| `GET /health` returns 500 | Check the network connection, Supabase availability and database URL privately. |
+| Browser reports a CORS error | Compare the browser origin with the configured dashboard origin or extension ID. Restart after changing settings. |
+| Only `POST /scan` works | Stop the legacy prototype and run `npm run dev` from `backend/`. |
