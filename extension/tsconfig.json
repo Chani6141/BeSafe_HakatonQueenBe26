@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    // Type-only access to the official contract (packages/shared). Nothing is bundled: every
+    // import of "@besafe/shared" must be `import type`, so Vite and Vitest erase it and Zod
+    // never reaches the extension bundle. TypeScript still reads the shared sources, which
+    // import Zod, so `npm ci` must have been run in packages/shared (see extension/README.md).
+    "paths": { "@besafe/shared": ["../packages/shared/src/index.ts"] },
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src", "playground", "vite.config.ts", "vitest.config.ts"]
+}

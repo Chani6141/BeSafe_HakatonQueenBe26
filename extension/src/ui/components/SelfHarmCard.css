@@ -1,0 +1,136 @@
+/*
+ * self_harm support card (design 4). Sizes, radii, colors and weights are exact from the
+ * original HTML export. Warm purple, never red: support, not a warning.
+ * The "incoming" frame is `.popover--support` (ExplanationPopover.css); the "draft" frame is
+ * `.support--draft` below. Both lay their children out as a column with a 12px gap.
+ */
+.support--draft {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-card);
+  background: var(--w-surface);
+  box-shadow: var(--w-shadow-composer);
+}
+
+.support__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.support__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--w-fs-heading);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--w-support-fg);
+}
+
+.support--draft .support__title {
+  font-size: var(--w-fs-title);
+}
+
+.support__heart {
+  flex: none;
+}
+
+.support__close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--w-close-size);
+  height: var(--w-close-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-xs);
+  background: transparent;
+  color: var(--w-text-muted);
+}
+
+.support__body {
+  font-size: var(--w-fs-body);
+  line-height: 1.55;
+  color: var(--w-text-body);
+}
+
+/* Incoming: ERAN and SAHAR as two-line rows. */
+.support__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--w-primary);
+  border-radius: var(--w-radius-control);
+  text-decoration: none;
+}
+
+.support__row--primary {
+  background: var(--w-primary);
+  color: var(--w-on-primary);
+}
+
+.support__row--secondary {
+  background: var(--w-surface);
+  color: var(--w-primary);
+}
+
+.support__row-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.support__row-name {
+  font-size: var(--w-fs-title);
+  font-weight: 600;
+}
+
+.support__row-description {
+  font-size: var(--w-fs-small);
+}
+
+.support__row--primary .support__row-description {
+  opacity: 0.9;
+}
+
+.support__row--secondary .support__row-description {
+  color: var(--w-text-secondary);
+}
+
+/* Draft: two compact buttons side by side. */
+.support__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.support__button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: var(--w-button-height);
+  border: 1px solid var(--w-primary);
+  border-radius: var(--w-radius-control);
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.support__button--primary {
+  background: var(--w-primary);
+  color: var(--w-on-primary);
+}
+
+.support__button--secondary {
+  background: var(--w-surface);
+  color: var(--w-primary);
+}

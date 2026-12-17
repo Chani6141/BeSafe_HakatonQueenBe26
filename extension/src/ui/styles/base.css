@@ -1,0 +1,47 @@
+/*
+ * Base rules inside the shadow tree.
+ * Inheritable properties (font, color, text-transform, letter-spacing, direction...)
+ * cross the shadow boundary, so Instagram's CSS could still leak in through the
+ * host element. "all: initial" on :host and on the root wrapper cuts that off.
+ * Custom properties are not affected by "all", so the tokens keep working.
+ */
+:host {
+  all: initial;
+  display: inline-block;
+}
+
+.warnly-root {
+  all: initial;
+  display: block;
+  box-sizing: border-box;
+  color: var(--w-text);
+  font-family: var(--w-font);
+  font-size: var(--w-fs-body);
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: start;
+  direction: ltr;
+}
+
+.warnly-root[dir="rtl"] {
+  direction: rtl;
+}
+
+/*
+ * Element-level defaults use :where(), which has zero specificity, so a component
+ * class (for example .btn { color: ... }) always wins over them.
+ */
+:where(.warnly-root *, .warnly-root *::before, .warnly-root *::after) {
+  box-sizing: border-box;
+}
+
+:where(.warnly-root button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:where(.warnly-root :focus-visible) {
+  outline: none;
+  box-shadow: var(--w-focus);
+}

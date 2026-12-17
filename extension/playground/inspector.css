@@ -1,0 +1,51 @@
+/* Styles of the temporary ContractInspector panel (Playground only). */
+.inspector {
+  padding: 16px;
+  background: var(--w-surface);
+  border: 1px solid var(--w-border);
+  border-radius: var(--w-radius-card);
+  box-shadow: var(--w-shadow-popover);
+}
+
+.inspector h3 {
+  margin: 14px 0 6px;
+  font-size: var(--w-fs-title);
+  font-weight: 600;
+  color: var(--w-primary);
+}
+
+.inspector h3:first-child {
+  margin-top: 0;
+}
+
+.inspector h4 {
+  margin: 10px 0 4px;
+  font-size: var(--w-fs-label);
+  font-weight: 600;
+  color: var(--w-text-secondary);
+}
+
+.inspector p,
+.inspector ul {
+  margin: 0;
+}
+
+.inspector ul {
+  padding-inline-start: 20px;
+}
+
+.inspector pre {
+  margin: 0;
+  max-height: 180px;
+  overflow: auto;
+  padding: 8px;
+  background: var(--w-tint);
+  border-radius: var(--w-radius-row);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: var(--w-fs-small);
+  white-space: pre-wrap;
+}
+
+.inspector select {
+  font: inherit;
+}

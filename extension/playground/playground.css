@@ -1,0 +1,133 @@
+/* Page chrome of the Playground itself (toolbar and layout). Not part of the UI kit. */
+html {
+  /* Always show the scrollbar so toggling Warnly cannot change the page width. */
+  overflow-y: scroll;
+}
+
+body {
+  margin: 0;
+  background: #f4f1f7;
+  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  color: #22172b;
+}
+
+.pg-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 10px 20px;
+  background: #3e1158;
+  color: #fff;
+}
+
+.pg-toolbar h1 {
+  margin: 0 12px 0 0;
+  font-size: 16px;
+}
+
+.pg-toolbar fieldset {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pg-toolbar legend {
+  float: left;
+  margin-right: 8px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.pg-toolbar button,
+.pg-toolbar label {
+  font-size: 13px;
+}
+
+.pg-toolbar button {
+  padding: 4px 12px;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pg-toolbar button[aria-pressed="true"] {
+  background: #fff;
+  color: #3e1158;
+}
+
+.pg-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 520px) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding: 24px 20px;
+}
+
+.pg-wide {
+  grid-column: 1 / -1;
+}
+
+.pg-panel h2 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #4a3d55;
+}
+
+@media (max-width: 800px) {
+  .pg-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Badge gallery (page chrome only: the badges themselves live in Shadow DOM). */
+.pg-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.pg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e6ddee;
+  border-radius: 14px;
+}
+
+.pg-card-slot {
+  min-height: 28px;
+}
+
+.pg-card-title {
+  font-size: 13px;
+  color: #5b4e66;
+}
+
+/* DM composer panel: stand-in Instagram DM frames (page chrome; the warning is Shadow DOM). */
+.pg-composer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
+}
+
+.pg-dm {
+  align-items: stretch;
+}
+
+.pg-card-log {
+  font-size: 12px;
+  color: #5b4e66;
+  word-break: break-word;
+}
