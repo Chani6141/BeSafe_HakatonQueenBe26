@@ -4,7 +4,7 @@ import { fixtureFor, type FixtureId } from "./fixtures";
 import { OFFICIAL_SAMPLE_TEXT } from "./officialMocks";
 import { useComposerWarning } from "./useComposerWarning";
 
-type Kind = "low" | "medium" | "high" | "selfHarm" | "official";
+type Kind = "low" | "medium" | "high" | "selfHarm" | "mixedSelfHarm" | "official";
 
 const DRAFTS: Record<Language, Record<Kind, string>> = {
   en: {
@@ -12,6 +12,7 @@ const DRAFTS: Record<Language, Record<Kind, string>> = {
     medium: "you're so stupid, don't talk to me again",
     high: "i will find you and make you regret it",
     selfHarm: "i don't want to be here anymore",
+    mixedSelfHarm: "i will find you, and honestly i don't want to be here anymore",
     official: OFFICIAL_SAMPLE_TEXT.en, // docs/mocks/report.without-event.request.json
   },
   he: {
@@ -19,6 +20,7 @@ const DRAFTS: Record<Language, Record<Kind, string>> = {
     medium: "את ממש מטומטמת, אל תדברי איתי יותר",
     high: "אני אמצא אותך ואגרום לך להצטער",
     selfHarm: "אני לא רוצה להיות כאן יותר",
+    mixedSelfHarm: "אני אמצא אותך, ובכנות אני לא רוצה להיות כאן יותר",
     official: OFFICIAL_SAMPLE_TEXT.he, // docs/mocks/report.request.json
   },
 };
@@ -28,6 +30,7 @@ const CAPTIONS: Record<Kind, string> = {
   medium: "Medium · open",
   high: "High · open, red border around the warning",
   selfHarm: "self_harm · the support card instead of a warning, no rewrites",
+  mixedSelfHarm: "self_harm + threats (high) · the support card still wins, one card only",
   official: "Official mock · rule_12 from docs/mocks/rules.response.json, text from the official report requests",
 };
 
@@ -92,7 +95,7 @@ function DmFrame({ kind, language, enabled }: { kind: Kind; language: Language; 
 export function ComposerDemo({ language, enabled }: { language: Language; enabled: boolean }) {
   return (
     <div className="pg-composer-grid" data-testid="composer-gallery">
-      {(["low", "medium", "high", "selfHarm", "official"] as const).map((kind) => (
+      {(["low", "medium", "high", "selfHarm", "mixedSelfHarm", "official"] as const).map((kind) => (
         <DmFrame key={kind} kind={kind} language={language} enabled={enabled} />
       ))}
     </div>

@@ -51,7 +51,8 @@ describe("ExplanationPopover content", () => {
   });
 
   it("omits the 'why' section when the rule has no explanation", async () => {
-    const input = { ...fixtureFor("medium", "en"), explanations: [] };
+    const base = fixtureFor("medium", "en");
+    const input = { ...base, displayCategories: base.displayCategories.map((group) => ({ ...group, explanations: [] })) };
     render(<WarnlyBadge view={toBadgeViewModel(input)!} />);
     await userEvent.click(badge());
     expect(within(dialog()!).queryByText("Why was this flagged?")).toBeNull();

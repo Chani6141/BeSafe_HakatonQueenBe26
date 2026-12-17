@@ -9,34 +9,38 @@ import type { Category, Language, Severity } from "./contract/types";
 
 export type TextDirection = "rtl" | "ltr";
 
-/** One matched rule as the popover shows it. */
-export interface PopoverRule {
-  ruleId: string;
-  explanation: string;
-  /**
-   * Category and severity of THIS rule. The contract draft only provides them for the winning
-   * rule, so for the other rules they are `undefined` until the open question with Noa is
-   * answered. Components must render rules without them.
-   */
-  category?: Category;
-  severity?: Severity;
+/**
+ * One category of the result with its severity and ALL its explanations, exactly as the matcher
+ * supplied it (`displayCategories`). Same shape as the contract's `DisplayCategory`.
+ */
+export interface ExplanationGroup {
+  category: Category;
+  severity: Severity;
+  explanations: string[];
 }
 
 /** Input of the severity badge and its explanation popover (incoming items). */
 export interface BadgeViewModel {
   /** "support" is the purple self_harm variant (heart, "Support here", support card). */
   variant: "severity" | "support";
-  /** Winning rule's severity. The support variant is always high severity. */
+  /**
+   * The result's own severity and category (the first matched rule's, as the contract says).
+   * They are never altered: with a secondary self_harm match the support variant is shown but
+   * these keep the real values.
+   */
   severity: Severity;
   category: Category;
   language: Language;
   dir: TextDirection;
-  /** The winning rule: its explanation is shown first. Always equal to `rules[0]`. */
-  primary: PopoverRule;
-  /** All matched rules, highest severity first (the contract's order). */
-  rules: PopoverRule[];
-  /** Total number of matched rules (N in "Show all (N)"). Shown only when N > 1. */
-  totalRules: number;
+  /**
+   * What to show, in the order the matcher supplied (self_harm first when present, then the
+   * other categories). The UI never sorts or regroups them.
+   */
+  groups: ExplanationGroup[];
+  /** The first explanation of the first group, shown in the popover. "" when there is none. */
+  primaryExplanation: string;
+  /** Number of explanations across ALL groups (N in "Show all (N)"). Shown only when N > 1. */
+  totalExplanations: number;
   /**
    * The item was already reported before this badge was rendered (the Report button starts in
    * "You already reported this"). ASSUMPTION: the contract has no such data; who holds this

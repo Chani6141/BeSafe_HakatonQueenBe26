@@ -44,14 +44,14 @@ export interface ExplanationPopoverProps {
 }
 
 /**
- * The explanation popover: category, severity and the explanation of the highest-severity rule.
+ * The explanation popover: category, severity and the first explanation of the first category.
  *
  * Layout safety: it is `position: fixed` and shown in the browser's TOP LAYER (popover API), so
  * it neither takes space in Instagram's layout nor gets clipped by an `overflow: hidden` or
  * `transform` ancestor. Where the popover API does not exist it falls back to plain fixed
  * positioning with a very high z-index.
  *
- * Stage 6 adds "Show all (N)" (the other matched rules, in the contract's severity order) and
+ * It also holds "Show all (N)" (every explanation of every category, in the matcher's order) and
  * the Report button with its privacy note.
  */
 /** The popover API (top layer) exists in current Chrome; jsdom and old browsers lack it. */
@@ -105,7 +105,7 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
       }
     }
     reposition();
-    // Re-measure when the content (language, rules) or its height (Show all) changes.
+    // Re-measure when the content (language, explanations) or its height (Show all) changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, expanded]);
 
@@ -180,19 +180,69 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
     onClose(false);
   };
 
-  const { primary } = view;
   const severityName = messages.severity[view.severity].name;
-  // "Show all (N)": N counts every matched rule. The primary one is already shown above, so the
-  // expanded list holds the remaining ones, in the contract's order (highest severity first).
-  const otherRules = view.rules.slice(1);
-  const rulesId = `${id}-rules`;
   const severityLine =
     messages.popover.severityLine(severityName) +
-    (view.totalRules > 1 ? ` · ${messages.popover.mostSevereRule}` : "");
+    (view.totalExplanations > 1 ? ` · ${messages.popover.mostSevereRule}` : "");
+  const rulesId = `${id}-rules`;
 
   // self_harm: the support card replaces the explanation, inside the same popover shell
   // (placement, top layer, Esc, outside click and focus handling are identical).
   const support = view.variant === "support";
+
+  // "Show all (N)": N counts every explanation of every category (not categories), so the count
+  // always matches what can be opened. Regular popover: the first explanation is already shown
+  // above, so the list holds the other N-1. Support card: its text is the supportive message, not
+  // an explanation, so the list holds all N, including the self_harm group's own.
+  // Groups come in the order the matcher supplied; nothing is sorted here.
+  const sections = view.groups
+    .map((group, index) => ({
+      group,
+      explanations: !support && index === 0 ? group.explanations.slice(1) : group.explanations,
+      // The first group of a regular popover is the one in the header: no repeated category line.
+      showMeta: support || index > 0,
+    }))
+    .filter((section) => section.explanations.length > 0);
+
+  const moreReasons =
+    view.totalExplanations > 1 ? (
+      <div className="popover__more">
+        <button
+          type="button"
+          className="popover__more-toggle"
+          aria-expanded={expanded}
+          aria-controls={rulesId}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <span>{expanded ? messages.popover.showLess : messages.popover.showAll(view.totalExplanations)}</span>
+          <ChevronIcon open={expanded} />
+        </button>
+        {expanded && (
+          <ul id={rulesId} className="popover__rules">
+            {sections.map(({ group, explanations, showMeta }, index) => {
+              const GroupIcon = SEVERITY_ICON[group.severity];
+              return (
+                <li key={`${group.category}-${index}`} className="popover__rule">
+                  {showMeta && (
+                    <div className="popover__rule-meta" style={{ color: `var(--w-${group.severity}-fg)` }}>
+                      <GroupIcon />
+                      <span>
+                        {messages.categories[group.category]} · {messages.severity[group.severity].name}
+                      </span>
+                    </div>
+                  )}
+                  {explanations.map((text, i) => (
+                    <div key={i} className="popover__rule-text">
+                      {text}
+                    </div>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    ) : null;
 
   return (
     <div
@@ -209,7 +259,13 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
       onBlur={handleBlur}
     >
       {support ? (
-        <SelfHarmCard language={view.language} variant="incoming" onClose={() => onClose(true)} report={report} />
+        <SelfHarmCard
+          language={view.language}
+          variant="incoming"
+          onClose={() => onClose(true)}
+          report={report}
+          more={moreReasons}
+        />
       ) : (
         <>
           <div className="popover__header">
@@ -234,49 +290,14 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
             <div className="popover__severity">{severityLine}</div>
           </div>
 
-          {primary.explanation && (
+          {view.primaryExplanation && (
             <div className="popover__why">
               <div className="popover__why-title">{messages.popover.heading}</div>
-              <div className="popover__why-text">{primary.explanation}</div>
+              <div className="popover__why-text">{view.primaryExplanation}</div>
             </div>
           )}
 
-          {view.totalRules > 1 && (
-            <div className="popover__more">
-              <button
-                type="button"
-                className="popover__more-toggle"
-                aria-expanded={expanded}
-                aria-controls={rulesId}
-                onClick={() => setExpanded((open) => !open)}
-              >
-                <span>{expanded ? messages.popover.showLess : messages.popover.showAll(view.totalRules)}</span>
-                <ChevronIcon open={expanded} />
-              </button>
-              {expanded && (
-                <ul id={rulesId} className="popover__rules">
-                  {otherRules.map((rule) => {
-                    // Severity and category are only known for the winning rule until the contract
-                    // question with Noa is answered, so the meta line is optional.
-                    const RuleIcon = rule.severity ? SEVERITY_ICON[rule.severity] : null;
-                    return (
-                      <li key={rule.ruleId} className="popover__rule">
-                        {rule.severity && rule.category && RuleIcon && (
-                          <div className="popover__rule-meta" style={{ color: `var(--w-${rule.severity}-fg)` }}>
-                            <RuleIcon />
-                            <span>
-                              {messages.categories[rule.category]} · {messages.severity[rule.severity].name}
-                            </span>
-                          </div>
-                        )}
-                        {rule.explanation && <div className="popover__rule-text">{rule.explanation}</div>}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
+          {moreReasons}
 
           {report && (
             <>

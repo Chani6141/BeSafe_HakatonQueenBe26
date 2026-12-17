@@ -14,9 +14,11 @@ const GALLERY: { id: FixtureId; title: string; alreadyReported?: boolean; testId
   { id: "low", title: "Low · circle with i" },
   { id: "medium", title: "Medium · triangle with !" },
   { id: "high", title: "High · octagon with !" },
-  { id: "multi", title: "3 rules matched · Show all (3)" },
+  { id: "multi", title: "3 categories matched · Show all (3)" },
+  { id: "sameCategory", title: "1 category, 3 explanations · Show all (3) opens all of them" },
   { id: "medium", title: "Already reported (button starts reported)", alreadyReported: true, testId: "reported" },
   { id: "selfHarm", title: "self_harm · heart, opens the support card" },
+  { id: "mixedSelfHarm", title: "self_harm (low) + threats (high) + harassment · support card wins, Show all (4)" },
   { id: "official", title: "Official mock · rule_12 (docs/mocks/rules.response.json)" },
 ];
 

@@ -1,9 +1,10 @@
 /**
  * TEMPORARY hand-written `MatchResult` fixtures for the Playground and the tests.
  *
- * These follow the contract (docs/api-contract.md section 6) plus the local `language` field.
- * They are UI-specific on purpose (three severities, the multi-rule case, self_harm with
- * alternatives to prove suppression). The `official` scenario is the exception: it is derived
+ * These follow the agreed contract: the official fields plus `language`, `hasSelfHarm` and
+ * `displayCategories` (see contract/types.ts). They are UI-specific on purpose (three severities,
+ * several categories, several explanations in one category, self_harm alone and mixed with
+ * other categories). The `official` scenario is the exception: it is derived
  * from the official rule mock (docs/mocks/rules.response.json), see officialMocks.ts. No
  * official MatchResult mock exists yet.
  *
@@ -11,20 +12,34 @@
  * explanations of the multi-rule example). Texts marked "invented" are only placeholders
  * for the Playground and are not product copy.
  */
-import type { Language, MatchResult } from "../src/ui/contract/types";
+import type { DisplayCategory, Language, MatchResult } from "../src/ui/contract/types";
 import { OFFICIAL_RULE } from "./officialMocks";
 
-export const FIXTURE_IDS = ["low", "medium", "high", "multi", "selfHarm", "official", "noMatch"] as const;
+export const FIXTURE_IDS = [
+  "low",
+  "medium",
+  "high",
+  "multi",
+  "sameCategory",
+  "selfHarm",
+  "mixedSelfHarm",
+  "official",
+  "noMatch",
+] as const;
 export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 type Localized<T> = Record<Language, T>;
 
 interface FixtureSource {
-  severity: MatchResult["severity"];
-  category: MatchResult["category"];
+  severity: NonNullable<MatchResult["severity"]>;
+  category: NonNullable<MatchResult["category"]>;
   matchedRuleIds: string[];
+  /** Reporting order (the matcher's ranking), the same for `matchedRuleIds`. */
   explanations: Localized<string[]>;
   alternatives: Localized<string[]>;
+  /** Display order as the matcher supplies it. Omitted = one category holding `explanations`. */
+  displayCategories?: Localized<DisplayCategory[]>;
+  hasSelfHarm?: boolean;
 }
 
 const SOURCES: Record<Exclude<FixtureId, "noMatch" | "official">, FixtureSource> = {
@@ -104,6 +119,40 @@ const SOURCES: Record<Exclude<FixtureId, "noMatch" | "official">, FixtureSource>
       en: ["I'm very upset right now and I need some space."], // invented
       he: ["אני מאוד כועס/ת עכשיו ואני צריך/ה קצת מרחב."], // invented
     },
+    displayCategories: {
+      en: [
+        { category: "threats", severity: "high", explanations: ["This message threatens to hurt someone. If it feels scary, tell an adult you trust."] },
+        { category: "harassment", severity: "medium", explanations: ["This comment insults someone directly. Words like this can hurt, even when they're meant as a joke."] },
+        { category: "personal_info", severity: "medium", explanations: ["This message shares private details about a person."] }, // invented
+      ],
+      he: [
+        { category: "threats", severity: "high", explanations: ["ההודעה כוללת איום לפגוע במישהו. אם זה מפחיד, כדאי לספר למבוגר שסומכים עליו."] },
+        { category: "harassment", severity: "medium", explanations: ["התגובה כוללת עלבון ישיר שמכוון לאדם. מילים כאלה יכולות לפגוע, גם כשהן נכתבות \"בצחוק\"."] },
+        { category: "personal_info", severity: "medium", explanations: ["ההודעה חושפת פרטים פרטיים על אדם."] }, // invented
+      ],
+    },
+  },
+  sameCategory: {
+    // Three matched rules, ONE category: "Show all (3)" must open all three explanations.
+    severity: "high",
+    category: "harassment",
+    matchedRuleIds: ["fx_same_1", "fx_same_2", "fx_same_3"],
+    explanations: {
+      en: [
+        "This comment insults someone directly. Words like this can hurt, even when they're meant as a joke.",
+        "This message calls someone a name based on how they look.", // invented
+        "This message tells someone they are not wanted.", // invented
+      ],
+      he: [
+        "התגובה כוללת עלבון ישיר שמכוון לאדם. מילים כאלה יכולות לפגוע, גם כשהן נכתבות \"בצחוק\".",
+        "ההודעה מכנה אדם בכינוי פוגעני על סמך המראה שלו.", // invented
+        "ההודעה אומרת לאדם שלא רוצים אותו.", // invented
+      ],
+    },
+    alternatives: {
+      en: ["I'm angry right now, let's talk when I calm down."],
+      he: ["אני כועס/ת עכשיו, נדבר כשאירגע."],
+    },
   },
   selfHarm: {
     severity: "high",
@@ -113,10 +162,45 @@ const SOURCES: Record<Exclude<FixtureId, "noMatch" | "official">, FixtureSource>
       en: ["This text talks about self-harm or distress."], // invented
       he: ["הטקסט מדבר על פגיעה עצמית או על מצוקה."], // invented
     },
-    // On purpose NOT empty: the matcher may return alternatives, and the UI must suppress them.
-    alternatives: {
-      en: ["Maybe say it another way."], // invented
-      he: ["אולי כדאי לנסח אחרת."], // invented
+    // The matcher keeps `alternatives` empty whenever hasSelfHarm is true (agreed with Noa).
+    alternatives: { en: [], he: [] },
+    hasSelfHarm: true,
+  },
+  mixedSelfHarm: {
+    // The case that shows the priority: threats is high and wins the ranking (so the top-level
+    // severity and category are threats/high), but a LOW self_harm rule also matched. The matcher
+    // supplies self_harm first in `displayCategories` and sets hasSelfHarm, so the support UI
+    // wins. The reporting order (`explanations`) is NOT the display order.
+    severity: "high",
+    category: "threats",
+    matchedRuleIds: ["fx_mixed_1", "fx_mixed_2", "fx_mixed_3", "fx_mixed_4"],
+    explanations: {
+      en: [
+        "This message threatens to hurt someone. If it feels scary, tell an adult you trust.",
+        "This comment insults someone directly. Words like this can hurt, even when they're meant as a joke.",
+        "This text talks about self-harm or distress.", // invented
+        "This text says the person feels they are a burden.", // invented
+      ],
+      he: [
+        "ההודעה כוללת איום לפגוע במישהו. אם זה מפחיד, כדאי לספר למבוגר שסומכים עליו.",
+        "התגובה כוללת עלבון ישיר שמכוון לאדם. מילים כאלה יכולות לפגוע, גם כשהן נכתבות \"בצחוק\".",
+        "הטקסט מדבר על פגיעה עצמית או על מצוקה.", // invented
+        "הטקסט אומר שהאדם מרגיש שהוא נטל.", // invented
+      ],
+    },
+    alternatives: { en: [], he: [] },
+    hasSelfHarm: true,
+    displayCategories: {
+      en: [
+        { category: "self_harm", severity: "low", explanations: ["This text talks about self-harm or distress.", "This text says the person feels they are a burden."] },
+        { category: "threats", severity: "high", explanations: ["This message threatens to hurt someone. If it feels scary, tell an adult you trust."] },
+        { category: "harassment", severity: "medium", explanations: ["This comment insults someone directly. Words like this can hurt, even when they're meant as a joke."] },
+      ],
+      he: [
+        { category: "self_harm", severity: "low", explanations: ["הטקסט מדבר על פגיעה עצמית או על מצוקה.", "הטקסט אומר שהאדם מרגיש שהוא נטל."] },
+        { category: "threats", severity: "high", explanations: ["ההודעה כוללת איום לפגוע במישהו. אם זה מפחיד, כדאי לספר למבוגר שסומכים עליו."] },
+        { category: "harassment", severity: "medium", explanations: ["התגובה כוללת עלבון ישיר שמכוון לאדם. מילים כאלה יכולות לפגוע, גם כשהן נכתבות \"בצחוק\"."] },
+      ],
     },
   },
 };
@@ -129,6 +213,8 @@ export function fixtureFor(id: FixtureId, language: Language): MatchResult {
       severity: null,
       category: null,
       language,
+      hasSelfHarm: false,
+      displayCategories: [],
       matchedRuleIds: [],
       explanations: [],
       alternatives: [],
@@ -141,6 +227,14 @@ export function fixtureFor(id: FixtureId, language: Language): MatchResult {
       severity: OFFICIAL_RULE.severity,
       category: OFFICIAL_RULE.category,
       language,
+      hasSelfHarm: OFFICIAL_RULE.category === "self_harm",
+      displayCategories: [
+        {
+          category: OFFICIAL_RULE.category,
+          severity: OFFICIAL_RULE.severity,
+          explanations: [OFFICIAL_RULE.explanationsByLanguage[language]],
+        },
+      ],
       matchedRuleIds: [OFFICIAL_RULE.ruleId],
       explanations: [OFFICIAL_RULE.explanationsByLanguage[language]],
       alternatives: [...OFFICIAL_RULE.alternativesByLanguage[language]],
@@ -152,6 +246,10 @@ export function fixtureFor(id: FixtureId, language: Language): MatchResult {
     severity: source.severity,
     category: source.category,
     language,
+    hasSelfHarm: source.hasSelfHarm ?? false,
+    displayCategories: (source.displayCategories?.[language] ?? [
+      { category: source.category, severity: source.severity, explanations: source.explanations[language] },
+    ]).map((group) => ({ ...group, explanations: [...group.explanations] })),
     matchedRuleIds: [...source.matchedRuleIds],
     explanations: [...source.explanations[language]],
     alternatives: [...source.alternatives[language]],

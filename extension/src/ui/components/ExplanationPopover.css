@@ -185,6 +185,11 @@
   color: var(--w-text-body);
 }
 
+/* Several explanations of the same category: a little space between them. */
+.popover__rule-text + .popover__rule-text {
+  margin-top: 6px;
+}
+
 .popover__note {
   font-size: var(--w-fs-small);
   line-height: 1.45;

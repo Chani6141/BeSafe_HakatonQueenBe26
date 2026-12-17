@@ -49,6 +49,14 @@ describe("official mocks (docs/mocks) in the Playground", () => {
         severity: OFFICIAL_RULE.severity,
         category: OFFICIAL_RULE.category,
         language,
+        hasSelfHarm: false,
+        displayCategories: [
+          {
+            category: OFFICIAL_RULE.category,
+            severity: OFFICIAL_RULE.severity,
+            explanations: [OFFICIAL_RULE.explanationsByLanguage[language]],
+          },
+        ],
         matchedRuleIds: [OFFICIAL_RULE.ruleId],
         explanations: [OFFICIAL_RULE.explanationsByLanguage[language]],
         alternatives: OFFICIAL_RULE.alternativesByLanguage[language],
@@ -62,7 +70,7 @@ describe("official mocks (docs/mocks) in the Playground", () => {
 
     it(`the official fixture (${language}) goes through both adapters as a normal medium warning`, () => {
       const result = fixtureFor("official", language);
-      expect(toBadgeViewModel(result)).toMatchObject({ variant: "severity", severity: "medium", category: "harassment", totalRules: 1 });
+      expect(toBadgeViewModel(result)).toMatchObject({ variant: "severity", severity: "medium", category: "harassment", totalExplanations: 1 });
       expect(toComposerViewModel(result)).toMatchObject({ variant: "warning", alternatives: OFFICIAL_RULE.alternativesByLanguage[language] });
     });
   }

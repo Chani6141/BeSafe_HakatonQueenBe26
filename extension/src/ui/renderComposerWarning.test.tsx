@@ -89,8 +89,8 @@ describe("renderComposerWarning", () => {
   });
 
   it("a self_harm draft gets the support card, never the warning or any rewrites", () => {
-    const result = fixtureFor("selfHarm", "en");
-    expect(result.alternatives.length).toBeGreaterThan(0); // the matcher result carries some on purpose
+    // The matcher keeps alternatives empty for self-harm; if one ever slipped through, it is ignored.
+    const result = { ...fixtureFor("selfHarm", "en"), alternatives: ["Maybe say it another way."] };
     render(result);
     expect(hosts()).toHaveLength(1);
     expect(shadow().querySelector('section[aria-label="Support"]')).toBeInTheDocument();
@@ -103,6 +103,25 @@ describe("renderComposerWarning", () => {
     expect(shadow().querySelector(".support")).toBeNull();
     act(() => handle!.update(fixtureFor("selfHarm", "en")));
     expect(shadow().querySelector(".support")).toBeInTheDocument();
+  });
+
+  it("ANY self_harm match gives the support card, even when another category wins the ranking", () => {
+    const result = fixtureFor("mixedSelfHarm", "en");
+    expect(result.category).toBe("threats");
+    render(result);
+    expect(hosts()).toHaveLength(1); // one card, never a warning and a support card together
+    expect(shadow().querySelector('section[aria-label="Support"]')).toBeInTheDocument();
+    expect(shadow().querySelector(".composer")).toBeNull();
+    expect(buttons("Copy")).toHaveLength(0);
+    // The threats explanation is not shown as a warning reason.
+    expect(shadow().textContent).not.toContain(result.displayCategories[1].explanations[0]);
+  });
+
+  it("the same text without a self_harm match is the regular warning again (no stale support card)", () => {
+    render(fixtureFor("mixedSelfHarm", "en"));
+    act(() => handle!.update(fixtureFor("multi", "en")));
+    expect(shadow().querySelector(".composer")).toBeInTheDocument();
+    expect(shadow().querySelector(".support")).toBeNull();
   });
 
   it("the support card's X dismisses it (until the next check), like the warning's", async () => {
@@ -208,7 +227,7 @@ describe("renderComposerWarning", () => {
     act(() => handle!.update(fixtureFor("low", "en")));
     expect(shadow().querySelector(".composer__body")).not.toHaveAttribute("hidden");
     const changed = fixtureFor("low", "en");
-    changed.explanations = ["A different reason."];
+    changed.displayCategories = [{ ...changed.displayCategories[0], explanations: ["A different reason."] }];
     act(() => handle!.update(changed));
     expect(shadow().querySelector(".composer__body")).toHaveAttribute("hidden");
   });

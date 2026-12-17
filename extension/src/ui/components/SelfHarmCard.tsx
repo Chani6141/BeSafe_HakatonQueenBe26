@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ExplanationPopoverProps } from "./ExplanationPopover";
 import type { Language } from "../contract/types";
 import { getMessages } from "../i18n/messages";
@@ -16,6 +17,11 @@ export interface SelfHarmCardProps {
   onClose: () => void;
   /** Report button (incoming only). Omitted = no Report button. */
   report?: ExplanationPopoverProps["report"];
+  /**
+   * "Show all (N)" with the matched explanations (incoming only), placed below the support
+   * links. Omitted when there is nothing more to show.
+   */
+  more?: ReactNode;
 }
 
 /**
@@ -27,7 +33,7 @@ export interface SelfHarmCardProps {
  * the explanation popover shell for "incoming", `SelfHarmComposerCard` for "draft".
  * Nothing here blocks sending or touches Instagram's elements.
  */
-export function SelfHarmCard({ language, variant, onClose, report }: SelfHarmCardProps) {
+export function SelfHarmCard({ language, variant, onClose, report, more }: SelfHarmCardProps) {
   const messages = getMessages(language);
   const text = messages.support;
   const copy = text[variant];
@@ -63,6 +69,7 @@ export function SelfHarmCard({ language, variant, onClose, report }: SelfHarmCar
             </span>
             <ChatIcon />
           </a>
+          {more}
           {report && (
             <ReportButton
               status={report.status}

@@ -35,8 +35,20 @@ in `packages/shared`, `npm run typecheck` fails with many errors, the first kind
   because `import type` is erased. `src/ui/contract/types.test.ts` fails if any import of
   `@besafe/shared` is not type-only.
 - `src/ui/contract/types.ts` re-exports `Source`, `Severity`, `Category`, `Language` and defines
-  `MatchResult = official MatchResult & { language }`. The `language` field is a **local
-  extension, not the final official contract** (pending team decision).
+  `MatchResult = official MatchResult & { language, hasSelfHarm, displayCategories }`. These
+  three fields are agreed with the matcher owner but exist only on her branch
+  (`dev/T05/backend-db-schema`), **not yet in the official `packages/shared` on `development`**:
+  a temporary compatibility, to be removed when they are merged (see the comment and the two
+  compatibility tests in `types.ts` / `types.test.ts`).
+- Behaviour that follows from them: the support card replaces the warning whenever
+  `hasSelfHarm` is true (even when another category ranks first); `displayCategories` is shown in
+  the order supplied (the UI never sorts or groups); "Show all (N)" counts every explanation of
+  every category; composer drafts with `hasSelfHarm` never show alternatives.
 - `playground/officialMocks.ts` lists how each of the 16 files in `docs/mocks` is used by the
   Playground (`src/ui/contract/officialMocks.test.ts` fails when a mock is added without being
   classified). Production code in `src/` never imports the mocks.
+  Interpretation of the acceptance criterion "the Playground renders every mock": only the mocks
+  that describe something the UI shows are rendered (the rule data, the sample draft texts, the
+  report confirmation and the failure response). The backend and admin mocks are HTTP bodies
+  with no UI state, so no artificial screens were built for them; each one is classified with
+  the reason. There is no official `MatchResult` mock yet.
