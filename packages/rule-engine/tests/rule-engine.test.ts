@@ -66,6 +66,23 @@ test('detectLanguage', () => {
   assert.equal(detectLanguage('אב ab'), 'he');
 });
 
+test('mixed text uses normalized letter counts even when the match is in the other language', () => {
+  const result = matchText('שלום לכולם dumb', compiled, 'dm_draft');
+  assert.equal(result.language, 'he');
+  assert.deepEqual(result.explanations, [rules[0]!.explanationsByLanguage.he]);
+  assert.deepEqual(result.alternatives, rules[0]!.alternativesByLanguage.he);
+  assert.equal(matchText('hello there טיפש', compiled, 'comment').language, 'en');
+  assert.equal(matchText('שלום dumb', compiled, 'comment').language, 'he');
+  assert.equal(matchText('?!', compiled, 'comment').language, 'en');
+});
+
+test('equal severities follow server order even when IDs sort differently', () => {
+  const ordered = compileRules([{ ...rules[2]!, ruleId: 'z' }, { ...rules[0]!, ruleId: 'a' }]);
+  const result = matchText('dumb gross', ordered, 'dm_draft');
+  assert.deepEqual(result.matchedRuleIds, ['z', 'a']);
+  assert.deepEqual(result.alternatives, [...rules[2]!.alternativesByLanguage.en, ...rules[0]!.alternativesByLanguage.en]);
+});
+
 test('buildPattern: a single keyword', () => {
   assert.ok(buildPattern('אידיוט', 'he').test(normalize('האידיוט')));
   assert.ok(buildPattern('idiot', 'en').test('you idiot!'));
@@ -129,7 +146,51 @@ test('alternatives only for dm_draft, in the text language', () => {
   assert.deepEqual(matchText('you idiot', compiled, 'comment').explanations, ['serious insult']);
 });
 
+test('language is available even without a match', () => {
+  const result = matchText('שלום עולם', compiled, 'post');
+  assert.equal(result.matched, false);
+  assert.deepEqual(result.displayCategories, []);
+  assert.equal(result.language, 'he');
+  assert.equal(result.hasSelfHarm, false);
+});
+
+test('ordinary drafts combine distinct alternatives from all matched rules in match order', () => {
+  const result = matchText('dumb idiot', compiled, 'dm_draft');
+  assert.equal(result.language, 'en');
+  assert.equal(result.hasSelfHarm, false);
+  assert.deepEqual(result.alternatives, ["let's talk nicely", "I disagree"]);
+});
+
+test('support comes first even below higher severity matches and display groups preserve all explanations', () => {
+  const mixed = compileRules(rules.map(rule =>
+    rule.category === 'self_harm' ? { ...rule, severity: 'low' as const } : rule
+  ));
+  const result = matchText('dumb idiot kill myself', mixed, 'dm_draft');
+  assert.deepEqual(result.matchedRuleIds, ['harass_2', 'harass_1', 'self_1']);
+  assert.deepEqual(result.displayCategories, [
+    { category: 'self_harm', severity: 'low', explanations: ['self harm'] },
+    { category: 'harassment', severity: 'high', explanations: ['serious insult', 'medium insult'] },
+  ]);
+});
+
+test('secondary self-harm triggers support and suppresses draft alternatives', () => {
+  for (const source of ['post', 'comment', 'dm_incoming', 'dm_draft'] as const) {
+    const result = matchText('idiot kill myself', compiled, source);
+    assert.equal(result.category, 'harassment');
+    assert.equal(result.severity, 'high');
+    assert.equal(result.hasSelfHarm, true);
+    assert.equal(result.displayCategories[0]?.category, 'self_harm');
+    assert.deepEqual(result.matchedRuleIds, ['harass_2', 'self_1']);
+    assert.deepEqual(result.explanations, ['serious insult', 'self harm']);
+    assert.deepEqual(result.alternatives, []);
+  }
+});
+
 test('self-harm rules never offer alternatives', () => {
+  const result = matchText('טיפש להתאבד', compiled, 'dm_draft');
+  assert.equal(result.language, 'he');
+  assert.equal(result.hasSelfHarm, true);
+  assert.deepEqual(result.alternatives, []);
   assert.deepEqual(matchText('להתאבד', compiled, 'dm_draft').alternatives, []);
   assert.equal(matchText('להתאבד', compiled, 'dm_draft').category, 'self_harm');
 });

@@ -28,6 +28,8 @@ const compiled = compileRules(rulesResponse.items);
 // 2. for every text: check it
 const result = matchText('אתה אידיוט', compiled, 'comment');
 // { matched: true, severity: 'high', category: 'harassment',
+//   language: 'he', hasSelfHarm: false,
+//   displayCategories: [{ category: 'harassment', severity: 'high', explanations: ['עלבון חמור'] }],
 //   matchedRuleIds: ['harass_2'], explanations: ['עלבון חמור'], alternatives: [] }
 ```
 
@@ -45,6 +47,8 @@ Call `matchText(text, compiled, 'comment')` on the text typed in the rules edito
 
 - Highest severity first; ties follow the order of the rules.
 - `explanations` come in the language of the text, in severity order.
+- `language` is the detected text language, even without a match.
+- Incoming items use “Show all (N)” for multiple explanations. Count all explanations in `displayCategories`. Self-harm comes first for display. Reporting order stays unchanged. Drafts with self-harm show only the support card.
 - For `dm_draft`, return distinct alternatives in match order. The UI shows the first three. Any self-harm match suppresses all alternatives.
 
 ## Commands

@@ -10,6 +10,51 @@ in the v1 contract belong to later tasks.
 Use `npm run dev` to start the TypeScript server. The old `server.js` file runs
 the separate `POST /scan` prototype outside API v1.
 
+## T05 database
+
+Run commands from `backend/` after installing dependencies and building
+`../packages/shared`. Run `npx prisma generate` after schema changes.
+`npm test` runs the migration and retention checks in an isolated in-memory
+PostgreSQL instance (PGlite). These checks do not use Supabase.
+
+For Supabase, use the direct PostgreSQL URL when it is reachable. On IPv4-only
+networks, set `DIRECT_URL` to the same project's Session Pooler URL (port 5432)
+from the Supabase Connect panel. Use the complete URL including the pooler
+username. Avoid the transaction pooler (port 6543) for migrations.
+For raw Prisma CLI commands, set `sslmode=require&sslaccept=strict&sslcert=supabase-ca.crt`
+on both Supabase URLs as in `.env.example`. The server, deployment wrapper and
+maintenance scripts enforce verified TLS for Supabase. The public
+[Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
+in `prisma/supabase-ca.crt` expires April 26, 2031. Verify and rotate it
+before expiry or a provider CA change. Never disable certificate checks.
+Check connectivity with `npx prisma migrate status` from `backend/`.
+Keep credentials in the local, ignored `.env`.
+
+For a fresh database, verify the target in `DIRECT_URL` and run
+`npm run db:deploy` followed by `npm run db:seed`. Review any existing
+schema and migration history before deploying to a nonempty project.
+Do not reset a shared database. The SQL migration includes privacy checks,
+row-level security and a version trigger that a schema push would omit.
+
+The seed reads `docs/rules/seed-rules.json` as an array or rules response.
+Until T15 supplies that file it uses three demo rules. Existing IDs are
+skipped to preserve edits. A valid nonempty T15 file deactivates the three
+reserved demo IDs in the same transaction without removing history. Exceeding
+50 active rules rolls the transaction back. The activeRules query in `prisma/data.ts`
+provides the order expected by the browser matcher.
+
+The second migration revokes browser role grants on the four application
+tables and protects the version counter. Use a backend owner connection.
+T08 and T09 should pass validated IDs through `orderedMatches` and insert
+the links with the event in one transaction. Read links by ascending
+`matchOrder`. Legacy links use the ranking available at migration time.
+Unique IDs prevent duplicate rows. Retry comparison and masked excerpt
+creation belong to the report handler. Never store raw request bodies.
+
+The manual `npm run db:cleanup` command permanently deletes events older
+than 720 hours and their rule links. It leaves the detection rules intact.
+The report handler must mask text before storing excerpts.
+
 ## Tech Stack
 
 - Node.js, TypeScript and Express for HTTP requests
@@ -92,7 +137,7 @@ file contains the settings below and add any missing entries.
 | Variable | Required for | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | Server startup | PostgreSQL connection URL starting with `postgresql://` or `postgres://`. |
-| `DIRECT_URL` | Prisma operations that require a direct connection | Direct PostgreSQL URL referenced by the Prisma schema. |
+| `DIRECT_URL` | Prisma migrations, seed and cleanup | Direct PostgreSQL or Supabase Session Pooler URL (5432). |
 | `DASHBOARD_ORIGIN` | Server startup | Exact dashboard origin, including the port if needed. Omit paths and trailing slashes. Use HTTPS, or HTTP on `localhost` or `127.0.0.1` for local development. |
 | `PORT` | Optional | Integer from 1 to 65535. Omit it to use 3000. |
 | `EXTENSION_ID` | Optional | Chrome extension ID with exactly 32 lowercase letters from `a` to `p`. Leave empty or omit to exclude the extension from the CORS allowlist. |

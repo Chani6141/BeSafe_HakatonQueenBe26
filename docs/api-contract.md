@@ -43,7 +43,9 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 
 ### GET /rules · BE-1, EXT-13
 
-The backend returns active rules in a deterministic order, stable for each rulesVersion. Clients preserve this order when caching and compiling rules. A change in order requires a new rulesVersion because it can change which rule wins a tie.
+Return active items by ascending database `sortOrder`, then ascending ASCII `ruleId` for equal positions. Change rulesVersion whenever the order changes. Preserve this order when caching and compiling. The array carries the ordering without an extra JSON field. The source names for messages are `dm_incoming` and `dm_draft`. Only incoming messages can be reported.
+
+Persist each event's original `matchedRuleIds` array positions as zero-based `matchOrder` on the rule links, including report-first creation. Return historical IDs in this order after rule edits. This is internal storage metadata. No HTTP fields change. Keep at most 50 active rules, including during seed transitions.
 
 On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
 
@@ -188,6 +190,9 @@ type Category = "harassment" | "hate_speech" | "threats" | "personal_info"
   | "grooming_signals" | "sexual_content" | "self_harm" | "scam"
 type MatchResult = {
   matched: boolean
+  language: "he" | "en"
+  hasSelfHarm: boolean
+  displayCategories: { category: Category; severity: Severity; explanations: string[] }[]
   severity: Severity | null
   category: Category | null
   matchedRuleIds: string[]
@@ -204,12 +209,16 @@ declare function renderComposerWarning(anchor: HTMLElement, result: MatchResult,
 
 CompiledRule is internal to the shared matcher. Both clients use the same compiler. Normalize case, repeated letters, common substitutions, Hebrew niqqud and final letters per BE-2. Handle Hebrew prefixes within keyword boundaries. Never strip prefixes globally.
 
-- No match returns false, null severity and category, and three empty arrays. Remove stale UI.
-- For matches, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines severity and category. Display its explanation first and expose “Show all (N)” for multiple matches.
+- Always return the detected text language in `language`, including when no rule matches. Use it for localized UI.
+- Set `hasSelfHarm` to true if any matching rule has category `self_harm`. Show the support card even when another category wins. Keep `alternatives` empty in this case.
+- No match returns `matched: false`, `hasSelfHarm: false`, null severity and category, and empty arrays. Remove stale UI.
+- For reporting, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines the top-level severity and category.
+- Render `displayCategories[0]` first. For `self_harm`, render the support card once. Each category groups its localized explanations and uses its highest matching severity. Self-harm always comes first regardless of severity. Remaining categories follow their first appearance in ranked matches.
+- For incoming items, offer “Show all (N)” when there are at least two explanations. Count every nonblank explanation across groups, including the first. A regular popover shows the first explanation and expands the rest. A support popover shows the support card and expands all explanations, including those for self-harm.
 - Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
 - Check outgoing DMs after about one second of inactivity. For `dm_draft`, the matcher returns localized alternatives from all matched rules in match order. Preserve each rule's list order and keep only the first occurrence of each distinct string.
 - The UI displays at most the first three alternatives via Copy only. Never write to the composer.
-- If any matched rule has category `self_harm`, the matcher returns no alternatives. The UI checks all matched IDs against the same cached rules and shows supportive guidance even when another category ranks first.
+- If any matched rule has category `self_harm`, the matcher returns no alternatives. Use hasSelfHarm directly. For drafts show only the support card, without Copy or an expansion toggle.
 
 ## 7. Review and verification
 
