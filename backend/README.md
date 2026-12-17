@@ -45,7 +45,7 @@ provides the order expected by the browser matcher.
 
 The second migration revokes browser role grants on the four application
 tables and protects the version counter. Use a backend owner connection.
-T08 and T09 should pass validated IDs through `orderedMatches` and insert
+T08 passes validated IDs through `orderedMatches`. T09 should use the same helper and insert
 the links with the event in one transaction. Read links by ascending
 `matchOrder`. Legacy links use the ranking available at migration time.
 Unique IDs prevent duplicate rows. Retry comparison and masked excerpt
@@ -54,6 +54,19 @@ creation belong to the report handler. Never store raw request bodies.
 The manual `npm run db:cleanup` command permanently deletes events older
 than 720 hours and their rule links. It leaves the detection rules intact.
 The report handler must mask text before storing excerpts.
+
+### Extension routes (T08)
+
+- `GET /rules` loads the active set and version together on first use. Send the
+  returned ETag in `If-None-Match` to get a bodyless 304 for an unchanged set.
+  After committing an admin edit, await `reloadRules()` exported by `src/app.ts`.
+  The cache is process-local. Restart the server after external seed changes.
+- `POST /events` accepts only the metadata in `../docs/mocks/event.request.json`.
+  Use actual rule IDs from the running server. PostgreSQL records the event
+  and ordered links in one statement. Replays return 204 without replacing
+  the original event. A late event can fill missing links for a report.
+- `npm test` runs the route tests against an in-memory PGlite instance with
+  the project migrations. No Supabase credentials are needed for these tests.
 
 ## Tech Stack
 

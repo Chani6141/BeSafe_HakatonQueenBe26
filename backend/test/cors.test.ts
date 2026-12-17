@@ -40,7 +40,8 @@ test('The configured dashboard gets its exact origin and credentials support', a
 
 test('The configured Chrome extension gets its exact origin', async () => {
     await request(app).get('/health').set('Origin', extension)
-        .expect(200).expect(allowOrigin, extension);
+        .expect(200).expect(allowOrigin, extension)
+        .expect('Access-Control-Expose-Headers', 'ETag');
 });
 
 test('An unrelated website receives no CORS origin permission', async () => {
