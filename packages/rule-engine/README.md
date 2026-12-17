@@ -48,8 +48,8 @@ Call `matchText(text, compiled, 'comment')` on the text typed in the rules edito
 - Highest severity first; ties follow the order of the rules.
 - `explanations` come in the language of the text, in severity order.
 - `language` is the detected text language, even without a match.
-- Render `displayCategories[0]` first (the support card whenever self-harm matches). Use “Show more” for `displayCategories.slice(1)` when nonempty. Each category appears once, with its highest severity and all its explanations. Top-level category and severity retain the reporting order.
-- Only drafts with `hasSelfHarm: false` can receive `alternatives` from the winning rule.
+- Incoming items use ?Show all (N)? for multiple explanations. Count all explanations in displayCategories. Self-harm comes first for display. Reporting order stays unchanged. Drafts with self-harm show only the support card.
+- For `dm_draft`, return distinct alternatives in match order. The UI shows the first three. Any self-harm match suppresses all alternatives.
 
 ## Commands
 

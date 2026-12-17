@@ -20,7 +20,7 @@ export function normalize(text: string): string {
     .replace(/(.)\1{2,}/g, '$1');
 }
 
-/** Hebrew wins nonempty ties. Text without letters defaults to English. */
+/** Hebrew wins positive ties. With no letters, default to English. */
 export function detectLanguage(text: string): Language {
   const he = (text.match(/[א-ת]/g) || []).length;
   const en = (text.match(/[a-z]/gi) || []).length;
@@ -118,7 +118,7 @@ export function matchText(
     explanations,
     alternatives:
       source === 'dm_draft' && !hasSelfHarm
-        ? [...new Set(top?.alternatives[lang] ?? [])]
+        ? [...new Set(matched.flatMap(r => r.alternatives[lang] ?? []))]
         : [],
   };
 }

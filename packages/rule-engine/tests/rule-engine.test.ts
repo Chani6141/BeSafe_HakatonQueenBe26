@@ -63,6 +63,7 @@ test('detectLanguage', () => {
   assert.equal(detectLanguage('אתה אידיוט idiot'), 'he'); // more Hebrew letters than English
   assert.equal(detectLanguage('אתה idiot'), 'en'); // more English letters than Hebrew
   assert.equal(detectLanguage('12345'), 'en');
+  assert.equal(detectLanguage('אב ab'), 'he');
 });
 
 test('mixed text uses normalized letter counts even when the match is in the other language', () => {
@@ -79,7 +80,7 @@ test('equal severities follow server order even when IDs sort differently', () =
   const ordered = compileRules([{ ...rules[2]!, ruleId: 'z' }, { ...rules[0]!, ruleId: 'a' }]);
   const result = matchText('dumb gross', ordered, 'dm_draft');
   assert.deepEqual(result.matchedRuleIds, ['z', 'a']);
-  assert.deepEqual(result.alternatives, rules[2]!.alternativesByLanguage.en);
+  assert.deepEqual(result.alternatives, [...rules[2]!.alternativesByLanguage.en, ...rules[0]!.alternativesByLanguage.en]);
 });
 
 test('buildPattern: a single keyword', () => {
@@ -157,10 +158,10 @@ test('ordinary drafts offer only the winning rule’s alternatives', () => {
   const result = matchText('dumb idiot', compiled, 'dm_draft');
   assert.equal(result.language, 'en');
   assert.equal(result.hasSelfHarm, false);
-  assert.deepEqual(result.alternatives, ["let's talk nicely"]);
+  assert.deepEqual(result.alternatives, ["let's talk nicely", "I disagree"]);
 });
 
-test('support comes first even below higher severity matches and Show more groups by category', () => {
+test('support comes first even below higher severity matches and display groups preserve all explanations', () => {
   const mixed = compileRules(rules.map(rule =>
     rule.category === 'self_harm' ? { ...rule, severity: 'low' as const } : rule
   ));
@@ -192,6 +193,25 @@ test('self-harm rules never offer alternatives', () => {
   assert.deepEqual(result.alternatives, []);
   assert.deepEqual(matchText('להתאבד', compiled, 'dm_draft').alternatives, []);
   assert.equal(matchText('להתאבד', compiled, 'dm_draft').category, 'self_harm');
+});
+
+test('any self-harm match suppresses draft alternatives regardless of rank', () => {
+  for (const text of ['idiot kill myself', 'dumb kill myself']) {
+    const result = matchText(text, compiled, 'dm_draft');
+    assert.equal(result.matchedRuleIds.length, 2);
+    assert.ok(result.matchedRuleIds.includes('self_1'));
+    assert.deepEqual(result.alternatives, []);
+  }
+});
+
+test('draft alternatives follow input order on ties and deduplicate before UI truncation', () => {
+  const ordered = compileRules([...rules].reverse().map(rule => ({
+    ...rule,
+    alternativesByLanguage: { he: [], en: [rule.ruleId, 'shared'] },
+  })));
+  const result = matchText('שלום idiot dumb gross', ordered, 'dm_draft');
+  assert.deepEqual(result.matchedRuleIds, ['harass_2', 'harass_3', 'harass_1']);
+  assert.deepEqual(result.alternatives, ['harass_2', 'shared', 'harass_3', 'harass_1']);
 });
 
 test('bad rules do not break matching', () => {
