@@ -17,6 +17,13 @@ Run commands from `backend/` after installing dependencies and building
 `npm test` runs the migration and retention checks in an isolated in-memory
 PostgreSQL instance (PGlite). These checks do not use Supabase.
 
+For Supabase, use the direct PostgreSQL URL when it is reachable. On IPv4-only
+networks, set `DIRECT_URL` to the same project's Session Pooler URL (port 5432)
+from the Supabase Connect panel. Use the complete URL including the pooler
+username. Avoid the transaction pooler (port 6543) for migrations.
+Check connectivity with `npx prisma migrate status` from `backend/`.
+Keep credentials in the local, ignored `.env`.
+
 For a fresh database, verify the target in `DIRECT_URL` and run
 `npm run db:deploy` followed by `npm run db:seed`. Review any existing
 schema and migration history before deploying to a nonempty project.
@@ -115,7 +122,7 @@ file contains the settings below and add any missing entries.
 | Variable | Required for | Meaning |
 | --- | --- | --- |
 | `DATABASE_URL` | Server startup | PostgreSQL connection URL starting with `postgresql://` or `postgres://`. |
-| `DIRECT_URL` | Prisma operations that require a direct connection | Direct PostgreSQL URL referenced by the Prisma schema. |
+| `DIRECT_URL` | Prisma migrations, seed and cleanup | Direct PostgreSQL or Supabase Session Pooler URL (5432). |
 | `DASHBOARD_ORIGIN` | Server startup | Exact dashboard origin, including the port if needed. Omit paths and trailing slashes. Use HTTPS, or HTTP on `localhost` or `127.0.0.1` for local development. |
 | `PORT` | Optional | Integer from 1 to 65535. Omit it to use 3000. |
 | `EXTENSION_ID` | Optional | Chrome extension ID with exactly 32 lowercase letters from `a` to `p`. Leave empty or omit to exclude the extension from the CORS allowlist. |
