@@ -1,7 +1,7 @@
 import type { ExplanationPopoverProps } from "./ExplanationPopover";
 import type { Language } from "../contract/types";
 import { getMessages } from "../i18n/messages";
-import { getSupportResources } from "../support/supportResources";
+import { ERAN_HREF, SAHAR_HREF } from "../support/supportResources";
 import { ChatIcon, CloseIcon, HeartIcon, PhoneIcon } from "./icons";
 import { ReportButton } from "./ReportButton";
 
@@ -31,8 +31,6 @@ export function SelfHarmCard({ language, variant, onClose, report }: SelfHarmCar
   const messages = getMessages(language);
   const text = messages.support;
   const copy = text[variant];
-  const resources = getSupportResources();
-  const saharHref = resources.sahar.href;
   const incoming = variant === "incoming";
 
   return (
@@ -51,27 +49,20 @@ export function SelfHarmCard({ language, variant, onClose, report }: SelfHarmCar
 
       {incoming ? (
         <>
-          <a className="support__row support__row--primary" href={resources.eran.href}>
+          <a className="support__row support__row--primary" href={ERAN_HREF}>
             <span className="support__row-text">
               <span className="support__row-name">{text.eran.name}</span>
               <span className="support__row-description">{text.eran.description}</span>
             </span>
             <PhoneIcon />
           </a>
-          {saharHref && (
-            <a
-              className="support__row support__row--secondary"
-              href={saharHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span className="support__row-text">
-                <span className="support__row-name">{text.sahar.name}</span>
-                <span className="support__row-description">{text.sahar.description}</span>
-              </span>
-              <ChatIcon />
-            </a>
-          )}
+          <a className="support__row support__row--secondary" href={SAHAR_HREF} target="_blank" rel="noopener noreferrer">
+            <span className="support__row-text">
+              <span className="support__row-name">{text.sahar.name}</span>
+              <span className="support__row-description">{text.sahar.description}</span>
+            </span>
+            <ChatIcon />
+          </a>
           {report && (
             <ReportButton
               status={report.status}
@@ -84,19 +75,12 @@ export function SelfHarmCard({ language, variant, onClose, report }: SelfHarmCar
         </>
       ) : (
         <div className="support__actions">
-          <a className="support__button support__button--primary" href={resources.eran.href}>
+          <a className="support__button support__button--primary" href={ERAN_HREF}>
             {text.eran.name}
           </a>
-          {saharHref && (
-            <a
-              className="support__button support__button--secondary"
-              href={saharHref}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {text.sahar.chatLabel}
-            </a>
-          )}
+          <a className="support__button support__button--secondary" href={SAHAR_HREF} target="_blank" rel="noopener noreferrer">
+            {text.sahar.chatLabel}
+          </a>
         </div>
       )}
     </>

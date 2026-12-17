@@ -17,7 +17,8 @@
  * designs say "the Warnly team". The approved design wording is used.
  *
  * Deliberately NOT here: internal design notes such as "[Verify numbers, links and hours]".
- * SAHAR's link and hours are unconfirmed, so no URL or hours string exists in this file.
+ * The support links (ERAN, SAHAR) live in support/supportResources.ts. SAHAR's opening hours are
+ * unconfirmed (T15), so no hours string exists in this file.
  */
 import type { Category, Language, Severity } from "../contract/types";
 

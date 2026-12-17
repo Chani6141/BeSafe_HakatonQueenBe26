@@ -139,11 +139,11 @@ describe("messages", () => {
     expect(he.snackbar.tryAgain).toBe("לנסות שוב");
   });
 
-  it("confirms ERAN 1201 and never exposes unconfirmed SAHAR details or design notes", () => {
+  it("confirms ERAN 1201 and never exposes links, unconfirmed opening hours or design notes", () => {
     expect(en.support.eran.phone).toBe("1201");
     expect(he.support.eran.phone).toBe("1201");
     const everything = JSON.stringify([flatten(he), flatten(en)]);
-    expect(everything).not.toMatch(/https?:\/\//i); // no invented links
+    expect(everything).not.toMatch(/https?:\/\//i); // links live in support/supportResources.ts
     expect(everything).not.toMatch(/verify|לאמת/i); // internal design note is not user text
     expect(everything).not.toMatch(/\d{1,2}:\d{2}/); // no invented opening hours
   });

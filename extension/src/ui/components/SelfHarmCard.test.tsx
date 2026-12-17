@@ -1,12 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getMessages } from "../i18n/messages";
-import { configureSupportResources } from "../support/supportResources";
 import { SelfHarmCard, SelfHarmComposerCard } from "./SelfHarmCard";
 
-const FAKE_SAHAR = "https://sahar.invalid/not-a-real-link";
-
-afterEach(() => configureSupportResources());
+const SAHAR = "https://sahar.org.il/help/";
 
 describe.each(["en", "he"] as const)("SelfHarmCard (%s)", (language) => {
   const text = getMessages(language).support;
@@ -92,27 +89,32 @@ describe.each(["en", "he"] as const)("SelfHarmCard (%s)", (language) => {
     });
   });
 
-  describe("SAHAR (details not confirmed yet)", () => {
-    it("is not shown by default, in either variant: no invented link", () => {
-      const { unmount } = render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
-      expect(screen.queryByText(text.sahar.name)).not.toBeInTheDocument();
-      unmount();
-      render(<SelfHarmCard language={language} variant="draft" onClose={() => {}} />);
-      expect(screen.queryByText(text.sahar.chatLabel)).not.toBeInTheDocument();
-      // Every link of the card is ERAN's.
-      screen.getAllByRole("link").forEach((link) => expect(link).toHaveAttribute("href", "tel:1201"));
+  describe("SAHAR, always shown next to ERAN", () => {
+    it("incoming: a row with the official link, opened in a new tab, after ERAN", () => {
+      render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
+      const row = screen.getByRole("link", { name: new RegExp(text.sahar.description) });
+      expect(row).toHaveTextContent(text.sahar.name);
+      expect(row).toHaveAttribute("href", SAHAR);
+      expect(row).toHaveAttribute("target", "_blank");
+      expect(row).toHaveAttribute("rel", "noopener noreferrer");
+      const links = screen.getAllByRole("link");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(["tel:1201", SAHAR]);
     });
 
-    it("appears with exactly the configured link once it is confirmed and configured", () => {
-      configureSupportResources({ sahar: { href: FAKE_SAHAR } });
-      const { unmount } = render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
-      const row = screen.getByRole("link", { name: new RegExp(text.sahar.description) });
-      expect(row).toHaveAttribute("href", FAKE_SAHAR);
-      expect(row).toHaveAttribute("target", "_blank");
-      expect(row).toHaveAttribute("rel", expect.stringContaining("noopener"));
-      unmount();
-      render(<SelfHarmCard language={language} variant="draft" onClose={() => {}} />);
-      expect(screen.getByRole("link", { name: text.sahar.chatLabel })).toHaveAttribute("href", FAKE_SAHAR);
+    it("draft: a second button with the official link, opened in a new tab, after ERAN", () => {
+      render(<SelfHarmComposerCard language={language} />);
+      const button = screen.getByRole("link", { name: text.sahar.chatLabel });
+      expect(button).toHaveAttribute("href", SAHAR);
+      expect(button).toHaveAttribute("target", "_blank");
+      expect(button).toHaveAttribute("rel", "noopener noreferrer");
+      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["tel:1201", SAHAR]);
+    });
+
+    it("only ERAN's link dials; no other link leaves the page without a new tab", () => {
+      render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
+      for (const link of screen.getAllByRole("link")) {
+        if (link.getAttribute("href") !== "tel:1201") expect(link).toHaveAttribute("target", "_blank");
+      }
     });
   });
 });

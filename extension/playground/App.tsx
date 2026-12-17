@@ -6,7 +6,6 @@ import { ContractInspector } from "./ContractInspector";
 import { fixtureFor, type FixtureId } from "./fixtures";
 import { mountInShadow } from "../src/ui/shadow/mountInShadow";
 import inspectorCss from "./inspector.css?inline";
-import { configureSupportResources } from "../src/ui/support/supportResources";
 import { SIM_MODES, resetSimCalls, setSimMode, useSimState, type SimMode } from "./reportSim";
 import { useBadge } from "./useBadge";
 
@@ -56,7 +55,6 @@ export function App() {
   const [language, setLanguage] = useState<Language>("en");
   const [hostile, setHostile] = useState(false);
   const [mounted, setMounted] = useState(true);
-  const [saharPreview, setSaharPreview] = useState(false);
 
   // Instagram-like containers. renderBadge appends ONE <warnly-ui> as the last child of each.
   const postSlot = useRef<HTMLSpanElement>(null);
@@ -127,22 +125,6 @@ export function App() {
             ))}
           </select>
         </fieldset>
-        <label title="SAHAR's link is not confirmed (T15), so the real card hides SAHAR. This preview uses a clearly fake placeholder link to show the full design.">
-          <input
-            type="checkbox"
-            checked={saharPreview}
-            onChange={(e) => {
-              setSaharPreview(e.target.checked);
-              configureSupportResources(
-                e.target.checked ? { sahar: { href: "https://sahar.invalid/placeholder-not-a-real-link" } } : undefined,
-              );
-              // Remount so every card reads the new resources.
-              setMounted(false);
-              setTimeout(() => setMounted(true), 0);
-            }}
-          />{" "}
-          SAHAR preview (fake link)
-        </label>
         <label>
           <input type="checkbox" checked={hostile} onChange={(e) => setHostile(e.target.checked)} />{" "}
           Hostile Instagram CSS
