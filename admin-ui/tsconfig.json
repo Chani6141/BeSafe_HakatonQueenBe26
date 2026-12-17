@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    // The official API contract (Zod schemas + types) lives in packages/shared. The admin UI
+    // validates responses at runtime, so this alias is real (see vite.config.ts), not type-only.
+    // TypeScript reads the shared sources directly, which import Zod: run `npm ci` in
+    // packages/shared first (see README.md).
+    "paths": { "@besafe/shared": ["../packages/shared/src/index.ts"] },
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src", "vite.config.ts", "vitest.config.ts"]
+}

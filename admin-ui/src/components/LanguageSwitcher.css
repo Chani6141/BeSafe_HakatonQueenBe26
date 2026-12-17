@@ -1,0 +1,31 @@
+/* Segmented HE / EN control for the dark Warnly surfaces. */
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid rgba(227, 214, 238, 0.35);
+  border-radius: var(--a-radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+}
+.language-switcher__option {
+  min-width: 56px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--a-radius-pill);
+  background: transparent;
+  color: var(--a-on-shell-muted);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  line-height: 1;
+}
+.language-switcher__option:hover {
+  color: var(--a-on-shell);
+}
+.language-switcher__option[aria-pressed="true"] {
+  background: var(--a-on-shell);
+  color: var(--a-primary);
+  box-shadow: 0 0 12px rgba(190, 110, 255, 0.45);
+  cursor: default;
+}

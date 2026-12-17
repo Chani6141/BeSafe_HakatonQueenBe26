@@ -1,0 +1,16 @@
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  max-width: 340px;
+  font-size: var(--a-fs-label);
+  color: var(--a-text-secondary);
+}
+.keywords__run {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.keywords__sep {
+  color: var(--a-text-placeholder);
+}
