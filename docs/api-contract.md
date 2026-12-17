@@ -25,16 +25,16 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 
 ## 2. Shared values and validation
 
-**Review convention.** The product fixes the 200-character storage limit, Hebrew and English support, severity levels and supported surfaces. The wire names, numeric input limits, defaults and tie-breaks below are proposals pending review. Count Unicode code points before normalization.
+**Review convention.** The product fixes the 200-character storage limit, Hebrew and English support, severity levels and supported surfaces. Wire names, input limits, pagination defaults and the stats tie-break remain proposals pending review. Count Unicode code points before normalization.
 
 | Field | Contract |
 |---|---|
 | source | `post`, `comment`, `dm_incoming`, `dm_draft`. Reports exclude `dm_draft`. |
-| language | `he` or `en`. For mixed text use the language of the highest-ranked match, preferring Hebrew if that rule matches both. |
+| language | Use `detectLanguage(normalize(text))` on the full message for event metadata, explanations and alternatives. Count Hebrew (א–ת) and English (a–z) letters. Choose `he` when Hebrew leads or the counts tie above zero. Otherwise choose `en`, including when neither alphabet occurs. |
 | severity | `high` > `medium` > `low`. The server derives the maximum at creation and preserves it after edits. |
 | category | `harassment`, `hate_speech`, `threats`, `personal_info`, `grooming_signals`, `sexual_content`, `self_harm`, `scam` |
 | eventId, submissionId, ruleId | Opaque case-sensitive strings matching `^[A-Za-z0-9_-]{1,64}$`. Generate fresh globally unique event and submission IDs. |
-| matchedRuleIds | 1–50 distinct known IDs, highest severity first, then ascending ASCII ruleId. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
+| matchedRuleIds | 1–50 distinct known IDs, highest severity first. For equal severity preserve the order in the client's cached GET /rules items. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
 | text | Nonblank incoming text, 1–5,000 characters. For longer content send a window around the first highest-ranked match, preserving complete contact details for masking. |
 | localized fields | Both `he` and `en` required. Per language supply 1–50 literal patterns of 1–100 characters each, one explanation of 1–500 characters and 0–5 alternatives of 1–300 characters each. No blank strings. |
 | timestamps | Server-generated UTC ISO 8601 strings. A missing report has `reportedAt: null`. |
@@ -42,6 +42,8 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 ## 3. Extension
 
 ### GET /rules · BE-1, EXT-13
+
+The backend returns active rules in a deterministic order, stable for each rulesVersion. Clients preserve this order when caching and compiling rules. A change in order requires a new rulesVersion because it can change which rule wins a tie.
 
 On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
 
@@ -87,7 +89,7 @@ Only an explicit Report action sends incoming text. Disable the button while pen
 
 1. Resolve the event key as `eventId ?? submissionId`. Omit an unavailable eventId entirely. Reject null.
 2. Before any write, replace Israeli and international phone numbers, emails and @handles with `[REDACTED]`. Keep at most 200 characters around the match after masking. Never persist the original. Names, addresses and links may remain. The example saves `את מטומטמת [REDACTED]`.
-3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language from the matched text. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
+3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language in memory from the full message before masking using section 2. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
 4. Confirm only after commit. On failure retain the request in page memory and allow manual retry with the **same submissionId and identical payload**. Return the original confirmation on replay. Never queue raw text to disk.
 
 **Proposed conflict handling.** Enforce uniqueness for eventId and submissionId. Compare retries using a server-keyed digest of canonical request fields, without storing raw text. Reject changed payloads under the same submissionId or conflicting event sources or rule sets with 400. A second submission for an already reported event keeps the first excerpt and counts once.
@@ -205,16 +207,17 @@ CompiledRule is internal to the shared matcher. Both clients use the same compil
 - No match returns false, null severity and category, and three empty arrays. Remove stale UI.
 - For matches, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines severity and category. Display its explanation first and expose “Show all (N)” for multiple matches.
 - Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
-- Check outgoing DMs after about one second of inactivity. Offer localized alternatives from the winning rule via Copy only. Never write to the composer. If any self_harm rule matches, suppress alternatives and show supportive guidance.
+- Check outgoing DMs after about one second of inactivity. For `dm_draft`, the matcher returns localized alternatives from all matched rules in match order. Preserve each rule's list order and keep only the first occurrence of each distinct string.
+- The UI displays at most the first three alternatives via Copy only. Never write to the composer.
+- If any matched rule has category `self_harm`, the matcher returns no alternatives. The UI checks all matched IDs against the same cached rules and shows supportive guidance even when another category ranks first.
 
 ## 7. Review and verification
 
 **Open questions for Devory and Eden**
 
 1. Confirm the source strings, limits, pagination defaults, full-map PATCH semantics and conflict behavior proposed above against the seeded dataset.
-2. Confirm integer rulesVersion with ETag, the stats shape and tie-breaks. T01 specifies the version field and BE-1 requires 304.
-3. POST /reports carries neither language nor match offsets. Confirm the fallback language and how to locate the excerpt if cached patterns have changed. Proposed fallback when the match cannot be located is the first 200 masked characters.
-4. Confirm that both clients use the same language selector for event metadata and matcher output. The fixed matchText result has no language field.
+2. Confirm integer rulesVersion with ETag, the stats shape and the topRule tie-break. T01 specifies the version field and BE-1 requires 304.
+3. POST /reports carries no match offsets. Confirm how to locate the excerpt if cached patterns have changed. Proposed fallback when the match cannot be located is the first 200 masked characters.
 
 **Implementation checklist for T01**
 

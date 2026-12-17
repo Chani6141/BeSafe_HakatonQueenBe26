@@ -63,6 +63,7 @@ test('detectLanguage', () => {
   assert.equal(detectLanguage('אתה אידיוט idiot'), 'he'); // more Hebrew letters than English
   assert.equal(detectLanguage('אתה idiot'), 'en'); // more English letters than Hebrew
   assert.equal(detectLanguage('12345'), 'en');
+  assert.equal(detectLanguage('אב ab'), 'he');
 });
 
 test('buildPattern: a single keyword', () => {
@@ -131,6 +132,25 @@ test('alternatives only for dm_draft, in the text language', () => {
 test('self-harm rules never offer alternatives', () => {
   assert.deepEqual(matchText('להתאבד', compiled, 'dm_draft').alternatives, []);
   assert.equal(matchText('להתאבד', compiled, 'dm_draft').category, 'self_harm');
+});
+
+test('any self-harm match suppresses draft alternatives regardless of rank', () => {
+  for (const text of ['idiot kill myself', 'dumb kill myself']) {
+    const result = matchText(text, compiled, 'dm_draft');
+    assert.equal(result.matchedRuleIds.length, 2);
+    assert.ok(result.matchedRuleIds.includes('self_1'));
+    assert.deepEqual(result.alternatives, []);
+  }
+});
+
+test('draft alternatives follow input order on ties and deduplicate before UI truncation', () => {
+  const ordered = compileRules([...rules].reverse().map(rule => ({
+    ...rule,
+    alternativesByLanguage: { he: [], en: [rule.ruleId, 'shared'] },
+  })));
+  const result = matchText('שלום idiot dumb gross', ordered, 'dm_draft');
+  assert.deepEqual(result.matchedRuleIds, ['harass_2', 'harass_3', 'harass_1']);
+  assert.deepEqual(result.alternatives, ['harass_2', 'shared', 'harass_3', 'harass_1']);
 });
 
 test('bad rules do not break matching', () => {

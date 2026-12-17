@@ -45,7 +45,7 @@ Call `matchText(text, compiled, 'comment')` on the text typed in the rules edito
 
 - Highest severity first; ties follow the order of the rules.
 - `explanations` come in the language of the text, in severity order.
-- `alternatives` are returned only for `'dm_draft'`, and never for self-harm rules.
+- For `dm_draft`, return distinct alternatives in match order. The UI shows the first three. Any self-harm match suppresses all alternatives.
 
 ## Commands
 
