@@ -11,9 +11,8 @@ export interface ComposerHandlers {
   onCopy: (value: string) => void;
   /**
    * PROPOSAL, not decided: the person pressed X. The warning is already hidden when this is
-   * called. Warnly never moves focus into Instagram's message box by itself; if the content
-   * script wants focus back in the box after dismissing, it does it here. Open question for
-   * Stage 9 / T11.
+   * called, and focus has already been given back to the element that had it before the person
+   * moved into the card (see `restoreFocus`), so T11 does not need to do that. Optional.
    */
   onDismiss?: () => void;
 }
@@ -33,6 +32,13 @@ export interface ComposerWarningHandle {
   update(result: MatchResult): void;
   /** Remove the warning and forget the element. Safe to call more than once. */
   unmount(): void;
+}
+
+/** True when `el` can still receive focus: in the page, not disabled, not hidden. */
+function canFocus(el: HTMLElement | null): el is HTMLElement {
+  if (!el || !el.isConnected) return false;
+  if (el.matches(":disabled") || el.hidden || el.getAttribute("aria-hidden") === "true") return false;
+  return typeof el.focus === "function";
 }
 
 // One warning per element: rendering twice into the same element updates instead of duplicating.
@@ -63,6 +69,26 @@ export function renderComposerWarning(
   let mountedLanguage: Language | null = null;
   let disposed = false;
   let dismissed = false;
+  // The element that had focus just before the person moved into the card (keyboard or click).
+  // Remembered only; the card never takes focus by itself when it appears.
+  let returnFocusTo: HTMLElement | null = null;
+
+  const rememberFocusOrigin = (event: FocusEvent) => {
+    const from = event.relatedTarget;
+    // Moving between controls inside the card gives the host itself as relatedTarget: ignore it.
+    if (from instanceof HTMLElement && from !== mount?.host && !mount?.host.contains(from)) {
+      returnFocusTo = from;
+    }
+  };
+
+  /** After dismissing, give focus back where it was, unless it already went somewhere else. */
+  const restoreFocus = () => {
+    const target = returnFocusTo;
+    returnFocusTo = null;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    if (canFocus(target)) target.focus({ preventScroll: true });
+  };
 
   const teardown = () => {
     mount?.unmount();
@@ -73,6 +99,7 @@ export function renderComposerWarning(
   const dismiss = () => {
     dismissed = true;
     teardown();
+    restoreFocus();
     handlers.onDismiss?.();
   };
 
@@ -102,6 +129,7 @@ export function renderComposerWarning(
     teardown();
     mount = mountInShadow(anchor, node, { language: view.language, extraCss: [composerCss, supportCss] });
     mount.host.style.display = "block"; // the card fills the width of its container
+    mount.host.addEventListener("focusin", rememberFocusOrigin);
     mountedLanguage = view.language;
   };
 

@@ -122,6 +122,76 @@ describe("renderComposerWarning", () => {
     expect(box.value).toBe(typed);
   });
 
+  describe("focus restoration on dismiss", () => {
+    const closeButton = (cls: string) => shadow().querySelector<HTMLButtonElement>(cls)!;
+
+    it.each([
+      ["warning", "medium", ".composer__close"],
+      ["support card", "selfHarm", ".support__close"],
+    ] as const)("the %s's X gives focus back to the box that had it", async (_name, kind, cls) => {
+      box.focus();
+      render(fixtureFor(kind, "en"));
+      expect(document.activeElement).toBe(box); // appearing never moves focus
+      act(() => closeButton(cls).focus()); // the person moves into the card
+      expect(document.activeElement).not.toBe(box);
+      await act(async () => closeButton(cls).click());
+      expect(hosts()).toHaveLength(0);
+      expect(document.activeElement).toBe(box);
+      expect(box.value).toBe("you are so stupid"); // the text is never touched
+      expect(handlers.onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not restore focus to an element that left the page", async () => {
+      box.focus();
+      render();
+      act(() => closeButton(".composer__close").focus());
+      box.remove();
+      await act(async () => closeButton(".composer__close").click());
+      expect(document.activeElement).toBe(document.body);
+      expect(handlers.onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not restore focus to a disabled element", async () => {
+      box.focus();
+      render();
+      act(() => closeButton(".composer__close").focus());
+      box.disabled = true;
+      await act(async () => closeButton(".composer__close").click());
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("does not steal focus when it already went somewhere else", async () => {
+      const other = document.createElement("input");
+      area.append(other);
+      box.focus();
+      render();
+      act(() => closeButton(".composer__close").focus());
+      const closing = closeButton(".composer__close");
+      closing.addEventListener("click", () => other.focus(), { once: true });
+      await act(async () => closing.click());
+      expect(document.activeElement).toBe(other);
+    });
+
+    it("without a remembered element, nothing is focused and nothing breaks", async () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      render();
+      act(() => closeButton(".composer__close").focus());
+      await act(async () => closeButton(".composer__close").click());
+      expect(document.activeElement).toBe(document.body);
+      expect(handlers.onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    it("works without an onDismiss handler", async () => {
+      box.focus();
+      act(() => {
+        handle = renderComposerWarning(area, fixtureFor("medium", "en"), { onCopy: vi.fn() });
+      });
+      act(() => closeButton(".composer__close").focus());
+      await act(async () => closeButton(".composer__close").click());
+      expect(document.activeElement).toBe(box);
+    });
+  });
+
   it("low starts collapsed, medium and high start open", () => {
     render(fixtureFor("low", "en"));
     expect(shadow().querySelector(".composer__body")).toHaveAttribute("hidden");
