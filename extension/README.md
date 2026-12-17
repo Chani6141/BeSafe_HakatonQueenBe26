@@ -95,12 +95,9 @@ Behaviour worth knowing:
 
 - `tsconfig.json` has the `@besafe/shared` alias; `src/ui/contract/types.test.ts` fails if any
   import of it is not type-only.
-- `language`, `hasSelfHarm` and `displayCategories` are part of the agreed `MatchResult`, but they
-  currently exist only on branch `dev/T05/backend-db-schema`, not in `packages/shared` on
-  `development`. Until that branch is merged, `src/ui/contract/types.ts` adds them locally
-  (`AgreedMatchFields`) and `types.test.ts` pins the difference. Once the official contract has
-  them, that test fails: remove `AgreedMatchFields` and restore the full compatibility check
-  described in the test.
+- `language`, `hasSelfHarm` and `displayCategories` are part of the official `MatchResult` in
+  `packages/shared` (merged into `development`); `src/ui/contract/types.ts` re-exports the official
+  type with no local additions, and `types.test.ts` pins that.
 - No official `MatchResult` mock exists yet; the Playground uses its own fixtures.
 
 ## Mocks in the Playground

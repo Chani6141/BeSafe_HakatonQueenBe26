@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Category, MatchResult as OfficialMatchResult, Severity } from "@besafe/shared";
-import type { MatchResult } from "./types";
+import type { DisplayCategory, MatchResult } from "./types";
 
 // Source files, read as text. Vite resolves the globs at build time, so no Node typings are needed.
 const sources = {
@@ -9,33 +9,21 @@ const sources = {
 } as Record<string, string>;
 
 describe("official shared types integration", () => {
-  // TEMPORARY, because the official contract on `development` (packages/shared) does NOT contain
-  // `language`, `hasSelfHarm` and `displayCategories` yet: they exist only on Noa's branch
-  // (dev/T05/backend-db-schema). So the check below is "official + exactly these three fields".
-  //
-  // AFTER the official contract is merged, replace the first two tests with the full two-way
-  // check and delete AgreedMatchFields from contract/types.ts:
-  //   expectTypeOf<MatchResult>().toEqualTypeOf<OfficialMatchResult>();
-  // (mutual assignability if toEqualTypeOf is too strict), and remove the "not yet official" test.
-  const LOCAL_FIELDS = ["language", "hasSelfHarm", "displayCategories"] as const;
-
-  it("MatchResult is the official type plus exactly the three agreed local fields", () => {
-    expectTypeOf<Omit<MatchResult, (typeof LOCAL_FIELDS)[number]>>().toEqualTypeOf<OfficialMatchResult>();
+  it("MatchResult is exactly the official type (two-way compatible, no local additions)", () => {
+    expectTypeOf<MatchResult>().toEqualTypeOf<OfficialMatchResult>();
     expectTypeOf<MatchResult>().toExtend<OfficialMatchResult>();
-    expectTypeOf<MatchResult["language"]>().toEqualTypeOf<"he" | "en">();
-    expectTypeOf<MatchResult["hasSelfHarm"]>().toEqualTypeOf<boolean>();
-    expectTypeOf<MatchResult["displayCategories"][number]>().toEqualTypeOf<{
+    expectTypeOf<OfficialMatchResult>().toExtend<MatchResult>();
+  });
+
+  it("the official MatchResult carries language, hasSelfHarm and displayCategories", () => {
+    expectTypeOf<OfficialMatchResult["language"]>().toEqualTypeOf<"he" | "en">();
+    expectTypeOf<OfficialMatchResult["hasSelfHarm"]>().toEqualTypeOf<boolean>();
+    expectTypeOf<OfficialMatchResult["displayCategories"][number]>().toEqualTypeOf<{
       category: Category;
       severity: Severity;
       explanations: string[];
     }>();
-  });
-
-  it("the official contract does not contain the three agreed fields yet (this fails the day it does)", () => {
-    // When this fails, the official package now has them: restore the full check (see above).
-    for (const field of LOCAL_FIELDS) {
-      expectTypeOf<OfficialMatchResult>().not.toHaveProperty(field);
-    }
+    expectTypeOf<DisplayCategory>().toEqualTypeOf<OfficialMatchResult["displayCategories"][number]>();
   });
 
   it("every import of @besafe/shared is type-only (Zod must never reach the bundle)", () => {

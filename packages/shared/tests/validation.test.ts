@@ -28,6 +28,15 @@ const validReport = {
 
 // Event validation
 
+test('DM sources follow the browser contract and drafts cannot be reported', () => {
+    for (const source of ['dm_incoming', 'dm_draft', 'dm_input', 'dm_history']) {
+        assert.equal(EventRequestSchema.safeParse({ ...validEvent, source }).success,
+            source === 'dm_incoming' || source === 'dm_draft');
+        assert.equal(ReportRequestSchema.safeParse({ ...validReport, source }).success,
+            source === 'dm_incoming');
+    }
+});
+
 test('Reject event containing original text', () => {
     const result = EventRequestSchema.safeParse({
         ...validEvent,
