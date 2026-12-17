@@ -20,7 +20,7 @@ export function normalize(text: string): string {
     .replace(/(.)\1{2,}/g, '$1');
 }
 
-/** Returns 'he' when most letters are Hebrew, otherwise 'en'. */
+/** Hebrew wins nonempty ties. Text without letters defaults to English. */
 export function detectLanguage(text: string): Language {
   const he = (text.match(/[א-ת]/g) || []).length;
   const en = (text.match(/[a-z]/gi) || []).length;
@@ -66,7 +66,7 @@ export function compileRules(rules: readonly Rule[]): CompiledRule[] {
     severity: rule.severity,
     explanations: rule.explanationsByLanguage ?? {},
     alternatives: rule.alternativesByLanguage ?? {},
-    order: index,
+    order: index, // GET /rules delivers sortOrder, then ASCII ruleId.
     patterns: [
       buildGroup(rule.patternsByLanguage?.he, 'he'),
       buildGroup(rule.patternsByLanguage?.en, 'en'),

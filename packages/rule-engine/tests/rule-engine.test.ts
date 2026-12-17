@@ -65,6 +65,23 @@ test('detectLanguage', () => {
   assert.equal(detectLanguage('12345'), 'en');
 });
 
+test('mixed text uses normalized letter counts even when the match is in the other language', () => {
+  const result = matchText('שלום לכולם dumb', compiled, 'dm_draft');
+  assert.equal(result.language, 'he');
+  assert.deepEqual(result.explanations, [rules[0]!.explanationsByLanguage.he]);
+  assert.deepEqual(result.alternatives, rules[0]!.alternativesByLanguage.he);
+  assert.equal(matchText('hello there טיפש', compiled, 'comment').language, 'en');
+  assert.equal(matchText('שלום dumb', compiled, 'comment').language, 'he');
+  assert.equal(matchText('?!', compiled, 'comment').language, 'en');
+});
+
+test('equal severities follow server order even when IDs sort differently', () => {
+  const ordered = compileRules([{ ...rules[2]!, ruleId: 'z' }, { ...rules[0]!, ruleId: 'a' }]);
+  const result = matchText('dumb gross', ordered, 'dm_draft');
+  assert.deepEqual(result.matchedRuleIds, ['z', 'a']);
+  assert.deepEqual(result.alternatives, rules[2]!.alternativesByLanguage.en);
+});
+
 test('buildPattern: a single keyword', () => {
   assert.ok(buildPattern('אידיוט', 'he').test(normalize('האידיוט')));
   assert.ok(buildPattern('idiot', 'en').test('you idiot!'));

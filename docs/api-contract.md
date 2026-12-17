@@ -30,11 +30,11 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 | Field | Contract |
 |---|---|
 | source | `post`, `comment`, `dm_incoming`, `dm_draft`. Reports exclude `dm_draft`. |
-| language | `he` or `en`. For mixed text use the language of the highest-ranked match, preferring Hebrew if that rule matches both. |
+| language | `he` or `en`. Count Hebrew and English letters in the normalized text, independent of matched patterns. The majority wins. A nonzero tie gives `he`, no letters gives `en`. |
 | severity | `high` > `medium` > `low`. The server derives the maximum at creation and preserves it after edits. |
 | category | `harassment`, `hate_speech`, `threats`, `personal_info`, `grooming_signals`, `sexual_content`, `self_harm`, `scam` |
 | eventId, submissionId, ruleId | Opaque case-sensitive strings matching `^[A-Za-z0-9_-]{1,64}$`. Generate fresh globally unique event and submission IDs. |
-| matchedRuleIds | 1–50 distinct known IDs, highest severity first, then ascending ASCII ruleId. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
+| matchedRuleIds | 1–50 distinct known IDs, highest severity first, then position in the cached GET /rules array. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
 | text | Nonblank incoming text, 1–5,000 characters. For longer content send a window around the first highest-ranked match, preserving complete contact details for masking. |
 | localized fields | Both `he` and `en` required. Per language supply 1–50 literal patterns of 1–100 characters each, one explanation of 1–500 characters and 0–5 alternatives of 1–300 characters each. No blank strings. |
 | timestamps | Server-generated UTC ISO 8601 strings. A missing report has `reportedAt: null`. |
@@ -42,6 +42,8 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 ## 3. Extension
 
 ### GET /rules · BE-1, EXT-13
+
+Return active items by ascending database `sortOrder`, then ascending ASCII `ruleId` for equal positions. Preserve this order when caching and compiling. The array carries the ordering without an extra JSON field. The source names for messages are `dm_incoming` and `dm_draft`. Only incoming messages can be reported.
 
 On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
 
