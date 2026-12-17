@@ -5,7 +5,7 @@
   "scripts": {
     "db:seed": "tsx prisma/manage.ts seed",
     "db:cleanup": "tsx prisma/manage.ts cleanup",
-    "db:deploy": "prisma migrate deploy",
+    "db:deploy": "node prisma/deploy.js",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/**/*.test.ts"

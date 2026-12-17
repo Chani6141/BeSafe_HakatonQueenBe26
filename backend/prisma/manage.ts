@@ -1,10 +1,11 @@
 import 'dotenv/config';
 import { Client } from 'pg';
 import { cleanup, seed } from './data';
+import { pgOptions } from './connection';
 
 async function main() {
   if (!process.env.DIRECT_URL) throw new Error('Missing DIRECT_URL');
-  const db = new Client({ connectionString: process.env.DIRECT_URL });
+  const db = new Client(pgOptions(process.env.DIRECT_URL));
   await db.connect();
   try {
     await db.query('BEGIN');

@@ -45,6 +45,8 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 
 Return active items by ascending database `sortOrder`, then ascending ASCII `ruleId` for equal positions. Preserve this order when caching and compiling. The array carries the ordering without an extra JSON field. The source names for messages are `dm_incoming` and `dm_draft`. Only incoming messages can be reported.
 
+Persist each event's original `matchedRuleIds` array positions as zero-based `matchOrder` on the rule links, including report-first creation. Return historical IDs in this order after rule edits. This is internal storage metadata. No HTTP fields change. Keep at most 50 active rules, including during seed transitions.
+
 On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
 
 ```json

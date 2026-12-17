@@ -76,11 +76,13 @@ model FlagEvent {
 }
 
 model FlagEventRule {
+  matchOrder Int
   eventId String    @db.VarChar(64)
   ruleId  String    @db.VarChar(64)
   event   FlagEvent @relation(fields: [eventId], references: [eventId], onDelete: Cascade)
   rule    Rule      @relation(fields: [ruleId], references: [ruleId], onDelete: Restrict)
 
   @@id([eventId, ruleId])
+  @@unique([eventId, matchOrder])
   @@map("flag_event_rules")
 }

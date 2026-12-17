@@ -5,7 +5,7 @@ if (!process.env.DATABASE_URL) {
     throw new Error('Set DATABASE_URL in backend/.env');
 }
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool(require('./prisma/connection').pgOptions(process.env.DATABASE_URL));
 
 const MAX_BODY_BYTES = 16_384;
 

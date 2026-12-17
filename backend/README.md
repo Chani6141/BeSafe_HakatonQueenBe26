@@ -21,6 +21,12 @@ For Supabase, use the direct PostgreSQL URL when it is reachable. On IPv4-only
 networks, set `DIRECT_URL` to the same project's Session Pooler URL (port 5432)
 from the Supabase Connect panel. Use the complete URL including the pooler
 username. Avoid the transaction pooler (port 6543) for migrations.
+For raw Prisma CLI commands, set `sslmode=require&sslaccept=strict&sslcert=supabase-ca.crt`
+on both Supabase URLs as in `.env.example`. The server, deployment wrapper and
+maintenance scripts enforce verified TLS for Supabase. The public
+[Supabase root CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt)
+in `prisma/supabase-ca.crt` expires April 26, 2031. Verify and rotate it
+before expiry or a provider CA change. Never disable certificate checks.
 Check connectivity with `npx prisma migrate status` from `backend/`.
 Keep credentials in the local, ignored `.env`.
 
@@ -32,9 +38,18 @@ row-level security and a version trigger that a schema push would omit.
 
 The seed reads `docs/rules/seed-rules.json` as an array or rules response.
 Until T15 supplies that file it uses three demo rules. Existing IDs are
-skipped to preserve edits. Review and deactivate the demo rules when
-switching to the final set. The activeRules query in `prisma/data.ts`
+skipped to preserve edits. A valid nonempty T15 file deactivates the three
+reserved demo IDs in the same transaction without removing history. Exceeding
+50 active rules rolls the transaction back. The activeRules query in `prisma/data.ts`
 provides the order expected by the browser matcher.
+
+The second migration revokes browser role grants on the four application
+tables and protects the version counter. Use a backend owner connection.
+T08 and T09 should pass validated IDs through `orderedMatches` and insert
+the links with the event in one transaction. Read links by ascending
+`matchOrder`. Legacy links use the ranking available at migration time.
+Unique IDs prevent duplicate rows. Retry comparison and masked excerpt
+creation belong to the report handler. Never store raw request bodies.
 
 The manual `npm run db:cleanup` command permanently deletes events older
 than 720 hours and their rule links. It leaves the detection rules intact.
