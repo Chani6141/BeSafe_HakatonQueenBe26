@@ -89,16 +89,33 @@ export function matchText(
     .filter(rule => rule.patterns.some(p => p.test(clean)))
     .sort((a, b) => (ORDER[b.severity] ?? 0) - (ORDER[a.severity] ?? 0) || a.order - b.order);
   const top = matched[0];
-  const hasSelfHarm = matched.some(rule => rule.category === 'self_harm');
+  // Group for the UI without changing the ranking used for reports.
+  const displayCategories: MatchResult['displayCategories'] = [];
+  const explanations: string[] = [];
+  for (const rule of matched) {
+    let group = displayCategories.find(item => item.category === rule.category);
+    if (!group) {
+      group = { category: rule.category, severity: rule.severity, explanations: [] };
+      if (rule.category === 'self_harm') displayCategories.unshift(group);
+      else displayCategories.push(group);
+    }
+    const explanation = rule.explanations[lang];
+    if (explanation) {
+      group.explanations.push(explanation);
+      explanations.push(explanation);
+    }
+  }
+  const hasSelfHarm = displayCategories[0]?.category === 'self_harm';
 
   return {
     matched: matched.length > 0,
     language: lang,
     hasSelfHarm,
+    displayCategories,
     severity: top ? top.severity : null,
     category: top ? top.category : null,
     matchedRuleIds: matched.map(r => r.ruleId),
-    explanations: matched.map(r => r.explanations[lang]).filter((e): e is string => Boolean(e)),
+    explanations,
     alternatives:
       source === 'dm_draft' && !hasSelfHarm
         ? [...new Set(top?.alternatives[lang] ?? [])]

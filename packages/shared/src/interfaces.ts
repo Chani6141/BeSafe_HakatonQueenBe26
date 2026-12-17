@@ -11,6 +11,7 @@ export type MatchResult = {
     matched: boolean;
     language: Language;
     hasSelfHarm: boolean;
+    displayCategories: { category: Category; severity: Severity; explanations: string[] }[];
     severity: Severity | null;
     category: Category | null;
     matchedRuleIds: string[];
