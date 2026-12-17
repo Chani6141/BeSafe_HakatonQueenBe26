@@ -214,7 +214,7 @@ CompiledRule is internal to the shared matcher. Both clients use the same compil
 - No match returns `matched: false`, `hasSelfHarm: false`, null severity and category, and empty arrays. Remove stale UI.
 - For reporting, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines the top-level severity and category.
 - Render `displayCategories[0]` first. For `self_harm`, render the support card once. Each category groups its localized explanations and uses its highest matching severity. Self-harm always comes first regardless of severity. Remaining categories follow their first appearance in ranked matches.
-- Show “Show more (N)” only when there are other categories. N counts the entries in `displayCategories.slice(1)`. Expand those entries with their category names, severities and explanations.
+- For incoming items, offer “Show all (N)” when there are at least two explanations. Count every nonblank explanation across groups, including the first. A regular popover shows the first explanation and expands the rest. A support popover shows the support card and expands all explanations, including those for self-harm.
 - Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
 - Check outgoing DMs after about one second of inactivity. For `dm_draft`, the matcher returns localized alternatives from all matched rules in match order. Preserve each rule's list order and keep only the first occurrence of each distinct string.
 - The UI displays at most the first three alternatives via Copy only. Never write to the composer.
