@@ -154,7 +154,7 @@ test('language is available even without a match', () => {
   assert.equal(result.hasSelfHarm, false);
 });
 
-test('ordinary drafts offer only the winning rule’s alternatives', () => {
+test('ordinary drafts combine distinct alternatives from all matched rules in match order', () => {
   const result = matchText('dumb idiot', compiled, 'dm_draft');
   assert.equal(result.language, 'en');
   assert.equal(result.hasSelfHarm, false);

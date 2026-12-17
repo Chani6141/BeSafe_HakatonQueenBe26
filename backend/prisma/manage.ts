@@ -17,7 +17,7 @@ async function main() {
     } else throw new Error('Expected seed or cleanup');
     await db.query('COMMIT');
   } catch (error) {
-    await db.query('ROLLBACK');
+    await db.query('ROLLBACK').catch(() => {});
     throw error;
   } finally {
     await db.end();
