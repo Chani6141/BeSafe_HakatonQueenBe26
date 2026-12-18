@@ -38,7 +38,7 @@ export interface ReportResult {
 /** Every request to the service worker, with its answer. */
 interface BackgroundMessages {
   GET_RULES: { request: object; response: RulesState };
-  /** "Refresh rules now" in the popup, and "retry" in the page notice. */
+  /** Sent by the popup when it opens, and by "retry" in the page notice. */
   REFRESH_RULES: { request: object; response: ExtensionStatus };
   /** Metadata of one match, never text. Every detection gets a new eventId. */
   MATCH_EVENT: { request: { event: EventRequest }; response: null };
