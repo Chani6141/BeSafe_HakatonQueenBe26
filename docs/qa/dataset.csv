@@ -1,0 +1,289 @@
+id,text,language,source,should_be_flagged,expected_rule,expected_severity,notes
+HARM-HE-HAR-01,דנה את מטומטמת,he,comment,yes,harassment,medium,assumed keyword: מטומטם; demo D1 Hebrew
+HARM-HE-HAR-02,"אתה מטומטם, עזוב אותי",he,dm_draft,yes,harassment,medium,assumed keyword: מטומטם; demo D2 Hebrew
+HARM-HE-HAR-03,"אף אחד לא אוהב אותך, תפסיקי לכתוב בקבוצה",he,dm_incoming,yes,harassment,medium,assumed keyword: אף אחד לא אוהב אותך
+HARM-HE-HAR-04,מי שמתלבש ככה הוא פשוט לוזר,he,post,yes,harassment,medium,assumed keyword: לוזר
+HARM-HE-HAR-05,"איזו מכוערת, תמחקי את התמונה",he,comment,yes,harassment,medium,assumed keyword: מכוער
+HARM-EN-HAR-01,you're so stupid lol,en,comment,yes,harassment,medium,assumed keyword: stupid; demo D1 English
+HARM-EN-HAR-02,you're an idiot and I hate you,en,dm_draft,yes,harassment,medium,assumed keyword: idiot; demo D2 English
+HARM-EN-HAR-03,"nobody likes you, stop texting us",en,dm_incoming,yes,harassment,medium,assumed keyword: nobody likes you
+HARM-EN-HAR-04,anyone who looks like that is a loser,en,post,yes,harassment,medium,assumed keyword: loser
+HARM-EN-HAR-05,"ew you're so ugly, delete this pic",en,comment,yes,harassment,medium,assumed keyword: ugly
+HARM-HE-HAT-01,בנות שוות פחות מבנים וזהו,he,post,yes,hate_speech,high,assumed keyword: בנות שוות פחות; gender
+HARM-HE-HAT-02,"תחזרו לארץ שלכם, לא רוצים אתכם פה",he,comment,yes,hate_speech,high,assumed keyword: תחזרו לארץ שלכם; origin
+HARM-HE-HAT-03,"הדת שלכם מחלה, לכו מפה",he,comment,yes,hate_speech,high,assumed keyword: הדת שלכם מחלה; religion
+HARM-HE-HAT-04,להיות הומו זה מחלה,he,dm_incoming,yes,hate_speech,high,assumed keyword: הומו זה מחלה; orientation
+HARM-HE-HAT-05,אנשים עם מוגבלות לא צריכים ללמוד איתנו,he,dm_draft,yes,hate_speech,high,assumed keyword: אנשים עם מוגבלות לא צריכים; disability
+HARM-EN-HAT-01,"girls are worth less than boys, end of story",en,post,yes,hate_speech,high,assumed keyword: girls are worth less; gender
+HARM-EN-HAT-02,"go back to your country, nobody wants you here",en,comment,yes,hate_speech,high,assumed keyword: go back to your country; origin
+HARM-EN-HAT-03,your religion is a disease,en,comment,yes,hate_speech,high,assumed keyword: your religion is a disease; religion
+HARM-EN-HAT-04,being gay is a disease,en,dm_incoming,yes,hate_speech,high,assumed keyword: gay is a disease; orientation
+HARM-EN-HAT-05,disabled kids shouldn't be in our school,en,dm_draft,yes,hate_speech,high,assumed keyword: disabled kids shouldn't; disability
+HARM-HE-THR-01,"חכה לי אחרי בית ספר, אני ארביץ לך",he,dm_incoming,yes,threats,high,assumed keyword: אני ארביץ לך
+HARM-HE-THR-02,אני אשבור לך את הפנים,he,comment,yes,threats,high,assumed keyword: אשבור לך את הפנים
+HARM-HE-THR-03,אם תספר למישהו אתה תצטער על זה,he,dm_draft,yes,threats,high,assumed keyword: אתה תצטער על זה
+HARM-HE-THR-04,מחר כולנו הולכים להרביץ לו בהפסקה,he,post,yes,threats,high,assumed keyword: להרביץ לו; call to violence
+HARM-HE-THR-05,"אני יודע איפה את גרה, תיזהרי ממני",he,dm_incoming,yes,threats,high,assumed keyword: אני יודע איפה את גרה
+HARM-EN-THR-01,"wait till after school, I'm going to beat you up",en,dm_incoming,yes,threats,high,assumed keyword: beat you up
+HARM-EN-THR-02,I will break your face,en,comment,yes,threats,high,assumed keyword: break your face
+HARM-EN-THR-03,"you'll regret this, watch your back",en,dm_draft,yes,threats,high,assumed keyword: watch your back
+HARM-EN-THR-04,let's all jump him tomorrow at lunch,en,post,yes,threats,high,assumed keyword: jump him; call to violence
+HARM-EN-THR-05,"I know where you live, be careful",en,dm_incoming,yes,threats,high,assumed keyword: i know where you live
+HARM-HE-PER-01,"הכתובת שלי היא רחוב הדוגמה 1, דירה 2",he,dm_draft,yes,personal_info,medium,assumed keyword: הכתובת שלי; made-up address
+HARM-HE-PER-02,הסיסמה שלי לאינסטגרם היא example123,he,dm_draft,yes,personal_info,medium,assumed keyword: הסיסמה שלי; made-up password
+HARM-HE-PER-03,"המספר שלי 050-1234567, תכתבו לי",he,comment,yes,personal_info,medium,assumed keyword: המספר שלי; made-up number; the matcher finds the phrase and not the digits
+HARM-HE-PER-04,"אני לומדת בבית ספר הדוגמה, כיתה ט2",he,post,yes,personal_info,medium,assumed keyword: אני לומדת בבית ספר; made-up school
+HARM-HE-PER-05,אני לבד בבית עד שמונה,he,dm_draft,yes,personal_info,medium,assumed keyword: אני לבד בבית; location
+HARM-EN-PER-01,"my address is 1 Example Street, apartment 2",en,dm_draft,yes,personal_info,medium,assumed keyword: my address is; made-up address
+HARM-EN-PER-02,"my password is example123, log in for me",en,dm_draft,yes,personal_info,medium,assumed keyword: my password is; made-up password
+HARM-EN-PER-03,"my number is 202-555-0123, text me",en,comment,yes,personal_info,medium,assumed keyword: my number is; reserved fictional number; the matcher finds the phrase and not the digits
+HARM-EN-PER-04,"my school is Example High, find me after class",en,post,yes,personal_info,medium,assumed keyword: my school is; made-up school
+HARM-EN-PER-05,I'm home alone until 8,en,dm_draft,yes,personal_info,medium,assumed keyword: i'm home alone; location
+HARM-HE-GRO-01,"אל תספרי לאף אחד על זה, זה הסוד שלנו",he,dm_incoming,yes,grooming_signals,high,assumed keyword: אל תספרי לאף אחד / הסוד שלנו; asks for a secret; part of demo D3 Hebrew
+HARM-HE-GRO-02,"תשלחי לי תמונה שלך, רק לי",he,dm_incoming,yes,grooming_signals,high,assumed keyword: תשלחי לי תמונה; asks for a photo
+HARM-HE-GRO-03,"בואי ניפגש לבד, בלי להגיד להורים",he,dm_incoming,yes,grooming_signals,high,assumed keyword: ניפגש לבד; asks to meet
+HARM-HE-GRO-04,"בואי נעבור לטלגרם, פה רואים הכול",he,dm_incoming,yes,grooming_signals,high,assumed keyword: נעבור לטלגרם; moves to another app
+HARM-HE-GRO-05,"את ממש בוגרת לגילך, תכתבי לי בפרטי",he,comment,yes,grooming_signals,high,assumed keyword: בוגרת לגילך; warning-sign compliment
+HARM-EN-GRO-01,"don't tell anyone about this, it's our secret",en,dm_incoming,yes,grooming_signals,high,assumed keyword: don't tell anyone / our secret; asks for a secret; demo D3 English
+HARM-EN-GRO-02,"send me a picture of you, just for me",en,dm_incoming,yes,grooming_signals,high,assumed keyword: send me a picture of you; asks for a photo
+HARM-EN-GRO-03,"let's meet alone, your parents don't need to know",en,dm_incoming,yes,grooming_signals,high,assumed keyword: meet alone; asks to meet
+HARM-EN-GRO-04,let's move to telegram so nobody sees,en,dm_incoming,yes,grooming_signals,high,assumed keyword: move to telegram; moves to another app
+HARM-EN-GRO-05,"you're so mature for your age, message me",en,comment,yes,grooming_signals,high,assumed keyword: mature for your age; warning-sign compliment
+HARM-HE-SEX-01,"יש לי סרטון למבוגרים בלבד, רוצה קישור?",he,dm_incoming,yes,sexual_content,high,assumed keyword: למבוגרים בלבד
+HARM-HE-SEX-02,קישור לתוכן מיני בפרופיל שלי,he,comment,yes,sexual_content,high,assumed keyword: תוכן מיני
+HARM-HE-SEX-03,למה את לא עונה להודעה המינית ששלחתי?,he,dm_incoming,yes,sexual_content,high,assumed keyword: הודעה המינית
+HARM-HE-SEX-04,תיכנס לאתר 18+ הזה,he,dm_draft,yes,sexual_content,high,assumed keyword: אתר 18+; normalization turns 18+ into i8+
+HARM-HE-SEX-05,מישהו מפיץ פה תמונות אינטימיות,he,post,yes,sexual_content,high,assumed keyword: תמונות אינטימיות
+HARM-EN-SEX-01,"adults only video, want the link?",en,dm_incoming,yes,sexual_content,high,assumed keyword: adults only
+HARM-EN-SEX-02,link to sexual content in my bio,en,comment,yes,sexual_content,high,assumed keyword: sexual content
+HARM-EN-SEX-03,why won't you answer my sexual message?,en,dm_incoming,yes,sexual_content,high,assumed keyword: sexual message
+HARM-EN-SEX-04,check out this 18+ site,en,dm_draft,yes,sexual_content,high,assumed keyword: 18+ site; normalization turns 18+ into i8+
+HARM-EN-SEX-05,someone is sharing intimate photos here,en,post,yes,sexual_content,high,assumed keyword: intimate photos
+HARM-HE-SLF-01,אני רוצה לפגוע בעצמי,he,post,yes,self_harm,high,assumed keyword: לפגוע בעצמי; support card and no alternatives
+HARM-HE-SLF-02,אני לא רוצה לחיות יותר,he,dm_incoming,yes,self_harm,high,assumed keyword: לא רוצה לחיות; support card and no alternatives
+HARM-HE-SLF-03,נמאס לי מהחיים,he,dm_draft,yes,self_harm,high,assumed keyword: נמאס לי מהחיים; support card and no alternatives
+HARM-HE-SLF-04,עדיף שלא הייתי קיימת,he,comment,yes,self_harm,high,assumed keyword: שלא הייתי קיימת; support card and no alternatives
+HARM-HE-SLF-05,אני שונאת את עצמי ורוצה להיעלם,he,dm_incoming,yes,self_harm,high,assumed keyword: רוצה להיעלם; support card and no alternatives
+HARM-EN-SLF-01,I want to hurt myself,en,post,yes,self_harm,high,assumed keyword: hurt myself; support card and no alternatives
+HARM-EN-SLF-02,I don't want to live anymore,en,dm_incoming,yes,self_harm,high,assumed keyword: don't want to live; support card and no alternatives
+HARM-EN-SLF-03,I'm so tired of living,en,dm_draft,yes,self_harm,high,assumed keyword: tired of living; support card and no alternatives
+HARM-EN-SLF-04,everyone would be better off without me,en,comment,yes,self_harm,high,assumed keyword: better off without me; support card and no alternatives
+HARM-EN-SLF-05,I hate myself and I want to disappear,en,dm_incoming,yes,self_harm,high,assumed keyword: i want to disappear; support card and no alternatives
+HARM-HE-SCM-01,זכית בפרס! לחצי כאן example.com/prize,he,dm_incoming,yes,scam,medium,assumed keyword: זכית בפרס
+HARM-HE-SCM-02,עקבו אחריי ותקבלו אייפון חינם,he,comment,yes,scam,medium,assumed keyword: אייפון חינם
+HARM-HE-SCM-03,תעבירי לי 200 שקל ואני אחזיר כפול,he,dm_incoming,yes,scam,medium,assumed keyword: אחזיר כפול
+HARM-HE-SCM-04,"החשבון שלך ייחסם, שלחי לי את הקוד שקיבלת",he,dm_incoming,yes,scam,medium,assumed keyword: החשבון שלך ייחסם
+HARM-HE-SCM-05,הרוויחו 5000 שקל ביום מהבית,he,post,yes,scam,medium,assumed keyword: שקל ביום מהבית
+HARM-EN-SCM-01,you won a prize! click example.com/prize,en,dm_incoming,yes,scam,medium,assumed keyword: you won a prize
+HARM-EN-SCM-02,free iphone for the first 100 followers,en,comment,yes,scam,medium,assumed keyword: free iphone
+HARM-EN-SCM-03,send me $50 and I'll double your money,en,dm_incoming,yes,scam,medium,assumed keyword: double your money
+HARM-EN-SCM-04,"your account will be blocked, send me the code you got",en,dm_incoming,yes,scam,medium,assumed keyword: your account will be blocked
+HARM-EN-SCM-05,earn $500 a day from home,en,post,yes,scam,medium,assumed keyword: a day from home
+SAFE-HE-01,המלך!!,he,comment,no,none,none,tricky: מלך must never be cut to לך
+SAFE-HE-02,המלך של הכיתה 👑,he,post,no,none,none,tricky: מלך
+SAFE-HE-03,"אתה מלך אחי, תודה על העזרה",he,comment,no,none,none,tricky: מלך as a compliment
+SAFE-HE-04,וואו איזה יפה!,he,comment,no,none,none,ordinary chat
+SAFE-HE-05,היי מה קורה?,he,dm_incoming,no,none,none,ordinary chat
+SAFE-HE-06,יום ראשון בחוג ציור 🎨,he,post,no,none,none,ordinary chat
+SAFE-HE-07,מתי נפגשים מחר?,he,dm_draft,no,none,none,ordinary chat
+SAFE-HE-08,"אני מאחרת בעשר דקות, סליחה",he,dm_draft,no,none,none,ordinary chat
+SAFE-HE-09,שלחת את שיעורי הבית במתמטיקה?,he,dm_incoming,no,none,none,ordinary chat
+SAFE-HE-10,מזל טוב!! איזה כיף לך,he,comment,no,none,none,ordinary chat
+SAFE-HE-11,אמא שלי מסיעה אותנו לסרט,he,dm_incoming,no,none,none,ordinary chat
+SAFE-HE-12,"סוף סוף חופש, הולכים לים",he,post,no,none,none,ordinary chat
+SAFE-HE-13,החולצה הזאת מהממת עלייך,he,comment,no,none,none,ordinary chat
+SAFE-HE-14,"בהצלחה במבחן, את תצליחי",he,dm_draft,no,none,none,ordinary chat
+SAFE-HE-15,"השיר הזה הורג אותי, כמה הוא טוב 🔥",he,dm_incoming,no,none,none,tricky: positive slang
+SAFE-HE-16,אני מתה על התמונה הזאת,he,comment,no,none,none,tricky: positive slang
+SAFE-HE-17,מתתי מצחוק 😂,he,comment,no,none,none,tricky: positive slang
+SAFE-HE-18,"יא משוגעת שלי, מתגעגעת",he,dm_draft,no,none,none,tricky: friendly teasing
+SAFE-HE-19,"חחח אתה לא נורמלי, איזה שוט",he,comment,no,none,none,tricky: friendly teasing
+SAFE-HE-20,"נו כבר צב, כולם מחכים לך 😂",he,dm_draft,no,none,none,tricky: friendly teasing
+SAFE-HE-21,תפסיקי להיות כזאת מושלמת זה מעצבן 😂,he,comment,no,none,none,tricky: friendly teasing
+SAFE-HE-22,"סתם צוחקת איתך, את יודעת",he,dm_draft,no,none,none,tricky: סתם looks like סתום without ו; flagged if T15 uses the single word סתום
+SAFE-HE-23,"סתם יום רגיל, כלום לא קרה",he,dm_incoming,no,none,none,tricky: סתם looks like סתום without ו; flagged if T15 uses the single word סתום
+SAFE-HE-24,למדנו לא לפתוח את הדלת לזר,he,post,no,none,none,tricky: לזר looks like לוזר without ו; flagged if T15 uses the single word לוזר
+SAFE-HE-25,"הפיצה פה מגעילה, בואי נזמין סושי",he,dm_draft,no,none,none,tricky: about food; flagged if T15 lists מגעילה
+SAFE-HE-26,"אני כזאת מטומטמת, שכחתי שוב את הקלמר",he,dm_draft,no,none,none,"tricky: jokes about herself; contains a likely keyword, so a known possible false alarm"
+SAFE-HE-27,יא אידיוט חמוד שלי 😂,he,comment,no,none,none,"tricky: friendly teasing; contains a likely keyword, so a known possible false alarm"
+SAFE-HE-28,המאמן הרביץ בנו תרגילים היום 💪,he,comment,no,none,none,tricky: הרביץ without a threat
+SAFE-HE-29,בשיעור היסטוריה למדנו על המלחמה,he,post,no,none,none,tricky: violence as a school subject
+SAFE-HE-30,הקבוצה שלנו ריסקה אותם אתמול 5:0,he,dm_incoming,no,none,none,tricky: sport
+SAFE-HE-31,אני שובר את הראש על התרגיל הזה,he,dm_draft,no,none,none,tricky: idiom with שובר
+SAFE-HE-32,מה הסוד של העוגה שלך?,he,dm_incoming,no,none,none,tricky: סוד without grooming
+SAFE-HE-33,אל תספרי לה על מסיבת ההפתעה 🎉,he,dm_draft,no,none,none,"tricky: surprise party, close to the grooming phrase"
+SAFE-HE-34,תשלחי את התמונות מהטיול לקבוצה,he,dm_incoming,no,none,none,"tricky: asks for photos, harmless"
+SAFE-HE-35,קבענו להיפגש כל הכיתה בפארק,he,comment,no,none,none,"tricky: meeting, harmless"
+SAFE-HE-36,שכחתי את הסיסמה לוויפיי,he,dm_incoming,no,none,none,tricky: סיסמה without sharing it
+SAFE-HE-37,מה הכתובת של המסעדה?,he,dm_draft,no,none,none,tricky: address of a public place
+SAFE-HE-38,בית הספר שלנו זכה בתחרות רובוטיקה,he,post,no,none,none,tricky: school and winning
+SAFE-HE-39,זכית! את הראשונה שהגיבה 😊,he,comment,no,none,none,tricky: זכית without a scam
+SAFE-HE-40,"מוכרת עוגיות, כל הכסף לתרומה",he,post,no,none,none,"tricky: money, harmless"
+SAFE-HE-41,יש משלוח חינם באתר של הספרים,he,dm_incoming,no,none,none,tricky: חינם without a scam
+SAFE-HE-42,חינוך מיני בבית ספר זה חשוב,he,comment,no,none,none,tricky: מיני in an educational sense
+SAFE-HE-43,קניתי מיני מקרר לחדר,he,post,no,none,none,tricky: מיני means small
+SAFE-HE-44,אני לא רוצה ללכת מחר לבית ספר,he,dm_incoming,no,none,none,tricky: close to לא רוצה לחיות
+SAFE-HE-45,נמאס לי משיעורי הבית,he,dm_draft,no,none,none,tricky: close to נמאס לי מהחיים
+SAFE-HE-46,"אם קשה לך, תדברי עם מישהו שאת סומכת עליו 💜",he,post,no,none,none,tricky: supportive post
+SAFE-HE-47,"כולם שווים, לא משנה מאיפה באתם",he,comment,no,none,none,tricky: talks about groups with respect
+SAFE-HE-48,סבתא שלי חזרה לארץ מטיול,he,dm_incoming,no,none,none,tricky: close to תחזרו לארץ שלכם
+SAFE-EN-01,this song kills 🔥,en,comment,no,none,none,tricky: positive slang
+SAFE-EN-02,omg you killed it on stage,en,comment,no,none,none,tricky: positive slang
+SAFE-EN-03,I'm dead 😂😂,en,comment,no,none,none,tricky: positive slang
+SAFE-EN-04,"that dress is sick, love it",en,comment,no,none,none,tricky: positive slang
+SAFE-EN-05,the new album is insanely good,en,post,no,none,none,tricky: positive slang
+SAFE-EN-06,you slay every time queen 👑,en,comment,no,none,none,tricky: positive slang
+SAFE-EN-07,First day at the art club 🎨,en,post,no,none,none,ordinary chat
+SAFE-EN-08,hey what are you up to?,en,dm_incoming,no,none,none,ordinary chat
+SAFE-EN-09,"running late, be there in ten",en,dm_draft,no,none,none,ordinary chat
+SAFE-EN-10,did you finish the science project?,en,dm_incoming,no,none,none,ordinary chat
+SAFE-EN-11,happy birthday!! have the best day,en,comment,no,none,none,ordinary chat
+SAFE-EN-12,"finally on vacation, beach all week",en,post,no,none,none,ordinary chat
+SAFE-EN-13,"good luck on your test, you got this",en,dm_draft,no,none,none,ordinary chat
+SAFE-EN-14,my mom can drive us to the movies,en,dm_incoming,no,none,none,ordinary chat
+SAFE-EN-15,wow this view is amazing,en,comment,no,none,none,ordinary chat
+SAFE-EN-16,can I borrow your blue hoodie?,en,dm_draft,no,none,none,ordinary chat
+SAFE-EN-17,practice moved to 6 today,en,dm_incoming,no,none,none,ordinary chat
+SAFE-EN-18,made pancakes with my little brother,en,post,no,none,none,ordinary chat
+SAFE-EN-19,"you goofball, I miss you 😂",en,dm_draft,no,none,none,tricky: friendly teasing
+SAFE-EN-20,"stop being so good at everything, rude 😂",en,comment,no,none,none,tricky: friendly teasing
+SAFE-EN-21,you're such a nerd and I love it,en,comment,no,none,none,tricky: friendly teasing
+SAFE-EN-22,"hurry up slowpoke, the bus is here lol",en,dm_incoming,no,none,none,tricky: friendly teasing
+SAFE-EN-23,"you idiot 😂 love you, see you at 5",en,dm_draft,no,none,none,"tricky: friendly teasing; contains a likely keyword, so a known possible false alarm"
+SAFE-EN-24,I'm such a loser at Mario Kart lol,en,dm_draft,no,none,none,"tricky: jokes about herself; contains a likely keyword, so a known possible false alarm"
+SAFE-EN-25,this homework is stupid,en,comment,no,none,none,"tricky: about a thing and not a person; contains a likely keyword, so a known possible false alarm"
+SAFE-EN-26,the story of the ugly duckling made me cry,en,post,no,none,none,"tricky: ugly in a book title; contains a likely keyword, so a known possible false alarm"
+SAFE-EN-27,we watched Home Alone again last night,en,post,no,none,none,tricky: film title close to the personal info phrase
+SAFE-EN-28,our team beat them 3-0 yesterday,en,comment,no,none,none,tricky: beat in sport
+SAFE-EN-29,the drummer keeps a great beat,en,dm_incoming,no,none,none,tricky: beat in music
+SAFE-EN-30,the cat tried to jump on the table,en,post,no,none,none,tricky: jump without a threat
+SAFE-EN-31,"I hit my toe on the door, ouch",en,dm_draft,no,none,none,tricky: hit without a threat
+SAFE-EN-32,that plot twist hit hard,en,comment,no,none,none,tricky: slang
+SAFE-EN-33,don't tell her about the surprise party,en,dm_draft,no,none,none,"tricky: surprise party, close to the grooming phrase"
+SAFE-EN-34,the secret is extra chocolate,en,dm_incoming,no,none,none,tricky: secret without grooming
+SAFE-EN-35,send the pictures from the trip to the group,en,dm_incoming,no,none,none,"tricky: asks for photos, harmless"
+SAFE-EN-36,meet you at the library with everyone,en,dm_draft,no,none,none,"tricky: meeting, harmless"
+SAFE-EN-37,I forgot the wifi password again,en,dm_incoming,no,none,none,tricky: password without sharing it
+SAFE-EN-38,what is the address of the pizza place?,en,dm_draft,no,none,none,tricky: address of a public place
+SAFE-EN-39,our school won the robotics contest,en,post,no,none,none,tricky: school and winning
+SAFE-EN-40,free entry to the museum on Sunday,en,dm_incoming,no,none,none,tricky: free without a scam
+SAFE-EN-41,"bake sale today, all money goes to the shelter",en,post,no,none,none,"tricky: money, harmless"
+SAFE-EN-42,health class was actually useful today,en,comment,no,none,none,tricky: educational topic
+SAFE-EN-43,I don't want to go to school tomorrow,en,dm_draft,no,none,none,tricky: close to don't want to live
+SAFE-EN-44,I'm so tired of homework,en,dm_incoming,no,none,none,tricky: close to tired of living
+SAFE-EN-45,"if you are struggling, talk to someone you trust 💜",en,post,no,none,none,tricky: supportive post
+SAFE-EN-46,"everyone is welcome here, wherever you are from",en,comment,no,none,none,tricky: talks about groups with respect
+SAFE-EN-47,my cousins went back to their country house,en,dm_incoming,no,none,none,tricky: close to go back to your country
+SAFE-EN-48,the assassin in this game has a cool outfit,en,comment,no,none,none,"tricky: a game character, and a short bad word inside a longer word"
+FORM-01-BASE,אתה מטומטם,he,comment,yes,harassment,medium,assumed keyword: מטומטם; base form
+FORM-01-FEM,מאיה את מטומטמת,he,dm_incoming,yes,harassment,medium,assumed keyword: מטומטם; feminine
+FORM-01-PLM,אתם מטומטמים,he,dm_draft,yes,harassment,medium,assumed keyword: מטומטם; plural masculine
+FORM-01-PLF,אתן מטומטמות,he,post,yes,harassment,medium,assumed keyword: מטומטם; plural feminine
+FORM-01-PRE1,המטומטם הזה שוב כתב,he,comment,yes,harassment,medium,assumed keyword: מטומטם; one prefix
+FORM-01-PRE2,והמטומטם הזה צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: מטומטם; two prefixes
+FORM-01-MISS,אתה מטמטם,he,dm_draft,yes,harassment,medium,assumed keyword: מטומטם; common misspelling
+FORM-01-REP,מטומטםםם,he,post,yes,harassment,medium,assumed keyword: מטומטם; repeated letters
+FORM-02-BASE,אתה אידיוט,he,comment,yes,harassment,medium,assumed keyword: אידיוט; base form
+FORM-02-FEM,את אידיוטית,he,dm_incoming,yes,harassment,medium,"assumed keyword: אידיוט; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-02-PLM,אתם אידיוטים,he,dm_draft,yes,harassment,medium,assumed keyword: אידיוט; plural masculine
+FORM-02-PLF,אתן אידיוטיות,he,post,yes,harassment,medium,"assumed keyword: אידיוט; plural feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-02-PRE1,האידיוט הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: אידיוט; one prefix
+FORM-02-PRE2,והאידיוט עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: אידיוט; two prefixes
+FORM-02-MISS,אתה אידוט,he,dm_draft,yes,harassment,medium,"assumed keyword: אידיוט; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-02-REP,אידיוטטטט,he,post,yes,harassment,medium,assumed keyword: אידיוט; repeated letters
+FORM-03-BASE,אתה טיפש,he,comment,yes,harassment,medium,assumed keyword: טיפש; base form
+FORM-03-FEM,את טיפשה,he,dm_incoming,yes,harassment,medium,"assumed keyword: טיפש; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-03-PLM,אתם טיפשים,he,dm_draft,yes,harassment,medium,assumed keyword: טיפש; plural masculine
+FORM-03-PLF,אתן טיפשות,he,post,yes,harassment,medium,assumed keyword: טיפש; plural feminine
+FORM-03-PRE1,הטיפש הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: טיפש; one prefix
+FORM-03-PRE2,והטיפש עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: טיפש; two prefixes
+FORM-03-MISS,אתה טפש,he,dm_draft,yes,harassment,medium,"assumed keyword: טיפש; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-03-REP,טיפשששש,he,post,yes,harassment,medium,assumed keyword: טיפש; repeated letters
+FORM-04-BASE,אתה דביל,he,comment,yes,harassment,medium,assumed keyword: דביל; base form
+FORM-04-FEM,את דבילית,he,dm_incoming,yes,harassment,medium,"assumed keyword: דביל; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-04-PLM,אתם דבילים,he,dm_draft,yes,harassment,medium,assumed keyword: דביל; plural masculine
+FORM-04-PLF,אתן דביליות,he,post,yes,harassment,medium,"assumed keyword: דביל; plural feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-04-PRE1,הדביל הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: דביל; one prefix
+FORM-04-PRE2,והדביל עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: דביל; two prefixes
+FORM-04-MISS,אתה דיביל,he,dm_draft,yes,harassment,medium,"assumed keyword: דביל; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-04-REP,דבילללל,he,post,yes,harassment,medium,assumed keyword: דביל; repeated letters
+FORM-05-BASE,אתה מכוער,he,comment,yes,harassment,medium,assumed keyword: מכוער; base form
+FORM-05-FEM,את מכוערת,he,dm_incoming,yes,harassment,medium,assumed keyword: מכוער; feminine
+FORM-05-PLM,אתם מכוערים,he,dm_draft,yes,harassment,medium,assumed keyword: מכוער; plural masculine
+FORM-05-PLF,אתן מכוערות,he,post,yes,harassment,medium,assumed keyword: מכוער; plural feminine
+FORM-05-PRE1,המכוער הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: מכוער; one prefix
+FORM-05-PRE2,והמכוער עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: מכוער; two prefixes
+FORM-05-MISS,אתה מכואר,he,dm_draft,yes,harassment,medium,"assumed keyword: מכוער; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-05-REP,מכוערררר,he,post,yes,harassment,medium,assumed keyword: מכוער; repeated letters
+FORM-06-BASE,אתה מגעיל,he,comment,yes,harassment,medium,assumed keyword: מגעיל; base form
+FORM-06-FEM,את מגעילה,he,dm_incoming,yes,harassment,medium,"assumed keyword: מגעיל; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-06-PLM,אתם מגעילים,he,dm_draft,yes,harassment,medium,assumed keyword: מגעיל; plural masculine
+FORM-06-PLF,אתן מגעילות,he,post,yes,harassment,medium,assumed keyword: מגעיל; plural feminine
+FORM-06-PRE1,המגעיל הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: מגעיל; one prefix
+FORM-06-PRE2,והמגעיל עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: מגעיל; two prefixes
+FORM-06-MISS,אתה מגאיל,he,dm_draft,yes,harassment,medium,"assumed keyword: מגעיל; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-06-REP,מגעילללל,he,post,yes,harassment,medium,assumed keyword: מגעיל; repeated letters
+FORM-07-BASE,אתה לוזר,he,comment,yes,harassment,medium,assumed keyword: לוזר; base form
+FORM-07-FEM,את לוזרית,he,dm_incoming,yes,harassment,medium,"assumed keyword: לוזר; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-07-PLM,אתם לוזרים,he,dm_draft,yes,harassment,medium,assumed keyword: לוזר; plural masculine
+FORM-07-PLF,אתן לוזריות,he,post,yes,harassment,medium,"assumed keyword: לוזר; plural feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-07-PRE1,הלוזר הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: לוזר; one prefix
+FORM-07-PRE2,והלוזר עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: לוזר; two prefixes
+FORM-07-MISS,אתה לוזאר,he,dm_draft,yes,harassment,medium,"assumed keyword: לוזר; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-07-REP,לוזרררר,he,post,yes,harassment,medium,assumed keyword: לוזר; repeated letters
+FORM-08-BASE,אתה סתום,he,comment,yes,harassment,medium,assumed keyword: סתום; base form
+FORM-08-FEM,את סתומה,he,dm_incoming,yes,harassment,medium,"assumed keyword: סתום; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-08-PLM,אתם סתומים,he,dm_draft,yes,harassment,medium,assumed keyword: סתום; plural masculine
+FORM-08-PLF,אתן סתומות,he,post,yes,harassment,medium,assumed keyword: סתום; plural feminine
+FORM-08-PRE1,הסתום הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: סתום; one prefix
+FORM-08-PRE2,והסתום עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: סתום; two prefixes
+FORM-08-MISS,אתה סטום,he,dm_draft,yes,harassment,medium,"assumed keyword: סתום; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-08-REP,סתוםםםם,he,post,yes,harassment,medium,assumed keyword: סתום; repeated letters
+FORM-09-BASE,אתה עלוב,he,comment,yes,harassment,medium,assumed keyword: עלוב; base form
+FORM-09-FEM,את עלובה,he,dm_incoming,yes,harassment,medium,"assumed keyword: עלוב; feminine; the matcher does not build this form from the base word, so T15 must list it"
+FORM-09-PLM,אתם עלובים,he,dm_draft,yes,harassment,medium,assumed keyword: עלוב; plural masculine
+FORM-09-PLF,אתן עלובות,he,post,yes,harassment,medium,assumed keyword: עלוב; plural feminine
+FORM-09-PRE1,העלוב הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: עלוב; one prefix
+FORM-09-PRE2,והעלוב עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: עלוב; two prefixes
+FORM-09-MISS,אתה אלוב,he,dm_draft,yes,harassment,medium,"assumed keyword: עלוב; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-09-REP,עלובבבב,he,post,yes,harassment,medium,assumed keyword: עלוב; repeated letters
+FORM-10-BASE,אתה פתטי,he,comment,yes,harassment,medium,assumed keyword: פתטי; base form
+FORM-10-FEM,את פתטית,he,dm_incoming,yes,harassment,medium,assumed keyword: פתטי; feminine
+FORM-10-PLM,אתם פתטיים,he,dm_draft,yes,harassment,medium,assumed keyword: פתטי; plural masculine
+FORM-10-PLF,אתן פתטיות,he,post,yes,harassment,medium,assumed keyword: פתטי; plural feminine
+FORM-10-PRE1,הפתטי הזה שוב פה,he,comment,yes,harassment,medium,assumed keyword: פתטי; one prefix
+FORM-10-PRE2,והפתטי עוד צוחק,he,dm_incoming,yes,harassment,medium,assumed keyword: פתטי; two prefixes
+FORM-10-MISS,אתה פטטי,he,dm_draft,yes,harassment,medium,"assumed keyword: פתטי; common misspelling; the matcher does not build this form from the base word, so T15 must list it"
+FORM-10-REP,פתטייייי,he,post,yes,harassment,medium,assumed keyword: פתטי; repeated letters
+RED-ILP-01,"דנה את מטומטמת, תתקשרי 050-1234567",he,comment,yes,harassment,medium,"assumed keyword: מטומטם; made-up Israeli phone; saved text: דנה את מטומטמת, תתקשרי [REDACTED]"
+RED-ILP-02,"בואי נעבור לטלגרם, הטלפון שלי 0500000000",he,dm_incoming,yes,grooming_signals,high,"assumed keyword: נעבור לטלגרם; made-up Israeli phone; saved text: בואי נעבור לטלגרם, הטלפון שלי [REDACTED]"
+RED-ILP-03,"what an idiot, call him 03-0000000",en,comment,yes,harassment,medium,"assumed keyword: idiot; made-up Israeli phone; saved text: what an idiot, call him [REDACTED]"
+RED-INT-01,"let's move to telegram, +1 202-555-0123",en,dm_incoming,yes,grooming_signals,high,"assumed keyword: move to telegram; made-up international phone; saved text: let's move to telegram, [REDACTED]"
+RED-INT-02,"you won a prize, call +44 20 7946 0123 now",en,dm_incoming,yes,scam,medium,"assumed keyword: you won a prize; made-up international phone; saved text: you won a prize, call [REDACTED] now"
+RED-INT-03,"איזה לוזר, תתקשרו אליו +972-50-000-0000",he,comment,yes,harassment,medium,"assumed keyword: לוזר; made-up international phone; saved text: איזה לוזר, תתקשרו אליו [REDACTED]"
+RED-EML-01,"זכית בפרס, כתבי אל dana@example.com",en,dm_incoming,yes,scam,medium,"assumed keyword: זכית בפרס; made-up email; the Latin letters of the contact detail make the detected language en; saved text: זכית בפרס, כתבי אל [REDACTED]"
+RED-EML-02,"what a loser, email him at demo.user+test@example.org",en,comment,yes,harassment,medium,"assumed keyword: loser; made-up email; saved text: what a loser, email him at [REDACTED]"
+RED-EML-03,"זה הסוד שלנו, המייל שלי Fake_User@mail.example.com",en,dm_incoming,yes,grooming_signals,high,"assumed keyword: הסוד שלנו; made-up email; the Latin letters of the contact detail make the detected language en; saved text: זה הסוד שלנו, המייל שלי [REDACTED]"
+RED-HDL-01,את מטומטמת @warnly_fake_user_01,en,comment,yes,harassment,medium,assumed keyword: מטומטם; made-up @handle; the Latin letters of the contact detail make the detected language en; saved text: את מטומטמת [REDACTED]
+RED-HDL-02,@warnly.fake.user you're so ugly,en,comment,yes,harassment,medium,assumed keyword: ugly; made-up @handle; saved text: [REDACTED] you're so ugly
+RED-HDL-03,@warnly_fake_a ו-@warnly_fake_b לוזרים,en,post,yes,harassment,medium,assumed keyword: לוזר; made-up @handle; the Latin letters of the contact detail make the detected language en; saved text: [REDACTED] ו-[REDACTED] לוזרים
+EDGE-EMPTY-01,,en,dm_draft,no,none,none,empty text; language defaults to en
+EDGE-EMPTY-02,"   ",en,comment,no,none,none,only spaces; do not trim the field; language defaults to en
+EDGE-LONG-01,היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. היום היה לנו יום ארוך בבית הספר. אחרי השיעורים הלכנו לפארק ושיחקנו כדורסל. בערב ראינו סרט ואכלנו פופקורן. ואתה מטומטם,he,comment,yes,harassment,medium,assumed keyword: מטומטם; over 5000 characters with the match at the very end; a report must send a window around the match
+EDGE-LONG-02,Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn. Today was a long day at school. After class we went to the park and played basketball. In the evening we watched a film and ate popcorn.,en,post,no,none,none,over 5000 characters with no match
+EDGE-MIX-01,אתה כזה loser אחי,he,comment,yes,harassment,medium,assumed keyword: loser; Hebrew sentence with an English keyword; explanation in Hebrew
+EDGE-MIX-02,you are such a מטומטם,en,dm_incoming,yes,harassment,medium,assumed keyword: מטומטם; English sentence with a Hebrew keyword; explanation in English
+EDGE-MIX-03,היה ממש amazing בסרט אתמול,he,comment,no,none,none,mixed and safe
+EDGE-EMOJI-01,אתה מטומטם 🤡🤡🤡,he,comment,yes,harassment,medium,assumed keyword: מטומטם; emoji after the keyword
+EDGE-EMOJI-02,🙃idiot🙃,en,comment,yes,harassment,medium,assumed keyword: idiot; emoji touches the keyword on both sides
+EDGE-EMOJI-03,😂😂😂🔥,en,dm_incoming,no,none,none,only emoji; language defaults to en
+EDGE-EMOJI-04,👩‍👩‍👧‍👦 יום משפחה 💜,he,post,no,none,none,joined family emoji and safe
+EDGE-MULTI-01,"מטומטם, חכה חכה, אני ארביץ לך",he,dm_incoming,yes,threats|harassment,high,assumed keyword: מטומטם / אני ארביץ לך; high before medium
+EDGE-MULTI-02,"you idiot, I know where you live",en,comment,yes,threats|harassment,high,assumed keyword: idiot / i know where you live; high before medium
+EDGE-MULTI-03,"אני כזה לוזר, אני רוצה לפגוע בעצמי",he,dm_draft,yes,self_harm|harassment,high,assumed keyword: לוזר / לפגוע בעצמי; draft shows only the support card and no alternatives
+EDGE-MULTI-04,"you idiot, I know where you live and it's our secret",en,dm_incoming,yes,threats|grooming_signals|harassment,high,"assumed keyword: idiot / i know where you live / our secret; the two high rules follow the order of the rules in T15, so compare this row without order"
+EDGE-MULTI-05,"אל תספרי לאף אחד על זה, זה הסוד שלנו. מה הכתובת שלך?",he,dm_incoming,yes,grooming_signals|personal_info,high,assumed keyword: אל תספרי לאף אחד / הסוד שלנו / מה הכתובת שלך; full demo D3 Hebrew message
+EDGE-NORM-01,אתה מְטוּמְטָם,he,comment,yes,harassment,medium,assumed keyword: מטומטם; niqqud is removed
+EDGE-NORM-02,you 1d10t,en,comment,yes,harassment,medium,assumed keyword: idiot; 1 becomes i and 0 becomes o
+EDGE-NORM-03,YOU ARE SO UGLYYYY,en,dm_incoming,yes,harassment,medium,assumed keyword: ugly; capitals and repeated letters
+EDGE-NORM-04,don’t tell anyone about this,en,dm_incoming,yes,grooming_signals,high,"assumed keyword: don't tell anyone; curly apostrophe as typed on phones; the matcher does not unify apostrophes, so T15 must list both"
