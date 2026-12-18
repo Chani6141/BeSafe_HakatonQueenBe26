@@ -1,7 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import { config } from './config';
-import { checkDatabase } from './db';
+import { checkDatabase, prisma } from './db';
+import { registerExtensionRoutes } from './extension';
 import { ApiError, errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 
@@ -21,6 +22,7 @@ app.use(requestLogger);
 
 app.use(cors({
     origin: allowedOrigins,
+    exposedHeaders: ['ETag'],
     credentials: true
 }));
 
@@ -33,6 +35,10 @@ app.get('/health', async (req, res) => {
         status: 'ok'
     });
 });
+
+export const { reloadRules } = registerExtensionRoutes(app, async (sql, params) =>
+    prisma.$queryRawUnsafe<unknown[]>(sql, ...params)
+);
 
 app.use((req, res, next) => {
     next(new ApiError(404));
