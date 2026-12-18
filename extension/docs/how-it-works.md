@@ -36,6 +36,14 @@ The requests to the server are defined in [`docs/api-contract.md`](../../docs/ap
 The extension is off after install. While it is off there are no requests at all. Turning it off also stops the
 timer, empties the list of waiting events and tells the tabs to stop.
 
+For example, when the user turns it off:
+
+1. Popup to service worker: `SET_ENABLED`, off.
+2. Service worker to scanner: `RULES_CHANGED`, "protection is off".
+3. The scanner removes its warnings (after T11).
+
+The scanner knows about the change, although the popup never talked to it.
+
 ### 2. The rules stay up to date
 
 1. The service worker checks every 5 minutes, when the browser starts, and when the popup opens (`REFRESH_RULES`).
@@ -59,15 +67,28 @@ timer, empties the list of waiting events and tells the tabs to stop.
 
 ## The messages (`src/messages.ts`)
 
-| `type` | From | Extra field | Answer |
-| --- | --- | --- | --- |
-| `GET_RULES` | Scanner | – | `RulesState` |
-| `REFRESH_RULES` | Popup when it opens, or retry in the page | – | `ExtensionStatus` |
-| `MATCH_EVENT` | Scanner | `event` | `null` |
-| `SEND_REPORT` | Scanner | `report` | `ReportResult` |
-| `GET_STATUS` | Popup | – | `ExtensionStatus` |
-| `SET_ENABLED` | Popup | `enabled` | `ExtensionStatus` |
-| `RULES_CHANGED` | Service worker, to the tabs | `state` | – |
+The popup does not talk to the scanner, and neither of them talks to the server directly. All communication goes
+through the service worker.
+
+**Popup and service worker**
+
+| The popup asks | Message | The service worker answers |
+| --- | --- | --- |
+| "What is the status?" | `GET_STATUS` | On or off, connected or not, and when the rules were last checked (`ExtensionStatus`) |
+| "Turn protection on" or "Turn it off" | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
+| "Are there new rules?" Sent by itself when the popup opens and protection is on | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
+
+**Scanner and service worker** (the scanner's side comes in T11)
+
+| The scanner asks or tells | Message | The service worker answers |
+| --- | --- | --- |
+| "What rules should I use?" | `GET_RULES` | The rules, "protection is off", or "no rules available" (`RulesState`) |
+| "I found a match" | `MATCH_EVENT` with `event`, without text | "Got it" (`null`) |
+| "The user pressed Report" | `SEND_REPORT` with `report` | Did the server get it? (`ReportResult`) |
+| "There are no rules, try again" when the user presses retry in the page | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
+
+**The other direction:** the service worker tells the scanner "something changed" with `RULES_CHANGED`. The message
+already has the new `state` (a `RulesState`), so the scanner does not need to ask again. There is no answer.
 
 - **`RulesState`**: may the scanner scan? `ready` (with the rules), `off`, or `unavailable` (no copy and no server:
   show a notice with retry).
