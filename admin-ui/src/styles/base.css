@@ -1,0 +1,37 @@
+/* Minimal reset + page defaults. Components bring their own classes. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--a-page);
+  color: var(--a-text);
+  font-family: var(--a-font);
+  font-size: var(--a-fs-body);
+  line-height: var(--a-lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 2px;
+}

@@ -1,0 +1,16 @@
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--a-on-shell);
+}
+.wordmark__dot {
+  color: var(--a-accent);
+  margin-inline-start: -2px;
+}
+.wordmark--small {
+  gap: 8px;
+  font-size: 22px;
+}

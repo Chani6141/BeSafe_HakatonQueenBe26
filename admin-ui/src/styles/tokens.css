@@ -1,0 +1,76 @@
+/*
+ * Warnly admin design tokens.
+ *
+ * Source: the original HTML exports of the approved admin designs ("Wireframes T03 - ממשק ניהול",
+ * 10 boards, Hebrew + English) cross-checked against docs/design/WarnlyAdmin/*.png.
+ * Values are exact as used in the designs' inline styles unless marked "approx".
+ * Severity, brand and feedback colors match the extension tokens (extension/src/ui/styles).
+ */
+:root {
+  /* Surfaces and text */
+  --a-page: #f4eefa; /* dashboard background (design board) */
+  --a-surface: #ffffff;
+  --a-surface-quiet: #faf7fc; /* table header, last row */
+  --a-chip: #ede3f5; /* rule id chip, ticket chips */
+  --a-text: #22172b;
+  --a-text-secondary: #5b4e66;
+  --a-text-muted: #4a3d55;
+  --a-text-placeholder: #9a8fa6; /* approx */
+
+  /* Lines */
+  --a-border: #e6ddee; /* card */
+  --a-border-control: #cfc3db; /* inputs, secondary buttons */
+  --a-divider: #eee7f3; /* table rows */
+  --a-divider-strong: #e3d6ee;
+
+  /* Brand */
+  --a-primary: #3e1158;
+  --a-primary-hover: #22072f;
+  --a-on-primary: #ffffff;
+  --a-shell: #26093f; /* login background and sidebar */
+  --a-shell-deep: #22072f;
+  --a-on-shell: #ffffff;
+  --a-on-shell-muted: #e3d6ee;
+  --a-accent: #ff3d7f; /* the dot in the "Warnly." wordmark, nav icons */
+  --a-accent-soft: #ff8fb5;
+
+  /* Severity: shown from official data, never derived from the category */
+  --a-low-bg: #eef1f7;
+  --a-low-fg: #33415e;
+  --a-low-border: #c9d2e3;
+  --a-medium-bg: #fff3dc;
+  --a-medium-fg: #6e4300;
+  --a-medium-border: #e8b95a;
+  --a-high-bg: #fde8ec;
+  --a-high-fg: #9b1029;
+  --a-high-border: #d9536c;
+  --a-support-bg: #f1eaf8;
+  --a-support-fg: #3e1158;
+  --a-support-border: #3e1158;
+
+  /* Feedback */
+  --a-error-bg: #fde8ec;
+  --a-error-fg: #9b1029;
+  --a-error-border: #e58a9e;
+  --a-success-bg: #e6f4ec;
+  --a-success-fg: #155c34;
+  --a-success-border: #9fd1b4;
+
+  /* Radii */
+  --a-radius-card: 18px;
+  --a-radius-control: 12px;
+  --a-radius-small: 9px;
+  --a-radius-pill: 999px;
+
+  /* Type (Rubik is bundled, see src/fonts) */
+  --a-font: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --a-font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --a-fs-small: 12px;
+  --a-fs-label: 13px;
+  --a-fs-body: 14px;
+  --a-fs-title: 16px;
+  --a-lh-body: 1.5;
+
+  /* Focus ring: the designs show none, so this is provisional (WCAG-friendly, brand colored) */
+  --a-focus: #7a55a0;
+}
