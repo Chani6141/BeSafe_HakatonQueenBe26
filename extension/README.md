@@ -39,6 +39,14 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 | `npm run build:ext` | Typecheck, then builds the extension into `dist-extension/` (T12). Load this folder in `chrome://extensions` |
 | `npm run build:ext:mock` | The same, with answers from `docs/mocks` instead of the backend |
 
+## Extension guides (T12)
+
+Each guide explains what the part is, why we need it and how it is built.
+
+- [Message format](docs/messages.md): how the scanner, the popup and the service worker talk
+- [Settings](docs/config.md): server address, mock or real
+- [Build and manifest](docs/build.md): how to build and load the extension
+
 ## Folder overview
 
 ```
