@@ -41,7 +41,7 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 
 ## Extension guides (T12)
 
-- [How it works](docs/how-it-works.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
+- [Service worker flow](docs/service-worker-flow.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
 - [Build and test](docs/build-and-test.md): how to build, load and check the extension
 
 ## Folder overview

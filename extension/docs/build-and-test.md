@@ -1,7 +1,7 @@
 # Build and test the extension (T12)
 
 How the code becomes an extension that Chrome can load, and how we check it.
-For what the code does, see [how-it-works.md](how-it-works.md).
+For what the code does, see [service-worker-flow.md](service-worker-flow.md).
 
 ## Build
 

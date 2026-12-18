@@ -1,7 +1,11 @@
-# How the extension works (T12)
+# The service worker flow (T12)
 
 This guide follows the flow between the parts of the extension, and then explains what each file does.
 To build, load and test it, see [build-and-test.md](build-and-test.md).
+
+**What works today:** the popup, the service worker and the requests are built, and tested with a fake server. The
+scanner is not built yet (T11), so the tests send a ready example report and event from `docs/mocks` in its place.
+Creating a report from Instagram, and reports with the real server (T09), were not tested yet.
 
 ## The parts
 
