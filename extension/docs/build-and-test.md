@@ -59,7 +59,7 @@ After every build, press the reload button on the extension's card.
 ## Browser tests (`e2e/`)
 
 Unit tests check each part alone, with an imitation of Chrome. The browser tests load the built extension in a real
-browser and use it like a user does: turn it on, refresh, lose the connection, close the browser. They do not open
+browser and use it like a user does: turn it on, get new rules, lose the connection, close the browser. They do not open
 Instagram and do not check the scanner (T11).
 
 ```
@@ -72,11 +72,38 @@ sent, or that nothing was sent. The fake server follows `docs/api-contract.md`, 
 `packages/shared`, and its data comes from `docs/mocks`. It does not save anything or hide personal details, so these
 tests do not prove that the real server works.
 
-### The flow of a run
+### How Playwright runs a test
 
-1. `build.setup.ts` builds the extension once into `dist-e2e/`, with the fake server's address from `settings.ts`.
-2. For every test, `extension.ts` starts a clean fake server and a clean browser, and closes both at the end.
-3. The test presses buttons in the popup or sends messages in place of the scanner, and checks what the server got.
+Playwright is a tool that controls a browser from code: it opens pages, clicks, and reads what is on the screen. We run
+one command, `npm run test:e2e`, and it does the rest:
+
+1. **Builds the extension** once, into a separate folder, `dist-e2e/`. This build talks to the fake server's address.
+   If the build fails, the extension tests do not run.
+2. **Starts a clean fake server** for the test. It keeps everything in memory. There is no database.
+3. **Opens a clean Edge** in the background, with the extension already loaded. The browser gets a temporary profile,
+   so your own Edge and Chrome are not touched.
+4. **Runs the test**: clicks in the popup, or sends messages in place of the scanner. Then it checks what the popup
+   shows, what the extension saved, and which requests the server got.
+5. **Closes the browser and the server**, deletes the profile, and continues to the next test from step 2.
+
+The tests run one at a time, because they all use the same server address. The tests of the fake server itself
+(`fakeServer.test.ts`) do not need a browser, so they skip steps 1 and 3.
+
+**Example: does a changed rule reach the extension?** This is the test "opening the popup checks for new rules" in
+`rules.test.ts`:
+
+| The test does | The extension asks | The server answers | Saved in the browser |
+| --- | --- | --- | --- |
+| Turns protection on | "Give me the rules" | `200` with the rules | Version 17 |
+| Opens the popup | "I have 17, is there anything new?" | `304`, nothing changed | Version 17 |
+| Changes a rule on the server, opens the popup | "I have 17, is there anything new?" | `200` with the new rules | Version 18 |
+
+In the code, every check starts with `expect`. If one of them is not true in time, the test fails.
+
+Playwright cannot press the extension's icon in the browser's toolbar, so the tests open the popup's page in a tab.
+Check by hand that the icon opens the popup.
+
+### What each file does
 
 | File | Logic |
 | --- | --- |
@@ -84,7 +111,7 @@ tests do not prove that the real server works.
 | `e2e/settings.ts` | The fake server's address, and which browser to use |
 | `e2e/fakeServer.ts` | The fake server: `setRules`, `setMode(route, "ok" / "error" / "hang")`, `stop`, `start`, `requests` |
 | `e2e/extension.ts` | Opens the browser and the popup, and sends messages |
-| `e2e/rules.test.ts` | Install, on and off, refresh, offline, browser restart, the 5-minute timer |
+| `e2e/rules.test.ts` | Install, on and off, new rules, offline, browser restart, the 5-minute timer |
 | `e2e/eventsAndReports.test.ts` | Events and reports, and what happens when they fail |
 | `e2e/popup.test.ts` | Hebrew, English, and keyboard only |
 | `e2e/fakeServer.test.ts` | Checks the fake server itself |
