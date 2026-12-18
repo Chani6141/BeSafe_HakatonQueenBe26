@@ -41,11 +41,8 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 
 ## Extension guides (T12)
 
-Each guide explains what the part is, why we need it and how it is built.
-
-- [Message format](docs/messages.md): how the scanner, the popup and the service worker talk
-- [Settings](docs/config.md): server address, mock or real
-- [Build and manifest](docs/build.md): how to build and load the extension
+- [How it works](docs/how-it-works.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
+- [Build and test](docs/build-and-test.md): how to build, load and check the extension
 
 ## Folder overview
 

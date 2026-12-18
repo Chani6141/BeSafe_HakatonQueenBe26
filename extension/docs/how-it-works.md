@@ -1,0 +1,129 @@
+# How the extension works (T12)
+
+This guide follows the flow between the parts of the extension, and then explains what each file does.
+To build, load and test it, see [build-and-test.md](build-and-test.md).
+
+## The parts
+
+| Part | Its role |
+| --- | --- |
+| **Scanner** (content script, T11, not built yet) | Runs inside the Instagram page, checks text and shows the warnings |
+| **Popup** (`src/popup/`) | The small window that opens from the Warnly icon: on/off, connection status, privacy text |
+| **Service worker** (`src/background/`) | Runs in the background. The only part that talks to the server |
+
+The parts run separately and cannot call each other's functions. They send messages, and
+`src/messages.ts` is the agreement on what the messages look like.
+
+```
+scanner ──┐                                ┌── GET  /rules
+          ├── messages ──> service worker ─┼── POST /events
+popup ────┘                      │         └── POST /reports
+                            saved copy
+                          in the browser
+```
+
+The requests to the server are defined in [`docs/api-contract.md`](../../docs/api-contract.md).
+
+## The flows
+
+### 1. The user turns the extension on
+
+1. The popup sends `SET_ENABLED`.
+2. The service worker saves the choice, starts a 5-minute timer and downloads the rules.
+3. It saves a copy of the rules and sends `RULES_CHANGED` to every open Instagram tab.
+4. The popup gets the new status and shows it.
+
+The extension is off after install. While it is off there are no requests at all. Turning it off also stops the
+timer, empties the list of waiting events and tells the tabs to stop.
+
+### 2. The rules stay up to date
+
+1. The service worker checks every 5 minutes, when the browser starts, and when the popup opens (`REFRESH_RULES`).
+   It is always automatic: there is no refresh button. To see a rule change at once, open the popup.
+2. It sends the version it already has. If nothing changed, the server answers 304 without the rules.
+3. If there is a new version, it replaces the copy and tells the tabs.
+4. If the server does not answer, the old copy stays in use and the popup shows "offline".
+
+### 3. The scanner finds a match
+
+1. When the page loads, the scanner asks for the rules with `GET_RULES` and checks text inside the browser.
+2. For a match it shows the icon at once and sends `MATCH_EVENT`: which rule, where and in which language. **No text.**
+3. If sending fails, the event waits in a list (up to 50, the oldest is dropped) and is sent after the next
+   successful contact with the server.
+
+### 4. The user presses Report
+
+1. The scanner sends `SEND_REPORT`. This is the only message with text from the page.
+2. The service worker answers `{ ok: true }` only after the server confirmed.
+3. If it failed, the user may try again with the same `submissionId`, so the report is counted once.
+
+## The messages (`src/messages.ts`)
+
+| `type` | From | Extra field | Answer |
+| --- | --- | --- | --- |
+| `GET_RULES` | Scanner | – | `RulesState` |
+| `REFRESH_RULES` | Popup when it opens, or retry in the page | – | `ExtensionStatus` |
+| `MATCH_EVENT` | Scanner | `event` | `null` |
+| `SEND_REPORT` | Scanner | `report` | `ReportResult` |
+| `GET_STATUS` | Popup | – | `ExtensionStatus` |
+| `SET_ENABLED` | Popup | `enabled` | `ExtensionStatus` |
+| `RULES_CHANGED` | Service worker, to the tabs | `state` | – |
+
+- **`RulesState`**: may the scanner scan? `ready` (with the rules), `off`, or `unavailable` (no copy and no server:
+  show a notice with retry).
+- **`ExtensionStatus`**: what the popup shows: `enabled`, `online`, `rulesVersion`, `rulesCheckedAt`.
+- **`ReportResult`**: `ok` is true only after the server confirmed.
+
+Send a message with `sendToBackground({ type: "GET_RULES" })`. TypeScript knows which answer belongs to it.
+
+## What each file does
+
+**Service worker (`src/background/`)**
+
+| File | Logic |
+| --- | --- |
+| `index.ts` | The entry point. Connects Chrome's events (install, start, timer, message) to `worker.ts` |
+| `worker.ts` | The decisions: answers every message, refreshes the rules, turns on and off |
+| `events.ts` | The list of waiting events: sends them one by one and keeps those that failed |
+| `api.ts` | The three requests to the server, with a time limit, and which failures are worth another try |
+| `validate.ts` | Checks that the server's answer has the right format before it is used |
+| `mockApi.ts` | Replaces `api.ts` in a mock build: answers from `docs/mocks` |
+| `storage.ts` | Reads and writes what is saved in the browser |
+| `tabs.ts` | Sends `RULES_CHANGED` to the open Instagram tabs |
+| `fakeChrome.ts` | A small imitation of Chrome, for the tests only |
+
+**Popup (`src/popup/`)**
+
+| File | Logic |
+| --- | --- |
+| `popup.html`, `popup.css` | The elements and the design, without texts |
+| `popup.ts` | The entry point |
+| `controller.ts` | What happens when the popup opens and when a control is pressed. The only file here that sends messages |
+| `view.ts` | Turns the status into what is on the screen |
+| `texts.ts` | All texts in Hebrew and English. The browser's language decides |
+
+**Shared**
+
+| File | Logic |
+| --- | --- |
+| `src/messages.ts` | The message format |
+| `src/config.ts`, `src/defaultBackendUrl.ts` | The server's address, and mock or real |
+
+## What is saved in the browser?
+
+| What | Where | Until |
+| --- | --- | --- |
+| On or off, the rules, and if the server was reached | `chrome.storage.local` | The extension is removed |
+| Events that wait to be sent (no text) | `chrome.storage.session`, in memory only | The browser closes |
+| The text of a report | Nowhere | – |
+
+Chrome stops the service worker after about 30 seconds without work and starts it again when needed. That is why
+nothing important is kept in ordinary variables.
+
+## Rules to keep when changing the code
+
+- Only `SEND_REPORT` may carry text from the page, and only after the user pressed Report.
+- Every detection gets a new `eventId`. Sending it again uses the same `eventId` and data.
+- The privacy text in `texts.ts` must match what the system really does. In a report only phone numbers, emails
+  and @usernames are replaced (the design also says links and addresses, and that is not correct).
+- The browser tests use the ids in `popup.html`, so do not rename them.
