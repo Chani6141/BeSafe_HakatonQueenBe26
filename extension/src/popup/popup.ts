@@ -1,2 +1,4 @@
-/** The popup of the extension (T12): on/off, "refresh rules now", offline state and privacy text. */
-export {};
+/** The popup of the extension (T12). See docs/how-it-works.md. */
+import { startPopup } from "./controller";
+
+void startPopup();
