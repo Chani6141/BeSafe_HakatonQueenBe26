@@ -3,6 +3,7 @@ import cors from 'cors';
 import { config } from './config';
 import { checkDatabase, prisma } from './db';
 import { registerExtensionRoutes } from './extension';
+import { registerReports } from './reports';
 import { ApiError, errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 
@@ -39,6 +40,10 @@ app.get('/health', async (req, res) => {
 export const { reloadRules } = registerExtensionRoutes(app, async (sql, params) =>
     prisma.$queryRawUnsafe<unknown[]>(sql, ...params)
 );
+
+registerReports(app, work => prisma.$transaction(tx =>
+    work((sql, params) => tx.$queryRawUnsafe<unknown[]>(sql, ...params))
+));
 
 app.use((req, res, next) => {
     next(new ApiError(404));
