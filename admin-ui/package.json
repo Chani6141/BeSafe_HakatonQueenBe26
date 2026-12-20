@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "description": "BeSafe (Warnly) admin dashboard: shell, login and rules list on mocks (T14)",
+  "description": "BeSafe (Warnly) admin dashboard: rules list and editor with a local test box, Reports and Statistics, on an in-memory mock Admin API",
   "engines": {
     "node": ">=22.18"
   },

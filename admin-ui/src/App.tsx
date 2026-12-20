@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from "react-router";
 import { RequireAuth } from "./auth/RequireAuth";
 import { DashboardLayout } from "./components/dashboard/DashboardLayout";
 import { LoginPage } from "./pages/LoginPage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { RuleEditorPage } from "./pages/RuleEditorPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { StatsPage } from "./pages/StatsPage";
 import { RulesPage } from "./pages/RulesPage";
 
 export function App() {
@@ -12,8 +14,9 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<DashboardLayout />}>
           <Route path="/rules" element={<RulesPage />} />
-          <Route path="/reports" element={<PlaceholderPage page="reports" />} />
-          <Route path="/statistics" element={<PlaceholderPage page="statistics" />} />
+          <Route path="/rules/:ruleId" element={<RuleEditorPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/statistics" element={<StatsPage />} />
         </Route>
       </Route>
       {/* Anything else (including "/") goes to Rules, where the guard decides: dashboard or sign-in. */}

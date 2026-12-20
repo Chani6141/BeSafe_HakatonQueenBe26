@@ -10,7 +10,7 @@ const ICONS = { low: SeverityLowIcon, medium: SeverityMediumIcon, high: Severity
  * Self-harm rules keep their real severity and add the design's "· support" tag and purple
  * treatment (the support card, as in the extension): "High · support".
  */
-export function SeverityPill({ severity, category }: { severity: Severity; category: Category }) {
+export function SeverityPill({ severity, category }: { severity: Severity; category?: Category }) {
   const { t } = useLanguage();
   const support = category === "self_harm";
   const Icon = support ? SupportHeartIcon : ICONS[severity];

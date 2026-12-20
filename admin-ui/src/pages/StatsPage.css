@@ -1,0 +1,205 @@
+/* Statistics screen, from the "Statistics" boards (EN + HE, 1440 and 1024). */
+.stats-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 18px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+}
+.stats-field {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.stats-field label {
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text);
+}
+.stats-field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-text);
+  font: inherit;
+  font-size: var(--a-fs-body);
+}
+.stats-field input[aria-invalid="true"] {
+  border-color: var(--a-high-border);
+  background: #fff8f9;
+}
+.stats-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--a-radius-control);
+  background: var(--a-primary);
+  color: var(--a-on-primary);
+  font: inherit;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.stats-refresh:hover:not(:disabled) {
+  background: var(--a-primary-hover);
+}
+.stats-refresh:disabled {
+  background: var(--a-border-control);
+  cursor: not-allowed;
+}
+.stats-filters__error {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-error-fg);
+}
+
+.stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* Row 1: two equal cards. Row 2: chart 2/3, top rule 1/3. */
+.stats-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.stats-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 22px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+  box-shadow: 0 10px 30px rgba(46, 12, 70, 0.08);
+}
+.stats-card__label {
+  margin: 0;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  color: var(--a-text-secondary);
+}
+.stats-card__value {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--a-shell);
+}
+.stats-card__rule {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--a-chip);
+  color: var(--a-shell);
+  font-family: var(--a-font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stats-card__note {
+  margin: 0;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  color: var(--a-text-muted);
+}
+
+.stats-severity {
+  min-width: 0;
+  padding: 22px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+  box-shadow: 0 10px 30px rgba(46, 12, 70, 0.08);
+}
+.stats-severity__title {
+  margin: 0 0 16px;
+  font-size: var(--a-fs-title);
+  font-weight: 700;
+  color: var(--a-shell);
+}
+.stats-severity__list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stats-bar-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 16px;
+}
+.stats-bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--a-radius-pill);
+  background: var(--a-chip);
+  overflow: hidden;
+}
+.stats-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--a-radius-pill);
+  transition: width 300ms ease;
+}
+.stats-bar__fill--high {
+  background: var(--a-high-border);
+}
+.stats-bar__fill--medium {
+  background: var(--a-medium-border);
+}
+.stats-bar__fill--low {
+  background: var(--a-low-border);
+}
+.stats-bar-row__count {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--a-shell);
+  text-align: end;
+}
+
+@media (max-width: 1100px) {
+  .stats-card {
+    padding: 18px;
+  }
+  .stats-card__value {
+    font-size: 38px;
+  }
+  .stats-card__rule {
+    font-size: 18px;
+  }
+  .stats-bar-row {
+    grid-template-columns: 88px minmax(0, 1fr) 48px;
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stats-bar__fill {
+    transition: none;
+  }
+}
