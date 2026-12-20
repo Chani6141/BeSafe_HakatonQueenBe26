@@ -1,0 +1,145 @@
+import type { EventRequest, ReportRequest } from "@besafe/shared";
+import type { BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
+import { ApiError, type Api } from "./api";
+import { createEventQueue } from "./events";
+import { readSaved, save } from "./storage";
+import { tellInstagramTabs } from "./tabs";
+
+export const REFRESH_ALARM = "refresh-rules";
+const REFRESH_MINUTES = 5;
+
+/** The logic of the service worker. index.ts connects it to Chrome's events. */
+export function createWorker(api: Api) {
+  let refreshing: Promise<void> | null = null;
+  const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
+
+  /** Remembers if the server could be reached, for the "offline" notice in the popup. */
+  async function rememberOnline<T>(request: Promise<T>): Promise<T> {
+    try {
+      const answer = await request;
+      await save({ online: true });
+      return answer;
+    } catch (error) {
+      if (error instanceof ApiError) await save({ online: error.reachedServer });
+      throw error;
+    }
+  }
+
+  /** Asks the server for newer rules. When that fails, the saved copy stays. */
+  function refreshRules(): Promise<void> {
+    refreshing ??= downloadRules().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }
+
+  async function downloadRules(): Promise<void> {
+    const { enabled, rules } = await readSaved();
+    if (!enabled) return;
+    try {
+      const answer = await rememberOnline(api.getRules(rules?.rulesVersion ?? null));
+      const checkedAt = Date.now();
+      if (answer.status === "updated") {
+        await save({ rules: { ...answer.response, checkedAt } });
+        if (answer.response.rulesVersion !== rules?.rulesVersion) await tellInstagramTabs(await currentRules());
+      } else if (rules) {
+        await save({ rules: { ...rules, checkedAt } });
+      }
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return;
+    }
+    inBackground(events.sendAll());
+  }
+
+  async function currentRules(): Promise<RulesState> {
+    const { enabled, rules } = await readSaved();
+    if (!enabled) return { status: "off" };
+    if (!rules) return { status: "unavailable" };
+    return { status: "ready", rulesVersion: rules.rulesVersion, rules: rules.items };
+  }
+
+  async function getRules(): Promise<RulesState> {
+    const state = await currentRules();
+    if (state.status !== "unavailable") return state;
+    await refreshRules();
+    return currentRules();
+  }
+
+  async function getStatus(): Promise<ExtensionStatus> {
+    const { enabled, online, rules } = await readSaved();
+    return { enabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
+  }
+
+  async function setEnabled(enabled: boolean): Promise<void> {
+    await save({ enabled });
+    if (!enabled) {
+      await chrome.alarms.clear(REFRESH_ALARM);
+      await events.clear();
+      await tellInstagramTabs(await currentRules());
+      return;
+    }
+    await startRefreshAlarm();
+    // Pages can start at once with the saved copy, before the server answers.
+    const before = await currentRules();
+    if (before.status === "ready") await tellInstagramTabs(before);
+    await refreshRules();
+    const after = await currentRules();
+    if (after.status === "unavailable") await tellInstagramTabs(after);
+  }
+
+  async function matchEvent(event: EventRequest): Promise<null> {
+    // Not awaited: the icon on the page must not wait for the server.
+    if ((await readSaved()).enabled) inBackground(events.add(event));
+    return null;
+  }
+
+  async function sendReport(report: ReportRequest): Promise<ReportResult> {
+    if (!(await readSaved()).enabled) return { ok: false };
+    try {
+      await rememberOnline(api.sendReport(report));
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return { ok: false };
+    }
+    inBackground(events.sendAll());
+    return { ok: true };
+  }
+
+  async function startRefreshAlarm(): Promise<void> {
+    await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: REFRESH_MINUTES });
+  }
+
+  return {
+    refreshRules,
+
+    /** Chrome does not promise to keep alarms, so this runs every time the service worker starts. */
+    async restoreRefreshAlarm(): Promise<void> {
+      if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
+    },
+
+    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | null> {
+      switch (message.type) {
+        case "GET_RULES":
+          return getRules();
+        case "GET_STATUS":
+          return getStatus();
+        case "REFRESH_RULES":
+          await refreshRules();
+          return getStatus();
+        case "SET_ENABLED":
+          await setEnabled(message.enabled);
+          return getStatus();
+        case "MATCH_EVENT":
+          return matchEvent(message.event);
+        case "SEND_REPORT":
+          return sendReport(message.report);
+      }
+    },
+  };
+}
+
+/** For work that nobody waits for: a failure is logged instead of being lost. */
+export function inBackground(work: Promise<unknown>): void {
+  work.catch((error: unknown) => console.error("Warnly:", error));
+}

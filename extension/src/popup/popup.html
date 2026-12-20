@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- The texts are set from texts.ts. data-text names the text that belongs to an element. -->
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Warnly</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main id="main-screen" data-state="loading">
+      <h1 class="brand" dir="ltr">
+        <svg class="icon brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" />
+          <path d="M8.5 12l2.5 2.5 4.5-5" />
+        </svg>
+        <span>Warnly<span class="brand-dot">.</span></span>
+      </h1>
+
+      <div class="protection">
+        <div>
+          <p id="status"></p>
+          <p id="status-scope"></p>
+        </div>
+        <button id="enabled-switch" type="button" role="switch" aria-checked="false" disabled>
+          <span class="knob"></span>
+        </button>
+      </div>
+
+      <p id="activity">
+        <svg class="icon icon-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <svg class="icon icon-off" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.7 9v6M14.3 9v6" />
+        </svg>
+        <span id="activity-text"></span>
+      </p>
+
+      <div id="offline-notice" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7.5 7.8A5 5 0 0 0 7 18h10M10.5 6.2A5.5 5.5 0 0 1 17.4 11 3.6 3.6 0 0 1 20 16.8M3.5 3.5l17 17" />
+        </svg>
+        <div>
+          <p class="offline-title" data-text="offlineTitle"></p>
+          <p id="offline-text"></p>
+        </div>
+      </div>
+
+      <button id="retry" class="button" type="button" data-text="retry" hidden></button>
+
+      <p id="last-updated" hidden></p>
+
+      <p id="notice" data-text="actionFailed" hidden></p>
+
+      <button id="open-privacy" type="button" data-text="openPrivacy"></button>
+    </main>
+
+    <section id="privacy-screen" aria-labelledby="privacy-title" hidden>
+      <header>
+        <button id="close-privacy" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+        <h1 id="privacy-title" data-text="privacyTitle"></h1>
+      </header>
+      <div id="privacy-text"></div>
+    </section>
+
+    <!-- One place for screen readers, so a change is read once and in full. -->
+    <p id="announcer" class="visually-hidden" role="status"></p>
+
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>

@@ -36,6 +36,13 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 | `npm run test:watch` | Vitest in watch mode |
 | `npm run typecheck` | `tsc --noEmit` over `src` and `playground` |
 | `npm run build` | Typecheck, then builds the Playground into `dist/` |
+| `npm run build:ext` | Typecheck, then builds the extension into `dist-extension/` (T12). Load this folder in `chrome://extensions` |
+| `npm run build:ext:mock` | The same, with answers from `docs/mocks` instead of the backend |
+
+## Extension guides (T12)
+
+- [Service worker flow](docs/service-worker-flow.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
+- [Build and test](docs/build-and-test.md): how to build, load and check the extension
 
 ## Folder overview
 
