@@ -61,8 +61,13 @@ export function ReportsPage() {
   const ruleIds = rules.status === "success" ? rules.data.items.map((rule) => rule.ruleId) : [];
   // If the rule list failed, try it again each time a reports request succeeds (a filter change, a page, "Try again"),
   // so the rule filter recovers by itself without a separate retry button. Once per successful reports answer.
+  // The ref is only written in an effect (not during render). It is declared before the retry effect below,
+  // so within one commit it is already up to date when that effect reads it.
   const rulesFailed = useRef(false);
-  rulesFailed.current = rules.status === "error";
+  const rulesStatus = rules.status;
+  useEffect(() => {
+    rulesFailed.current = rulesStatus === "error";
+  }, [rulesStatus]);
   const reloadRules = rules.reload;
   const reportsData = resource.status === "success" ? resource.data : null;
   useEffect(() => {
@@ -127,7 +132,7 @@ export function ReportsPage() {
         }
       >
         {(data) => (
-          <Results data={data} page={applied.page} focusOnMount={refocus.current} onFocused={() => (refocus.current = false)} onPage={goToPage} />
+          <Results data={data} page={applied.page} focusRequest={refocus} onPage={goToPage} />
         )}
       </AsyncView>
     </>
@@ -209,26 +214,23 @@ function Filters({
 function Results({
   data,
   page,
-  focusOnMount,
-  onFocused,
+  focusRequest,
   onPage,
 }: {
   data: AdminReportsResponse;
   page: number;
-  focusOnMount: boolean;
-  onFocused: () => void;
+  focusRequest: { current: boolean };
   onPage: (page: number) => void;
 }) {
   const { t } = useLanguage();
   const ref = useRef<HTMLDivElement>(null);
   // After Next/Previous the old buttons are gone (the page was loading), so focus moves to the results.
-  // Decided once, when this block first appears: the block that was still on screen while the new page
-  // started loading must not use up the request.
-  const wantsFocus = useRef(focusOnMount);
+  // The request is read (and used up) once, when this block first appears, inside the effect: the block that was
+  // still on screen while the new page started loading never runs this effect again, so it cannot use it up.
   useEffect(() => {
-    if (wantsFocus.current) {
+    if (focusRequest.current) {
       ref.current?.focus();
-      onFocused();
+      focusRequest.current = false;
     }
   }, []);
 

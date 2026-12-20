@@ -280,6 +280,27 @@ describe("Reports: pagination follows the response", () => {
     expect(lastQuery(listReports)).toMatchObject({ offset: 0, severity: "high" });
   });
 
+  it("page focus is used up once: a later filter change leaves focus on the control the person used", async () => {
+    const { client } = watched("demo", paged(47));
+    const { user } = await openReports(client);
+    await screen.findByText("Showing 1–20 of 47");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Showing 21–40 of 47");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("table").closest(".reports-results")));
+    const severity = await screen.findByRole("combobox", { name: "Severity" });
+    await user.selectOptions(severity, "High");
+    await screen.findByText("Showing 1–20 of 47");
+    expect(document.activeElement).not.toBe(screen.getByRole("table").closest(".reports-results"));
+    expect(document.activeElement).toBe(severity);
+  });
+
+  it("the first results do not take focus on their own", async () => {
+    const { client } = watched("demo", paged(47));
+    await openReports(client);
+    await screen.findByText("Showing 1–20 of 47");
+    expect(document.activeElement).not.toBe(screen.getByRole("table").closest(".reports-results"));
+  });
+
   it("if the requested page no longer exists, shows the last real page", async () => {
     let total = 47;
     const replace: ApiClient["listReports"] = (query) => paged(total)(query);
@@ -443,6 +464,23 @@ describe("Reports: the rule filter recovers when the rule list failed", () => {
     await user.click(screen.getByRole("button", { name: "All flags" })); // a new, successful reports answer
     await waitFor(() => expect(within(screen.getByRole("combobox", { name: "Rule" })).getAllByRole("option")).toHaveLength(9));
     expect(listRules.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it("while the rules keep failing it asks exactly once more per successful reports answer", async () => {
+    const base = createMockApiClient({ latencyMs: 0, scenario: "demo" });
+    const listRules = vi.fn(() => Promise.reject(new ApiError(500, "INTERNAL_ERROR", "x")));
+    const client = { ...base, listRules } as unknown as ApiClient;
+    const user = userEvent.setup();
+    renderApp({ client });
+    await signInThroughUi(user);
+    await user.click(await screen.findByRole("link", { name: "Reports" }));
+    await screen.findByRole("table");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const before = listRules.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: "All flags" }));
+    await waitFor(() => expect(listRules.mock.calls.length).toBe(before + 1));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(listRules.mock.calls.length).toBe(before + 1);
   });
 
   it("does not keep asking when the rules keep failing and nothing else changes", async () => {
