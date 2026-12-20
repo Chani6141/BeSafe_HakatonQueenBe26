@@ -73,6 +73,16 @@ export const ReportsIcon = ({ size = 18 }: { size?: number }) => (
     <path d="M5 21V4h11l-1.5 4L16 12H5" />
   </Icon>
 );
+export const ChevronDownIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon size={size} strokeWidth={2.2}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
+export const RefreshIcon = ({ size = 16 }: { size?: number }) => (
+  <Icon size={size} strokeWidth={2.2}>
+    <path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5" />
+  </Icon>
+);
 export const StatsIcon = ({ size = 18 }: { size?: number }) => (
   <Icon size={size}>
     <path d="M5 20V11M12 20V4M19 20v-6" />
@@ -105,5 +115,16 @@ export const SupportHeartIcon = ({ size = 14 }: { size?: number }) => (
 export const SignOutIcon = ({ size = 16 }: { size?: number }) => (
   <Icon size={size}>
     <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
+  </Icon>
+);
+export const CheckIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size} strokeWidth={2.4}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+export const MinusCircleIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size} strokeWidth={2.2}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8 12h8" />
   </Icon>
 );

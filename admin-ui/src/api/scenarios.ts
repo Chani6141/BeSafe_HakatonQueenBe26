@@ -1,13 +1,16 @@
 /**
  * Mock scenarios, selectable with `?scenario=` in the dev server and passed explicitly in tests.
- *  - default:      the official rules mock (one rule), as the shipped docs/mocks file
- *  - demo:         the local eight-rule fixture that matches the design
- *  - empty:        a valid response with no rules
- *  - error:        GET /admin/rules answers with the official 500 body
- *  - unauthorized: GET /admin/rules answers with the official 401 body (expired session)
+ * Each scenario applies to every admin data request (rules, rule edits, reports, statistics):
+ *  - default:      the official mocks: the one-rule rules response and its two official report events
+ *  - demo:         the local eight-rule fixture and a matching set of report events
+ *  - empty:        valid responses with no rules, no events and zero statistics
+ *  - error:        every data request answers with the official 500 body
+ *  - unauthorized: every data request answers with the official 401 body (expired session)
  *  - slow:         like default, but with a long delay (to see the loading state)
+ *  - saveError:    like demo, but PATCH /admin/rules/{id} answers with the official 500 body, so a
+ *                  failed save (and the preserved draft) can be tried by hand
  */
-export const MOCK_SCENARIOS = ["default", "demo", "empty", "error", "unauthorized", "slow"] as const;
+export const MOCK_SCENARIOS = ["default", "demo", "empty", "error", "unauthorized", "slow", "saveError"] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
 export function parseScenario(search: string): MockScenario {

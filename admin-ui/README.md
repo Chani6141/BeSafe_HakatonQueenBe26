@@ -1,51 +1,41 @@
-# Warnly Admin UI (T14)
+# Warnly Admin UI
 
-React + Vite admin dashboard for BeSafe (the UI brand is "Warnly"). T14 delivers the **shell, sign-in and
-a read-only rules list, running entirely on mock data**. There is no backend connection yet.
+React + Vite admin dashboard for BeSafe (UI brand: "Warnly"). The team uses it to manage detection rules, review
+anonymous reports and follow statistics. It currently runs entirely on an **in-memory mock Admin API**; there is no
+backend connection yet.
 
-## Security notice
+## Features
 
-> **Mock authentication only. Do not deploy this build as a live admin application.**
->
-> - Sign-in is a temporary stand-in for the real Admin API (due 2026-12-21). It is **not real security**.
-> - The demo password (`warnly-demo`) is part of the client code, so anyone who can load the app or read its
->   JavaScript bundle can see it. It is not a secret and not a credential.
-> - The route guard only controls what the UI renders. Real protection must be enforced by the server
->   (session cookie and a check on every request); the follow-up task replaces the mock with that.
-> - Nothing is persisted: no `localStorage`, `sessionStorage`, cookies or tokens. A refresh signs you out.
-> - Never reuse a real password here, and never commit real credentials, keys or `.env` files.
+- **Sign-in and route guard**: nothing protected renders or loads before sign-in. A 401 from any request
+  (including a save) returns to sign-in.
+- **Rules**: list with category, severity, keywords (HE/EN) and a working On/Off switch.
+- **Rule editor** (`/rules/:ruleId`): category, severity, active, keywords, reasons and rewrites, validated with the
+  shared schemas (a `self_harm` rule cannot have rewrites). Only changed fields are sent (PATCH); a failed save keeps
+  the draft.
+- **Test box**: runs the shared matcher locally on a sample sentence, against the active rules with the edited rule
+  replaced by its draft. No network call; the sample is never sent, stored or logged.
+- **Reports** (`/reports`): user reports by default, or all flags; newest first; filters for rule, severity, source and
+  dates; expandable excerpts for reported events only; pagination from the response.
+- **Statistics** (`/statistics`): total flags, total user reports, top rule and flags by severity, for an optional date
+  range, with Refresh.
+- Loading, empty and error-with-retry states on every screen; Hebrew and English with RTL/LTR; layouts for 1024 px
+  and 1440 px.
 
-## Status
+## Tech stack and prerequisites
 
-| Area | Status |
-| --- | --- |
-| Sign-in: loading, inline wrong-password error, sign out | Implemented (mock) |
-| Route guard: nothing protected renders or loads before sign-in | Implemented |
-| Dashboard layout: sidebar with Rules, Reports, Statistics | Implemented |
-| Rules list (read-only): category, severity, keywords (HE/EN), status | Implemented |
-| Shared loading, empty and error-with-retry states | Implemented |
-| Hebrew / English with RTL / LTR | Implemented |
-| Reports and Statistics screens | Placeholders only |
-| Rule editing, interactive toggles, matcher test box | Not in T14 (follow-up task) |
-| Creating new rules ("New rule") | Outside the MVP |
-| Real HTTP client and Admin API integration | Not in T14 (follow-up task) |
+React 19, Vite 8, TypeScript 7, `react-router` 7, Vitest 5 with Testing Library and jsdom. Node >= 22.18 (jsdom 31 may
+print an `EBADENGINE` warning on older Node versions; install, tests and build still worked on Node 24.12).
 
-## Prerequisites
-
-- Node >= 22.18. jsdom 31 expects Node `^22.22.2 || ^24.15.0 || >=26`, so older versions print an
-  `EBADENGINE` warning on install. In our verified environment (Node 24.12) the warning did not prevent
-  installation, tests or the build (`extension/` shows the same warning).
-- The API contract (Zod schemas and types) lives in `packages/shared` and is imported as `@besafe/shared`
-  through a Vite alias and a `tsconfig` `paths` entry that point at its sources. Install it first:
+The API contract (Zod schemas) and the rule matcher are imported from `packages/shared` (`@besafe/shared`) and
+`packages/rule-engine` (`@besafe/rule-engine`) through Vite aliases and `tsconfig` paths that point at their sources.
+Only `shared` needs installing (the rule engine has no runtime dependencies):
 
 ```bash
 cd packages/shared && npm ci
 cd ../../admin-ui && npm ci
 ```
 
-## Scripts
-
-Run from `admin-ui/`.
+## Commands (run from `admin-ui/`)
 
 | Command | What it does |
 | --- | --- |
@@ -53,82 +43,77 @@ Run from `admin-ui/`.
 | `npm run build` | Typecheck, then production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest (jsdom) through `scripts/run-vitest.mjs` |
+| `npm test` | Run the whole suite once (Vitest, through `scripts/run-vitest.mjs`) |
 | `npm run test:watch` | Vitest in watch mode |
 
-`npm test` uses a small launcher because a Windows shell that starts Node with a lowercase drive letter
-(`c:\...`) makes Vitest load twice. The launcher fixes the path and is a plain pass-through elsewhere.
+## Mock mode
 
-## Try it (mock mode)
+Run `npm run dev`, open the printed URL and sign in with the mock-only password **`warnly-demo`**. The language
+follows the browser and can be switched on every screen (not persisted).
 
-Run `npm run dev`, open the printed URL and sign in with the mock-only password **`warnly-demo`**. Any other
-password shows the inline "wrong password" error, and an empty password shows a separate inline validation
-message ("Enter the password.") without calling the mock. After sign-in you land on Rules. "Sign out" ends the mock
-session as well as the UI state.
+Choose the mock's data and behavior with `?scenario=` on the URL (read once at page load). A scenario applies to all
+data requests: rules, rule edits, reports and statistics.
 
-Hebrew and English: the language follows the browser by default, and the language control on the sign-in
-screen and in the sidebar switches it. The layout mirrors between RTL and LTR. The choice is not persisted.
-
-Choose the mock's behavior with `?scenario=` on the page URL. It is read once when the page loads:
-
-| URL | What you get |
+| URL | Data and behavior |
 | --- | --- |
-| `/login` | The official rules mock (`docs/mocks/admin.rules.response.json`): one rule |
-| `/login?scenario=demo` | A local eight-rule demo list that matches the design |
-| `/login?scenario=empty` | A valid response with no rules: the empty state |
-| `/login?scenario=error` | The official 500 body for the rules request: the error state with retry |
-| `/login?scenario=unauthorized` | The official 401 body for the rules request: back to sign-in |
-| `/login?scenario=slow` | 2.5 s delays, to see the loading state |
+| `/login` | Official mocks from `docs/mocks`: one rule and two report events (one reported) |
+| `/login?scenario=demo` | Local demo set: eight rules (`rule_01`..`rule_08`) and twelve events (five reported) |
+| `/login?scenario=empty` | Valid responses with no data: the empty states |
+| `/login?scenario=error` | Every data request answers with the official 500 body: error state with retry |
+| `/login?scenario=unauthorized` | Every data request answers 401: back to sign-in |
+| `/login?scenario=slow` | Default data with 2.5 s delays, to see loading states |
+| `/login?scenario=saveError` | Like `demo`, but `PATCH` answers 500, to try the failed-save flow |
 
-## Contract and mocks
+The mock is stateful per page load: a saved rule is what the next list request returns, and a reload resets it.
+Reports and statistics are computed from the same events, so they always agree.
 
-- **Official contract only.** Every response is validated at runtime with the Zod schemas from
-  `@besafe/shared` (`AdminRulesResponseSchema`, `ErrorResponseSchema`, and `AdminLoginRequestSchema` for the
-  sign-in request). This package has no Zod dependency of its own, so there is a single copy of Zod.
-- **Official mocks by default.** The in-memory mock answers with the files in `docs/mocks`:
-  `admin.rules.response.json`, `error-400.json`, `error-401.json`, `error-404.json` and `error-500.json`.
-  Replies are cloned, so nothing can mutate them. Nothing in `docs/mocks` is modified or added.
-- **Mock routes.** `POST /admin/session` (204, or 401 for a wrong password), `DELETE /admin/session` (204, or
-  401 without a session), `GET /admin/rules` (200, or 401 without a session). Any other route answers 404.
-- **Local demo data.** `src/api/demoRules.ts` is the only non-official data: eight rules mirroring the
-  rules-list design. It is never written to `docs/mocks`.
-- The admin contract is still a review draft owned by the team.
-
-## How it is built
+## Project structure
 
 ```
 src/
-  api/          ApiClient (login, logout, listRules), Transport seam, in-memory mock Admin API,
-                ApiClientProvider (one shared client), local demo fixture
-  auth/         AuthProvider (in-memory state), RequireAuth (route guard)
-  components/   shared states (Loading / Empty / Error / AsyncView), dashboard layout, severity pill,
-                read-only switch, keywords, language switcher, icons
-  hooks/        useAsync, useApiResource (a 401 sends the user back to sign-in)
-  i18n/         Hebrew and English messages, language provider
-  pages/        LoginPage, RulesPage, PlaceholderPage
+  api/          ApiClient, Transport seam, mock Admin API, scenarios, demo data
+  auth/         AuthProvider (in-memory), RequireAuth (route guard)
+  components/   shared states, dashboard layout, severity pill, switch, editor/ parts, icons
+  editor/       draft model, validation, PATCH payload, save failure kinds
+  matcher/      local test box: compiles rules and runs the shared matcher
+  reports/      Reports query building, date range logic, paging helpers (also used by Statistics)
+  hooks/        useAsync, useApiResource (401 -> sign-in; stale answers ignored)
+  i18n/         Hebrew and English messages
+  pages/        Login, Rules, RuleEditor, Reports, Stats
   styles/       design tokens, base CSS, bundled Rubik font (OFL)
 ```
 
-Stack: React 19, Vite 8, TypeScript 7, `react-router` 7, Vitest 5 with Testing Library and jsdom.
+## Contract, matcher and dates
 
-- **One client, one session.** `ApiClientProvider` gives the same client to sign-in and to every protected
-  screen, so signing in and out affects both.
-- **Route guard.** Until the user is signed in, `RequireAuth` renders only a redirect to `/login`. A 401 from
-  a protected request signs the user out; other errors become the retryable error state.
-- **Login errors stay inline.** A wrong password shows the error under the field on the same screen; the
-  typed value is kept and focus returns to the field.
-- **Severity comes from the data**, never from the category. A `self_harm` rule keeps its own severity and
-  only adds the design's "support" tag.
-- **Read-only by design.** The status switch is shown as in the design but is disabled, with an On/Off label.
-  Keywords show both languages, each with its own `lang` and `dir`.
-- **Design source.** Colors, type, spacing and copy follow the approved admin boards (`docs/design/WarnlyAdmin`).
-  Board annotations (ADM-1, BE-10, "Waiting for list") are design notes and are not rendered. The language
-  control, the loading/empty/error states and a few messages are additions the designs do not show.
+- Every response is validated at runtime with the shared Zod schemas. Mock replies use the official files in
+  `docs/mocks` (never modified); demo data lives in `src/api/demoRules.ts` and `src/api/demoReports.ts`.
+- The mock implements `POST/DELETE /admin/session`, `GET /admin/rules`, `PATCH /admin/rules/{ruleId}`,
+  `GET /admin/reports` and `GET /admin/stats`; data routes answer 401 without a session.
+- **Matcher**: `matchText()` alone decides match or no match. `normalize()` and `buildPattern()` are used only to name
+  the matched keyword.
+- **Dates** (Reports and Statistics): the fields pick whole days in the viewer's time zone and are sent as UTC with
+  a `Z`. `from` is the start of the first day; `to` is the start of the day *after* the chosen last day, because the
+  contract's `to` is exclusive. An invalid date, or `from` after `to`, shows a message and sends nothing.
+- **Privacy**: an unreported event never shows text, even if the data carried some. Excerpts are plain text.
 
-## Known limits
+## Testing
 
-- The mock and demo data are bundled on purpose, because T14 has no backend. The follow-up task adds a real
-  HTTP transport behind the `Transport` seam in `src/api/client.ts` and removes them.
-- The official rules mock holds a single rule, so the list only looks like the design with `?scenario=demo`.
-- `npm audit` reports an advisory for Zod 3.25 in `packages/shared`. It is not changed here and is the team's
-  call.
+`npm test` runs the whole suite. `src/test/setup.ts` raises Testing Library's wait to 4 s so slow parallel runs do
+not fail spuriously. Use `npm test` rather than bare `npx vitest`: on Windows a Node started with a lowercase drive
+letter makes Vitest load twice, and the launcher prevents that.
+
+## Security notice
+
+> **Mock authentication only. Do not deploy this build as a live admin application.**
+> The demo password is part of the client code and is not a secret. The route guard only controls what the UI
+> renders; real protection must be enforced by the server. Nothing is persisted (no storage or cookies), so a reload
+> signs you out. Never commit real credentials, keys or `.env` files.
+
+## Known limitations
+
+- Real authentication and session restoration.
+- Persistent changes: saves exist only in the mock's memory.
+- A real HTTP transport behind the `Transport` seam in `src/api/client.ts`, and removal of the bundled mock data.
+- The SPA route `/rules` collides with the extension's public `GET /rules` when both are hosted together.
+- The test box uses the shared matcher (`@besafe/rule-engine`), but extension integration and end-to-end verification against the real extension are still pending: the extension does not use the matcher yet.
+- There is no CI workflow for `admin-ui`, and `npm audit` reports a Zod 3.25 advisory in `packages/shared`.

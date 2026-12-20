@@ -1,0 +1,407 @@
+/* Layout and fields from the "Edit rule" boards (EN + HE). Logical properties keep RTL/LTR mirrored. */
+.editor-shell {
+  /* Full width of the page content, as before. */
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.editor-head__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.editor-head__id {
+  padding: 5px 12px;
+  border-radius: 9px;
+  background: var(--a-chip);
+  color: var(--a-primary);
+  font-family: var(--a-font-mono);
+  font-size: 15px;
+}
+.editor-head__switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ro-switch.toggle-switch {
+  cursor: pointer;
+}
+/* One column, in the order of the design's editing flow: details, keywords, reason, rewrites, test box, save. */
+.editor__flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+  box-shadow: 0 10px 30px rgba(46, 12, 70, 0.08);
+}
+.ed-card--test {
+  border-color: #d9c2f0;
+  box-shadow: 0 0 0 3px rgba(190, 110, 255, 0.12), 0 10px 30px rgba(46, 12, 70, 0.08);
+}
+.ed-card__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--a-shell);
+}
+.ed-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 20px;
+}
+.ed-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px 20px;
+}
+.ed-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ed-label {
+  margin: 0;
+  padding: 0;
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text);
+}
+.ed-hint {
+  margin: 0;
+  font-size: var(--a-fs-label);
+  color: var(--a-text-secondary);
+}
+.ed-hint--note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--a-support-bg);
+}
+.ed-count {
+  margin: 0;
+  font-size: var(--a-fs-small);
+  color: var(--a-text-secondary);
+  text-align: end;
+}
+.ed-count--over {
+  color: var(--a-error-fg);
+  font-weight: 600;
+}
+.ed-error {
+  margin: 0;
+  font-size: var(--a-fs-label);
+  font-weight: 500;
+  color: var(--a-error-fg);
+}
+
+.ed-input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 14px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-text);
+  font: inherit;
+}
+.ed-input:disabled {
+  background: var(--a-surface-quiet);
+  color: var(--a-text-placeholder);
+  cursor: not-allowed;
+}
+.ed-input[aria-invalid="true"] {
+  border-color: var(--a-high-border);
+  background: #fff8f9;
+}
+.ed-textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.ed-button {
+  padding: 11px 20px;
+  border-radius: var(--a-radius-control);
+  border: 1px solid var(--a-border-control);
+  background: var(--a-surface);
+  color: var(--a-primary);
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+}
+.ed-button--secondary:hover:not(:disabled) {
+  border-color: var(--a-primary);
+  background: var(--a-surface-quiet);
+}
+.ed-button--primary {
+  min-width: 200px;
+  background: var(--a-primary);
+  border-color: var(--a-primary);
+  color: var(--a-on-primary);
+  box-shadow: 0 6px 16px rgba(62, 17, 88, 0.3);
+}
+.ed-button--primary:hover:not(:disabled) {
+  background: var(--a-primary-hover);
+}
+.ed-button--small {
+  align-self: flex-start;
+  padding: 8px 16px;
+  font-size: var(--a-fs-label);
+}
+.ed-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* Severity: three radio buttons */
+.ed-severity__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ed-severity__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  background: var(--a-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ed-severity__option:focus-within {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 2px;
+}
+.ed-severity__option--low.is-selected {
+  background: var(--a-low-bg);
+  border-color: var(--a-low-fg);
+  color: var(--a-low-fg);
+  box-shadow: inset 0 0 0 1px var(--a-low-fg);
+}
+.ed-severity__option--medium.is-selected {
+  background: var(--a-medium-bg);
+  border-color: var(--a-medium-fg);
+  color: var(--a-medium-fg);
+  box-shadow: inset 0 0 0 1px var(--a-medium-fg);
+}
+.ed-severity__option--high.is-selected {
+  background: var(--a-high-bg);
+  border-color: var(--a-high-fg);
+  color: var(--a-high-fg);
+  box-shadow: inset 0 0 0 1px var(--a-high-fg);
+}
+
+/* Keywords: chips and the add row */
+.ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 14px 6px;
+  border: 1px solid var(--a-divider-strong);
+  border-radius: var(--a-radius-pill);
+  background: var(--a-chip);
+  color: var(--a-primary);
+  overflow-wrap: anywhere;
+}
+.ed-chip__remove {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--a-text-secondary);
+  font-size: 18px;
+  line-height: 1;
+}
+.ed-chip__remove:hover {
+  background: rgba(62, 17, 88, 0.12);
+  color: var(--a-primary);
+}
+.ed-addrow {
+  display: flex;
+  gap: 10px;
+}
+
+/* Rewrites */
+.ed-rewrites {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ed-rewrite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ed-rewrite__n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--a-chip);
+  color: var(--a-primary);
+  font-size: var(--a-fs-label);
+  font-weight: 700;
+}
+
+/* Save / Cancel and the problems box */
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ed-problems {
+  padding: 12px 14px;
+  border: 1px solid var(--a-error-border);
+  border-radius: var(--a-radius-control);
+  background: var(--a-error-bg);
+  color: var(--a-error-fg);
+}
+.ed-problems__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+.ed-problems ul {
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: var(--a-fs-label);
+}
+
+/* Test box result: the design's green Match block and the neutral No match block */
+.ed-result-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ed-result {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  background: var(--a-surface);
+  color: var(--a-text);
+  font-size: var(--a-fs-label);
+}
+.ed-result p {
+  margin: 0;
+}
+.ed-result--match {
+  background: var(--a-success-bg);
+  border-color: var(--a-success-border);
+  color: var(--a-success-fg);
+}
+.ed-result__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--a-fs-title);
+  font-weight: 700;
+}
+.ed-result__rules {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.ed-word {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 1px 8px;
+  border-radius: var(--a-radius-pill);
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--a-success-border);
+  font-weight: 600;
+}
+
+/* Short notes under the keyword fields (what the matcher also accepts) */
+.ed-notes {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--a-fs-label);
+  color: var(--a-text-secondary);
+}
+
+/* Save feedback: the design's red "Form error" block */
+.ed-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: var(--a-radius-control);
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  margin: 0;
+}
+.ed-banner svg {
+  flex: none;
+}
+.ed-banner--error {
+  background: var(--a-error-bg);
+  border-color: var(--a-error-border);
+  color: var(--a-error-fg);
+}
+
+/* While a save is pending the rule's fields are locked with a native disabled fieldset (no box of its own). */
+.ed-lock {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Locked while saving: the styled radio labels and the switch must look as disabled as the inputs do. */
+.ed-severity__option:has(input:disabled),
+.ro-switch.toggle-switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

@@ -12,6 +12,8 @@ type AsyncViewProps<T> = {
   isEmpty?: (data: T) => boolean;
   emptyTitle?: string;
   emptyDescription?: ReactNode;
+  /** Optional button under the empty message (for example "Clear filters"). */
+  emptyAction?: ReactNode;
   children: (data: T) => ReactNode;
 };
 
@@ -19,7 +21,7 @@ type AsyncViewProps<T> = {
  * The one place every screen decides between loading, error (with retry), empty and data, so all
  * screens look and behave the same. Screens only supply how to render the data.
  */
-export function AsyncView<T>({ resource, isEmpty, emptyTitle, emptyDescription, children }: AsyncViewProps<T>) {
+export function AsyncView<T>({ resource, isEmpty, emptyTitle, emptyDescription, emptyAction, children }: AsyncViewProps<T>) {
   const { t } = useLanguage();
   // After the user presses Retry, the next loading state takes focus (see LoadingState).
   const retried = useRef(false);
@@ -41,7 +43,7 @@ export function AsyncView<T>({ resource, isEmpty, emptyTitle, emptyDescription, 
   }
   retried.current = false;
   if (isEmpty?.(resource.data)) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
   }
   return <>{children(resource.data)}</>;
 }

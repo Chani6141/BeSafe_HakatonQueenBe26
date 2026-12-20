@@ -29,20 +29,20 @@ describe("dashboard layout and navigation", () => {
     expect(within(nav).getByRole("link", { name: "Reports" })).not.toHaveAttribute("aria-current");
   });
 
-  it("opens the Reports and Statistics placeholders without loading rules", async () => {
+  it("opens the Reports and Statistics screens", async () => {
     const base = createMockApiClient({ latencyMs: 0 });
-    const listRules = vi.fn(base.listRules);
-    const { user } = await openDashboard({ client: { ...base, listRules } });
+    const { user } = await openDashboard({ client: base });
     await screen.findByRole("heading", { level: 1, name: "Rules" });
-    expect(listRules).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("link", { name: "Reports" }));
     expect(screen.getByRole("heading", { level: 1, name: "Reports" })).toBeInTheDocument();
-    expect(screen.getByText("This screen is built in a follow-up task.")).toBeInTheDocument();
+    expect(screen.queryByText("This screen is built in a follow-up task.")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Reports" })).toHaveAttribute("aria-current", "page");
 
     await user.click(screen.getByRole("link", { name: "Statistics" }));
     expect(screen.getByRole("heading", { level: 1, name: "Statistics" })).toBeInTheDocument();
+    expect(screen.queryByText("This screen is built in a follow-up task.")).not.toBeInTheDocument();
+    expect(await screen.findByText("Total flags")).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Rules" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeInTheDocument();
   });
@@ -77,11 +77,10 @@ describe("rules list (official mock, the default)", () => {
     await expect(api.listRules()).resolves.toEqual(officialRules);
   });
 
-  it("is read-only: no New rule, Edit or interactive toggles", async () => {
-    const { user } = await openDashboard({ scenario: "demo" });
+  it("has an Edit link per rule, no New rule, and an interactive switch per rule", async () => {
+    await openDashboard({ scenario: "demo" });
     await screen.findAllByRole("row");
     expect(screen.queryByRole("button", { name: /new rule/i })).not.toBeInTheDocument();
-    expect(screen.queryByText("Edit")).not.toBeInTheDocument();
     expect(screen.queryByText(/ADM-2|BE-8|M4/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Rule",
@@ -89,19 +88,43 @@ describe("rules list (official mock, the default)", () => {
       "Severity",
       "Keywords (HE / EN)",
       "Status",
+      "Actions",
     ]);
-    // Every switch is disabled: it cannot be focused or changed.
+    const edits = screen.getAllByRole("link", { name: /^Edit rule_/ });
+    expect(edits).toHaveLength(8);
+    expect(edits[0]).toHaveAttribute("href", "/rules/rule_01");
+    expect(edits[0]).toHaveTextContent("Edit");
+    // Every switch is a live control (what it does is covered in rulesSwitch.test.tsx).
     const switches = screen.getAllByRole("switch");
     expect(switches).toHaveLength(8);
-    for (const toggle of switches) expect(toggle).toBeDisabled();
-    const first = switches[0]!;
-    await user.click(first);
-    await user.tab();
-    expect(first).toHaveAttribute("aria-checked", "true");
-    expect(first).not.toHaveFocus();
+    for (const toggle of switches) expect(toggle).toBeEnabled();
   });
 
-  it("shows each rule state as a labelled read-only switch next to the On/Off text", async () => {
+  it("opens the editor from Edit and returns with the Back link", async () => {
+    const { user } = await openDashboard({ scenario: "demo" });
+    await user.click(await screen.findByRole("link", { name: "Edit rule_02" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Edit rule" })).toBeInTheDocument();
+    expect(screen.getByText("rule_02")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Back to rules" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Edit rule_02" })).toBeInTheDocument();
+  });
+
+  it("uses Hebrew labels for the Edit link and the editor", async () => {
+    const { user } = await openDashboard({ scenario: "demo", language: "he" });
+    const link = await screen.findByRole("link", { name: "עריכת rule_01" });
+    expect(link).toHaveTextContent("עריכה");
+    await user.click(link);
+    expect(screen.getByRole("heading", { level: 1, name: "עריכת כלל" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "חזרה לכללים" })).toBeInTheDocument();
+  });
+
+  it("keeps the editor route behind the guard", async () => {
+    renderApp({ route: "/rules/rule_01" });
+    expect(await screen.findByRole("heading", { name: "Team sign-in" })).toBeInTheDocument();
+  });
+
+  it("shows each rule state as a labelled switch next to the On/Off text", async () => {
     await openDashboard({ scenario: "demo" });
     await screen.findByText("rule_08");
     const on = screen.getByRole("switch", { name: "Status of rule_01" });
@@ -257,8 +280,9 @@ describe("Hebrew dashboard (RTL)", () => {
       "חומרה",
       "מילות מפתח (עב׳ / EN)",
       "מצב",
+      "פעולות",
     ]);
-    expect(screen.getByRole("switch", { name: "מצב של rule_01" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "מצב של rule_01" })).toBeEnabled();
     expect(within(rows()[0]!).getByText("מטומטם, דביל")).toHaveAttribute("dir", "rtl");
     expect(within(rows()[0]!).getByText("loser, idiot")).toHaveAttribute("dir", "ltr");
     expect(screen.getByRole("button", { name: "יציאה" })).toBeInTheDocument();

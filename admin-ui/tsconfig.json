@@ -18,7 +18,11 @@
     // validates responses at runtime, so this alias is real (see vite.config.ts), not type-only.
     // TypeScript reads the shared sources directly, which import Zod: run `npm ci` in
     // packages/shared first (see README.md).
-    "paths": { "@besafe/shared": ["../packages/shared/src/index.ts"] },
+    // The T06 rule matcher (matchText, compileRules, normalize, buildPattern) is aliased the same way.
+    "paths": {
+      "@besafe/shared": ["../packages/shared/src/index.ts"],
+      "@besafe/rule-engine": ["../packages/rule-engine/src/index.ts"]
+    },
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
   "include": ["src", "vite.config.ts", "vitest.config.ts"]
