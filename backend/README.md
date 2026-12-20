@@ -55,7 +55,7 @@ The manual `npm run db:cleanup` command permanently deletes events older
 than 720 hours and their rule links. It leaves the detection rules intact.
 The report handler must mask text before storing excerpts.
 
-### Extension routes (T08)
+### Extension routes (T08 and T09)
 
 - `GET /rules` loads the active set and version together on first use. Send the
   returned ETag in `If-None-Match` to get a bodyless 304 for an unchanged set.
@@ -65,6 +65,13 @@ The report handler must mask text before storing excerpts.
   Use actual rule IDs from the running server. PostgreSQL records the event
   and ordered links in one statement. Replays return 204 without replacing
   the original event. A late event can fill missing links for a report.
+- `POST /reports` accepts an explicit report of incoming content. Omit
+  `eventId` to use `submissionId` as the event key. Only the masked excerpt
+  (up to 200 Unicode code points) is passed to the database as report content.
+  The first report wins. A matching retry returns the same 200 confirmation
+  after commit. Reusing a saved submission ID for another event, source or
+  rule ranking returns 400. Retries do not compare the original message text.
+  If no current pattern matches, the excerpt starts at the masked beginning.
 - `npm test` runs the route tests against an in-memory PGlite instance with
   the project migrations. No Supabase credentials are needed for these tests.
 
@@ -106,17 +113,20 @@ packages/shared/
 Run the steps in order, starting at the repository root. If you only need to
 run automated tests, complete steps 1 and 2, then go to [Testing and Type Checking](#testing-and-type-checking).
 
-### 1. Install and build the shared package
+### 1. Install and build the shared packages
 
 ```sh
 cd packages/shared
 npm ci
 npm run build
+cd ../rule-engine
+npm ci
+npm run build
 ```
 
-The backend links to `@besafe/shared` through `file:../packages/shared`. Git
-ignores the generated `dist/` directory. Rebuild the package after changing or
-pulling updates to its source.
+The backend links to `@besafe/shared` and `@besafe/rule-engine` locally. Git
+ignores their generated `dist/` directories. Rebuild each package after changing
+or pulling updates to its source.
 
 ### 2. Install backend dependencies
 
