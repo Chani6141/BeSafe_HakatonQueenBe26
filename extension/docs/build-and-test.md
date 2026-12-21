@@ -31,8 +31,11 @@ The result is `dist-extension/`:
 | `manifest.json` | `vite.extension.config.ts` |
 | `background.js` | `src/background/` |
 | `popup/popup.html` and its files | `src/popup/` |
+| `content.js` | `src/content/`, the scanner (T11) |
 
-The scanner (T11) will need its own build, because Chrome needs it as one file without imports.
+Chrome runs the scanner as a classic script, so it has to be one file without imports. The `contentScript` plugin in
+`vite.extension.config.ts` builds it after the main build, into the same folder. It holds React, the UI kit, the rule
+engine and the fonts, so it is the biggest file (about 320 KB).
 
 ## What the manifest allows
 
@@ -42,6 +45,7 @@ The scanner (T11) will need its own build, because Chrome needs it as one file w
 | The server's address only | To get rules and send events and reports |
 | `storage` | To save the rules and the on/off choice |
 | `alarms` | To check for new rules every 5 minutes |
+| `content_scripts` on `https://www.instagram.com/*` | To run the scanner in every Instagram page |
 
 ## Load it in Chrome
 
@@ -51,6 +55,15 @@ The scanner (T11) will need its own build, because Chrome needs it as one file w
 
 After every build, press the reload button on the extension's card.
 
+Then check that the extension may use its sites. Chrome sometimes turns them off after a reload:
+
+4. On the extension's card, press "Details".
+5. Under "Site access", turn on both sites: `https://www.instagram.com/*` and `http://localhost:3000/*`.
+6. Refresh the Instagram tab (F5). The scanner only runs in pages loaded after this.
+
+If no badge shows on real Instagram, check these two switches first. With the Instagram switch off
+the scanner does not run at all, and nothing on the page says so.
+
 ## Unit tests
 
 `npm run test:ui` runs all unit tests. To run only these parts:
@@ -59,8 +72,12 @@ After every build, press the reload button on the extension's card.
 ## Browser tests (`e2e/`)
 
 Unit tests check each part alone, with an imitation of Chrome. The browser tests load the built extension in a real
-browser and use it like a user does: turn it on, get new rules, lose the connection, close the browser. They do not open
-Instagram and do not check the scanner (T11).
+browser and use it like a user does: turn it on, get new rules, lose the connection, close the browser.
+
+The scanner tests (T11) also open Instagram addresses. The page does not come from Instagram: the test gives the
+browser one of the T10 fixtures (`test/fixtures`) with our own texts in it. Chrome still sees instagram.com, so it runs
+the scanner exactly like on the real site. This checks our code, not Instagram's real HTML: that is checked by hand
+on the real site (step 9 of the [scanner plan](scanner-plan.md)).
 
 ```
 test ── clicks and messages ──> extension in the browser ── requests ──> fake server
@@ -115,6 +132,8 @@ Check by hand that the icon opens the popup.
 | `e2e/eventsAndReports.test.ts` | Events and reports, and what happens when they fail |
 | `e2e/popup.test.ts` | Hebrew, English, and keyboard only |
 | `e2e/fakeServer.test.ts` | Checks the fake server itself |
+| `e2e/scanner.test.ts` | The scanner: badges in posts, the feed and DMs, reports, the DM draft, on and off, new rules, and the notice when there are no rules. In Hebrew and in English |
+| `e2e/instagram.ts` | Builds the Instagram pages from the fixtures, and helpers like "open the badge" |
 
 ### How to run
 
@@ -122,7 +141,8 @@ First run `npm ci` in `packages/shared` and in `extension`. The tests use the in
 
 | Command | What it runs |
 | --- | --- |
-| `npm run test:e2e` | Everything |
+| `npm run test:e2e` | Everything, in the background |
+| `npm run test:e2e:show` | Everything, in a window you can watch, slowly (about 1 to 3 minutes) |
 | `npm run test:e2e -- rules.test.ts` | One file |
 | `npm run test:e2e -- -g "keyboard only"` | Tests with these words in their name |
 

@@ -67,9 +67,10 @@
 }
 
 /* self_harm support card (design 4): same shell, its own padding and shadow. */
+/* Compact, like the draft support card (SelfHarmCard.css). */
 .popover--support {
-  gap: 12px;
-  padding: 18px;
+  gap: 8px;
+  padding: 14px;
   box-shadow: var(--w-shadow-support);
 }
 

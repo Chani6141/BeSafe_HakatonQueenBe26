@@ -128,6 +128,18 @@ The backend links to `@besafe/shared` and `@besafe/rule-engine` locally. Git
 ignores their generated `dist/` directories. Rebuild each package after changing
 or pulling updates to its source.
 
+**What `dist/` is.** Both packages are written in TypeScript, in `src/`. Node.js
+cannot run TypeScript, so `npm run build` turns `src/` into JavaScript and puts it
+in `dist/`. The backend loads the packages from `dist/`, never from `src/`. This
+means:
+
+- `dist/` is not in Git. Every computer needs to run this step once.
+- After you pull changes to a package, `dist/` still has the old code until you
+  build again. Nothing warns you.
+- The server starts without `packages/rule-engine/dist`. It loads the rule engine
+  only when the first report arrives, to make the excerpt, so that report fails
+  with 500. See [Troubleshooting](#troubleshooting).
+
 ### 2. Install backend dependencies
 
 ```sh
@@ -246,6 +258,7 @@ schemas to enforce field limits, including the 5,000-character report limit.
 | Symptom | What to check |
 | --- | --- |
 | Cannot resolve `@besafe/shared` | Repeat steps 1 and 2 in order. Check that `packages/shared/dist/index.js` exists. |
+| The server is up, but `POST /reports` returns 500 | Check that `packages/rule-engine/dist/index.js` exists. If not, repeat step 1 and restart the server. |
 | Missing or invalid environment variables | Start from `backend/` and check the named settings against the table above. |
 | Prisma Client initialization fails | Check the database settings and run `npx prisma generate` from `backend/`. |
 | `EADDRINUSE` | Stop the process using the port or set a different `PORT` and restart. |

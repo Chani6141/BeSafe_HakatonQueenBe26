@@ -36,3 +36,14 @@ export async function readUnsentEvents(): Promise<EventRequest[]> {
 export function saveUnsentEvents(unsentEvents: EventRequest[]): Promise<void> {
   return chrome.storage.session.set({ unsentEvents });
 }
+
+// The "protection is off" reminder in Instagram: shown, or not needed, until the browser closes.
+
+export async function readOffReminderDone(): Promise<boolean> {
+  const { offReminderDone } = await chrome.storage.session.get<{ offReminderDone: boolean }>({ offReminderDone: false });
+  return offReminderDone;
+}
+
+export function saveOffReminderDone(): Promise<void> {
+  return chrome.storage.session.set({ offReminderDone: true });
+}

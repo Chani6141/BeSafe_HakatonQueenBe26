@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "build:ext": "tsc --noEmit && vite build -c vite.extension.config.ts",
     "build:ext:mock": "tsc --noEmit && vite build -c vite.extension.config.ts --mode mock",
-    "test:e2e": "tsc -p e2e/tsconfig.json && playwright test"
+    "test:e2e": "tsc -p e2e/tsconfig.json && playwright test --project=server --project=extension",
+    "test:e2e:show": "tsc -p e2e/tsconfig.json && playwright test --project=show"
   },
   "dependencies": {
     "react": "^19.3.1",

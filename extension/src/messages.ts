@@ -46,6 +46,11 @@ interface BackgroundMessages {
   SEND_REPORT: { request: { report: ReportRequest }; response: ReportResult };
   GET_STATUS: { request: object; response: ExtensionStatus };
   SET_ENABLED: { request: { enabled: boolean }; response: ExtensionStatus };
+  /**
+   * Asked by an Instagram page that opened while the extension is off: may it remind the user?
+   * Yes once until the browser closes, and never after the user turned it off in this session.
+   */
+  OFF_REMINDER: { request: object; response: boolean };
 }
 
 export type BackgroundMessageType = keyof BackgroundMessages;

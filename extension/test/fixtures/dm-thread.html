@@ -64,8 +64,15 @@
     <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_me"></svg></div></div>
   </div>
 
-  <!-- The box. Here emoji are plain text and line breaks are <br> -->
+  <!-- The box. Here emoji are plain text and line breaks are <br>.
+       It sits in one row with the emoji button and the send button (real Instagram, 21 December 2026). -->
   <div>
-    <div role="textbox" contenteditable="true" data-lexical-editor="true"><p dir="auto"><span data-lexical-text="true">First draft line</span><br /><span data-lexical-text="true">Second draft line 😀</span></p></div>
+    <div class="composer-row">
+      <div role="button"><svg aria-label="Choose an emoji"></svg></div>
+      <div>
+        <div role="textbox" contenteditable="true" data-lexical-editor="true"><p dir="auto"><span data-lexical-text="true">First draft line</span><br /><span data-lexical-text="true">Second draft line 😀</span></p></div>
+      </div>
+      <div role="button">Send</div>
+    </div>
   </div>
 </div>

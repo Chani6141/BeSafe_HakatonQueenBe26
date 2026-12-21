@@ -4,7 +4,7 @@ The Warnly UI kit for the Chrome extension: severity badge, explanation popover 
 DM composer warning with safer alternatives, and the self-harm support card. Everything renders
 inside its own Shadow DOM, so Instagram's CSS cannot reach it and it never edits Instagram's text
 or layout. The folder also holds the Playground that renders the kit, and the Instagram selectors
-of T10. The content script (T11) and the service worker (T12) are not part of this folder yet.
+of T10. The scanner (content script, T11) is in `src/content/`, and the service worker (T12) in `src/background/`.
 
 ## Setup (clean checkout)
 
@@ -38,10 +38,13 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 | `npm run build` | Typecheck, then builds the Playground into `dist/` |
 | `npm run build:ext` | Typecheck, then builds the extension into `dist-extension/` (T12). Load this folder in `chrome://extensions` |
 | `npm run build:ext:mock` | The same, with answers from `docs/mocks` instead of the backend |
+| `npm run test:e2e` | Browser tests (Playwright): the built extension in Edge, with a fake server, in the background |
+| `npm run test:e2e:show` | The same tests in a window you can watch, slowly (about 1 to 3 minutes). Good for screenshots |
 
 ## Extension guides (T12)
 
 - [Service worker flow](docs/service-worker-flow.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
+- [Scanner plan](docs/scanner-plan.md): the steps of the scanner (T11), what is done, and the decisions
 - [Build and test](docs/build-and-test.md): how to build, load and check the extension
 
 ## Folder overview
@@ -120,7 +123,9 @@ the mocks or the Playground.
 
 - Verified with the automated tests and by hand in the **Playground** (mock Instagram page,
   simulated report and clipboard results), in Hebrew and English, including keyboard-only use.
-  It has **not** been tested on real Instagram: placement, selectors and scanning belong to T11.
+  The scanner (T11) was checked on real Instagram on 21 December 2026 in Chrome, with the two demo
+  accounts: badges on received DMs in Hebrew and English, and none on a harmless message.
+  If no badge shows, see "Load it in Chrome" in [build-and-test.md](docs/build-and-test.md).
 - The report snackbar never takes focus. After a failed report, retry with the Report button
   (the snackbar's "Try again" is also reachable with Tab).
 - SAHAR opening hours are not shown (unconfirmed). Persisting reports across page reloads is out

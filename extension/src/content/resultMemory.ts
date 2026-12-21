@@ -1,0 +1,71 @@
+import type { EventRequest, MatchResult, Source } from "@besafe/shared";
+import { compileRules, matchText } from "../../../packages/rule-engine/src/rule-engine";
+
+/** The rules, ready for checking. Make a new one when rulesVersion changes. */
+export interface ActiveRules {
+  version: number;
+  compiled: ReturnType<typeof compileRules>;
+}
+
+export interface TextToCheck {
+  element: Element;
+  text: string;
+  source: Source;
+  /** A name that stays the same when Instagram builds the element again, or null if there is none. */
+  key: string | null;
+}
+
+export interface CheckedText {
+  result: MatchResult;
+  /** The id of this detection, also for reports. Null when nothing matched. */
+  eventId: string | null;
+  /** The event to send, only the first time. Null when there is nothing new to count. */
+  newEvent: EventRequest | null;
+}
+
+interface SavedResult {
+  text: string;
+  rulesVersion: number;
+  result: MatchResult;
+  /**
+   * The eventId of every group of rules that matched here. One post has a short text in the feed
+   * and a long one in the popup, so the result can go back and forth without being a new detection.
+   */
+  eventIds: Map<string, string>;
+}
+
+/**
+ * Remembers what was already checked, so each text is checked and counted once.
+ * It lives only in the page's memory: it holds texts, so it is never saved or sent.
+ */
+export function createResultMemory() {
+  const byKey = new Map<string, SavedResult>();
+  // For texts without a key. An element that Instagram deletes is forgotten with it.
+  const byElement = new WeakMap<Element, SavedResult>();
+
+  return {
+    check({ element, text, source, key }: TextToCheck, rules: ActiveRules): CheckedText {
+      const saved = key === null ? byElement.get(element) : byKey.get(key);
+      const isSame = saved?.text === text && saved.rulesVersion === rules.version;
+      const result = isSame ? saved.result : matchText(text, rules.compiled, source);
+      const eventIds = saved?.eventIds ?? new Map<string, string>();
+
+      if (!isSame) {
+        const next = { text, rulesVersion: rules.version, result, eventIds };
+        if (key === null) byElement.set(element, next);
+        else byKey.set(key, next);
+      }
+      if (!result.matched) return { result, eventId: null, newEvent: null };
+
+      // The order is part of the name: the server refuses an eventId that comes back with another order.
+      const { language, matchedRuleIds } = result;
+      const ruleGroup = matchedRuleIds.join(" ");
+      const knownId = eventIds.get(ruleGroup);
+      if (knownId) return { result, eventId: knownId, newEvent: null };
+
+      const eventId = crypto.randomUUID();
+      eventIds.set(ruleGroup, eventId);
+      return { result, eventId, newEvent: { eventId, source, language, matchedRuleIds } };
+    },
+  };
+}

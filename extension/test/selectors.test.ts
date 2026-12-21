@@ -10,6 +10,7 @@ import {
   findDmDraft,
   findDmMessages,
   findDmUser,
+  findDraftWarningSpot,
   findFeedCaptions,
   findMyUsername,
   findPostRoot,
@@ -64,6 +65,20 @@ for (const [fixture, ids] of [
         assert.equal(readText(spot), comment.text);
         assert.match(spot.previousElementSibling?.textContent ?? '', /^demo_/);
       }
+    });
+
+    it('reads the same caption and comments when our badges are on the page', () => {
+      const page = findPostRoot(load(fixture));
+      const addBadge = (spot: Element): void => {
+        const badge = spot.ownerDocument.createElement('div');
+        badge.setAttribute('data-warnly-badge', '');
+        spot.insertAdjacentElement('beforebegin', badge);
+      };
+      addBadge(findCaptionBadgeSpot(findCaption(page)!.element));
+      findComments(page).forEach((comment) => addBadge(findCommentBadgeSpot(comment.element)));
+
+      assert.equal(findCaption(page)?.text, 'Demo caption line one\nline two');
+      assert.deepEqual(findComments(page).map((comment) => comment.text), COMMENT_TEXTS);
     });
 
     it('finds a new comment that loads while scrolling, and keeps the old ones', () => {
@@ -213,13 +228,63 @@ describe('dm-thread', () => {
     assert.deepEqual(new Set(findDmMessages(page).map((message) => message.incoming)), new Set([null]));
   });
 
+  describe('in the English interface', () => {
+    const inEnglish = (label: (name: string, i: number) => string): Document => {
+      const page = load('dm-thread');
+      page.querySelectorAll('svg[aria-label]').forEach((icon, i) => {
+        const name = icon.getAttribute('aria-label')!.split(' ').at(-1)!;
+        icon.setAttribute('aria-label', label(name, i % 3));
+      });
+      return page;
+    };
+    const incoming = (page: Document) => findDmMessages(page).map((message) => message.incoming);
+    const withName = (name: string, i: number): string =>
+      ['Add reaction to', 'Reply to', 'See more options for'][i] + ` message from ${name}`;
+
+    it('knows who sent each message', () => {
+      assert.deepEqual(incoming(inEnglish(withName)), [true, false, false, true, false]);
+    });
+
+    it('knows it also in a group chat, where there is no profile link', () => {
+      const group = inEnglish(withName);
+      group.querySelector('h2')!.parentElement!.removeAttribute('href');
+      assert.deepEqual(incoming(group), [true, false, false, true, false]);
+    });
+
+    it('does not guess when the labels have no username', () => {
+      const page = inEnglish((_name, i) => ['React', 'Reply', 'More options'][i]!);
+      assert.deepEqual(new Set(incoming(page)), new Set([null]));
+    });
+  });
+
   it('reads the draft with its line breaks', () => {
     assert.equal(findDmDraft(doc)?.text, 'First draft line\nSecond draft line 😀');
+  });
+
+  it('puts the draft warning above the row with the box and its buttons', () => {
+    const box = doc.querySelector('[role="textbox"]')!;
+    assert.equal(findDraftWarningSpot(box), doc.querySelector('.composer-row'));
+  });
+
+  it('puts the draft warning right above the box when there are no buttons around it', () => {
+    const page = load('dm-thread');
+    for (const button of page.querySelectorAll('.composer-row > [role="button"]')) button.remove();
+    const box = page.querySelector('[role="textbox"]')!;
+    assert.equal(findDraftWarningSpot(box), box.parentElement);
   });
 
   it('reads the username of the person in the chat', () => {
     assert.equal(findDmUser(doc), 'demo_friend');
     assert.equal(findDmUser(load('feed')), null);
+  });
+
+  it('reads the username when the name is also above the first message, without a link', () => {
+    // Measured on real Instagram, 21 December 2026: a second h2, closer to the messages.
+    const page = load('dm-thread');
+    const card = page.createElement('div');
+    card.innerHTML = '<h2><span>Demo Friend</span></h2><span>demo_friend · Instagram</span>';
+    page.querySelector('[role="group"]')!.before(card);
+    assert.equal(findDmUser(page), 'demo_friend');
   });
 
   it('returns no username when the chat has no profile link', () => {

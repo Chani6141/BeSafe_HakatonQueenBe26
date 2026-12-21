@@ -8,7 +8,7 @@
 
 ## How to use this file
 
-- **Status** is `Not run`, `Pass`, `Fail` or `Blocked`. Nothing here was run yet.
+- **Status** is `Not run`, `Pass`, `Fail` or `Blocked`. The first EXT runs on real Instagram were on 21 December 2026.
 - When you run a test, write the date and your name next to the status. For a fail, add a link to the bug.
 - Names such as `HARM-HE-HAR-01` are rows in [`dataset.csv`](dataset.csv). Use their text.
 - Run each text test twice, once in Hebrew and once in English.
@@ -38,7 +38,7 @@ These four must pass live on 23 December 2026.
 
 | ID | Steps | Expected | Status |
 |---|---|---|---|
-| TC-D2-1 | Type the text and stop | After about 1 second a warning appears above the box, with a reason and 1 to 3 alternatives | Not run |
+| TC-D2-1 | Type the text and stop | After about half a second a warning appears above the box, with a reason and 1 to 3 alternatives | Not run |
 | TC-D2-2 | Press Copy on an alternative, then look at the box | "Copied" appears, the clipboard has the alternative, and the text in the box did not change | Not run |
 | TC-D2-3 | Close the warning and send a safe text | Nothing blocks sending. No request has the text of the draft | Not run |
 | TC-D2-4 | Type `EDGE-MULTI-03` (self-harm and an insult) | Only the support card appears. No alternatives, no Copy and no "Show all" | Not run |
@@ -76,23 +76,23 @@ These four must pass live on 23 December 2026.
 | TC-EXT-1-2 | Scroll away and back | Each text is checked once per rules version, and no second event is sent | Not run |
 | TC-EXT-1-3 | Watch the network while you scroll past safe comments | No request has comment text | Not run |
 | TC-EXT-1-4 | Open "... עוד" on a long caption with a match in the hidden part | The caption is checked again and gets an icon | Not run |
-| TC-EXT-2-1 | Open a chat with one harmful and one safe received message | Each visible message is checked once. Only the harmful one gets an icon | Not run |
+| TC-EXT-2-1 | Open a chat with one harmful and one safe received message | Each visible message is checked once. Only the harmful one gets an icon | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts) |
 | TC-EXT-2-2 | Move to another chat | The new chat is checked. No icon stays from the first chat | Not run |
 | TC-EXT-2-3 | Look at a message you already sent | It gets no icon and no event is sent | Not run |
 | TC-EXT-3-1 | Type without stopping for 5 seconds | No check while typing | Not run |
-| TC-EXT-3-2 | Stop for about 1 second | One check. No delay in typing | Not run |
-| TC-EXT-3-3 | Change the harmful draft to a safe one, and then empty the box | The warning disappears both times | Not run |
+| TC-EXT-3-2 | Stop for about half a second | One check. No delay in typing | Not run |
+| TC-EXT-3-3 | Change the harmful draft to a safe one, and then empty the box | The warning disappears both times | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts). The warning goes away at once, without waiting for a pause |
 | TC-EXT-4-1 | Look at a flagged post, comment and message | The icon is next to the item and covers nothing. The text has no highlight, border or color | Not run |
 | TC-EXT-4-2 | Look at low, medium and high flags in black and white | You can tell them apart by shape and label. For low, change the severity of one rule for the test | Not run |
-| TC-EXT-4-3 | Check the popup, the full page, the Reels tab and the small chat window | The layout does not break | Not run |
+| TC-EXT-4-3 | Check the popup, the full page, the Reels tab and the small chat window | The layout does not break | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts). Checked the full DM page and the small chat window. The Reels tab is not in this version |
 | TC-EXT-5-1 | Open the popover with a click, and then with the keyboard | Both work. Esc and a click outside close it | Not run |
 | TC-EXT-5-2 | Use a received text that matches 3 rules, `EDGE-MULTI-04` | One explanation and "Show all (3)". It opens all three | Not run |
 | TC-EXT-5-3 | Use a Hebrew and an English text | The popover is in the language of the text. Hebrew reads right to left | Not run |
 | TC-EXT-5-4 | Use a received text with self-harm and an insult, `EDGE-MULTI-03` | The support card is first, and "Show all (2)" opens both explanations | Not run |
-| TC-EXT-6-1 | Press Report once | One click is enough. A confirmation appears and the dashboard shows the case | Not run |
-| TC-EXT-6-2 | Try to report the same item again | It is not possible | Not run |
+| TC-EXT-6-1 | Press Report once | One click is enough. A confirmation appears and the dashboard shows the case | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts). The report was saved in the demo database without @usernames. The dashboard was not checked |
+| TC-EXT-6-2 | Try to report the same item again | It is not possible | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts). "You already reported this" appears |
 | TC-EXT-6-3 | Stop the backend and press Report, then start it and try again | An error and a retry appear, and no false confirmation. The retry saves one report | Not run |
-| TC-EXT-7-1 | Use a medium draft | 1 to 3 alternatives, each with Copy | Not run |
+| TC-EXT-7-1 | Use a medium draft | 1 to 3 alternatives, each with Copy | Pass, 21 Dec 2026, Eden (Chrome, real Instagram, demo accounts). 3 alternatives, each with Copy |
 | TC-EXT-7-2 | Press Copy | The text is on the clipboard and "Copied" appears. The box does not change | Not run |
 | TC-EXT-7-3 | Close the warning and send the text in the demo chat | The text is sent as written | Not run |
 | TC-EXT-8-1 | Turn the extension off, then scroll, open a chat and type | Zero requests to the backend. No icons and no warnings | Not run |
