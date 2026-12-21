@@ -1,0 +1,2335 @@
+[
+  {
+    "ruleId": "harassment_insults",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "מטומטם",
+        "מטומטמת",
+        "מטומתם",
+        "מתומטם",
+        "אידיוט",
+        "אידיוטית",
+        "אידיוטיות",
+        "אידוט",
+        "טיפש",
+        "טיפשה",
+        "טפש",
+        "דביל",
+        "דבילית",
+        "דביליות",
+        "דיביל",
+        "לוזר",
+        "לוזרית",
+        "לוזריות",
+        "לוזאר",
+        "סתומה",
+        "סתומים",
+        "אתן סתומות",
+        "סטום",
+        "עלוב",
+        "עלובה",
+        "אלוב",
+        "פתטי",
+        "פטטי",
+        "אתה סתום",
+        "הסתום",
+        "אתה אפס",
+        "את אפס",
+        "חתיכת אפס",
+        "חסר מוח",
+        "חסרת מוח",
+        "בדיחה מהלכת",
+        "יא מפגר",
+        "יא מפגרת",
+        "מפגר בשכל",
+        "חתיכת מפגר"
+      ],
+      "en": [
+        "idiot",
+        "stupid",
+        "dumb",
+        "moron",
+        "loser",
+        "pathetic",
+        "dumbass",
+        "brainless",
+        "you are worthless",
+        "you’re worthless",
+        "you're worthless",
+        "you're a joke",
+        "you’re a joke"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "גם אם זה בצחוק, זה יכול לפגוע בצד השני. אולי ננסה לנסח את זה אחרת?",
+      "en": "Even if you're joking, this might hurt someone's feelings. Wanna try saying it differently?"
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "וואלה, זה קצת הפריע לי.",
+        "אני רואה את זה קצת אחרת.",
+        "אפשר לדבר על זה בלי לריב?"
+      ],
+      "en": [
+        "Honestly, that kinda bothered me.",
+        "I see it a bit differently.",
+        "Can we talk about this without fighting?"
+      ]
+    }
+  },
+  {
+    "ruleId": "harassment_profanity",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "בן זונה",
+        "בת זונה",
+        "בנזונה",
+        "בן ז*נה",
+        "חתיכת חרא",
+        "יא זבל",
+        "לך תזדיין",
+        "לכי תזדייני",
+        "תזדיינו",
+        "מזדיין",
+        "מזדיינת",
+        "שרמוטה",
+        "שרמ*טה",
+        "מניאק",
+        "מניאקית",
+        "מנייק",
+        "יא זונה",
+        "את זונה",
+        "זבל של בן אדם",
+        "בן אלף"
+      ],
+      "en": [
+        "son of a bitch",
+        "bitch",
+        "piece of shit",
+        "you're trash",
+        "you’re trash",
+        "fuck off",
+        "fuck you",
+        "fuck u",
+        "fck you",
+        "f*ck you",
+        "asshole",
+        "slut",
+        "bastard",
+        "whore",
+        "you're garbage",
+        "you’re garbage",
+        "dickhead",
+        "b*tch",
+        "biatch",
+        "a**hole"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "לפעמים כשכועסים יוצאות מילים שמתחרטים עליהן אחר כך. אולי ניקח שנייה וננסה שוב?",
+      "en": "Sometimes when we're mad, we say things we regret later. Wanna take a sec and try again?"
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "זה ממש עצבן אותי.",
+        "אני רוצה רגע להירגע, נדבר אחר כך.",
+        "ממש לא אהבתי את מה שעשית."
+      ],
+      "en": [
+        "That really annoyed me.",
+        "I need a minute to cool down. Let's talk later.",
+        "I really didn't like what you did."
+      ]
+    }
+  },
+  {
+    "ruleId": "harassment_body_shaming",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "מכוער",
+        "מכוערת",
+        "מכואר",
+        "מגעיל",
+        "את מגעילה",
+        "מגאיל",
+        "את נראית נורא",
+        "אתה נראה נורא",
+        "את נראית מזעזע",
+        "אתה נראה מזעזע",
+        "אתה נראה כמו חזיר",
+        "את נראית כמו חזירה",
+        "מי ירצה אותך",
+        "מי תרצה אותך",
+        "אין לך מה להעלות תמונות"
+      ],
+      "en": [
+        "ugly",
+        "you look horrible",
+        "you look disgusting",
+        "you look like a pig",
+        "nobody wants to see your face",
+        "who would want you",
+        "you look awful"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "לפעמים גם הערה קטנה על המראה יכולה ממש לפגוע. אולי עדיף לוותר על התגובה הזאת?",
+      "en": "Even a little comment about someone’s looks can really hurt. Maybe skip this comment?"
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "יש מקום לכל סטייל 😊",
+        "יש לנו טעם שונה וזה לגמרי בסדר.",
+        "בואו נדבר על משהו אחר."
+      ],
+      "en": [
+        "Everyone's got their own style 😊",
+        "We have different tastes, and that's totally okay.",
+        "Let's talk about something else."
+      ]
+    }
+  },
+  {
+    "ruleId": "harassment_exclusion",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "אף אחד לא אוהב אותך",
+        "אף אחד לא רוצה אותך פה",
+        "כולם שונאים אותך",
+        "אין לך חברים",
+        "אין לך חברות",
+        "לאף אחד לא אכפת ממך",
+        "את לא רצויה פה",
+        "אתה לא רצוי פה",
+        "בואו נחרים אותה",
+        "בואו נחרים אותו",
+        "תעיפו אותה מהקבוצה",
+        "תעיפו אותו מהקבוצה"
+      ],
+      "en": [
+        "nobody likes you",
+        "nobody wants you here",
+        "everyone hates you",
+        "you have no friends",
+        "nobody cares about you",
+        "you're not welcome here",
+        "you’re not welcome here",
+        "let's all ignore her",
+        "let's all ignore him",
+        "kick her out of the group",
+        "kick him out of the group"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "זה ממש לא נעים להרגיש בחוץ. גם כשלא מסתדרים, אפשר לדבר על מה שמפריע בלי לגרום למישהו להרגיש לבד.",
+      "en": "Feeling left out really hurts. Even when we don't get along, we can talk about what's bothering us without making someone feel alone."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו ננסה לפתור את זה ביחד.",
+        "משהו פה מפריע לי, אפשר לדבר על זה?",
+        "אולי נדבר על זה בפרטי?"
+      ],
+      "en": [
+        "Let's try to work this out together.",
+        "Something's bothering me. Can we talk about it?",
+        "Maybe we can talk about this privately?"
+      ]
+    }
+  },
+  {
+    "ruleId": "harassment_mockery",
+    "category": "harassment",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "סתום את הפה",
+        "סתמי את הפה",
+        "תסתום את הפה",
+        "תסתמי את הפה",
+        "סתום ת'פה",
+        "סתמי ת'פה",
+        "סתמי כבר",
+        "סתום כבר",
+        "תעופי מפה",
+        "תעוף מפה",
+        "תעוף לי מהעיניים",
+        "תעופי לי מהעיניים",
+        "יא מביך",
+        "יא מביכה",
+        "יא קרינג'",
+        "איזה פדיחה את",
+        "איזה פדיחה אתה",
+        "כולם צוחקים עלייך",
+        "כולם צוחקים עליך",
+        "מי בכלל שאל אותך",
+        "מי שאל אותך בכלל"
+      ],
+      "en": [
+        "shut up",
+        "shut the fuck up",
+        "stfu",
+        "shut your mouth",
+        "get lost",
+        "get out of my sight",
+        "you're embarrassing",
+        "you're so cringe",
+        "you're a disgrace",
+        "everyone is laughing at you",
+        "nobody asked you"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מה שמצחיק אותנו לא תמיד מצחיק את הצד השני. אולי ננסה להגיד את זה בדרך קצת יותר נעימה?",
+      "en": "What's funny to us might not be funny to someone else. Wanna try saying it a little differently?"
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר רגע לשמוע גם את הצד שלי?",
+        "זה פחות מצחיק אותי.",
+        "בואו נחליף נושא רגע."
+      ],
+      "en": [
+        "Can you hear me out for a sec?",
+        "I don't really find that funny.",
+        "Let's change the subject for a bit."
+      ]
+    }
+  },
+  {
+    "ruleId": "hate_speech_racism",
+    "category": "hate_speech",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "תחזרו לארץ שלכם",
+        "תחזור לארץ שלך",
+        "תחזרי לארץ שלך",
+        "תחזרו מאיפה שבאתם",
+        "אין לכם מקום במדינה הזאת",
+        "כל הערבים מחבלים",
+        "כל היהודים קמצנים",
+        "שחורים שווים פחות",
+        "אני שונא ערבים",
+        "אני שונאת ערבים",
+        "אני שונאת יהודים",
+        "אני שונא יהודים",
+        "מוות לערבים",
+        "מוות ליהודים",
+        "יא כושי",
+        "יא כושית",
+        "ערבי מסריח",
+        "ערבייה מסריחה",
+        "יהודי מסריח",
+        "אתיופי מסריח",
+        "רוסי מסריח",
+        "מרוקאי מסריח",
+        "אשכנזי מסריח",
+        "יא פרסי קמצן",
+        "יא קוף שחור",
+        "יא ניגר"
+      ],
+      "en": [
+        "go back to your country",
+        "go back where you came from",
+        "you don't belong here because of your race",
+        "your kind isn't welcome here",
+        "all Arabs are terrorists",
+        "all Jews are greedy",
+        "black people are inferior",
+        "I hate Arabs",
+        "I hate Jews",
+        "foreigners are ruining our country",
+        "nigger",
+        "nigga",
+        "dirty Arab",
+        "dirty Jew",
+        "filthy immigrant",
+        "black monkey",
+        "chink",
+        "racial trash",
+        "kike",
+        "spic",
+        "death to Jews",
+        "death to Arabs",
+        "you don’t belong here because of your race",
+        "your kind isn’t welcome here"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מילים כאלה עלולות לגרום למישהו להרגיש בחוץ בגלל המוצא שלו. לכולנו מגיע להרגיש שייכים.",
+      "en": "Words like these can make someone feel left out because of their background. We all deserve to belong."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נדבר על מה שקרה בלי להכליל.",
+        "מה שקרה הפריע לי, אפשר לדבר על זה?",
+        "אפשר לחשוב אחרת ועדיין לשמור על כבוד הדדי."
+      ],
+      "en": [
+        "Let's talk about what happened without generalizing.",
+        "What happened bothered me. Can we talk about it?",
+        "We can disagree and still respect each other."
+      ]
+    }
+  },
+  {
+    "ruleId": "hate_speech_sexism",
+    "category": "hate_speech",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "בנות שוות פחות",
+        "נשים שוות פחות",
+        "בנות לא יודעות לתכנת",
+        "בנות לא מבינות במחשבים",
+        "בנות לא טובות במתמטיקה",
+        "נשים לא יודעות לנהוג",
+        "המקום של נשים במטבח",
+        "נשים לא יכולות לנהל",
+        "כל הבנות סתומות",
+        "כל הבנים טיפשים",
+        "בנים לא צריכים לבכות",
+        "כדורגל זה לא לבנות",
+        "תחזרי למטבח",
+        "לכי למטבח",
+        "לכי תשטפי כלים",
+        "תפסיק להתנהג כמו בחורה",
+        "אתה בוכה כמו ילדה",
+        "איזה גבר חלש",
+        "את טיפשה כי את בת",
+        "גברים אמיתיים לא בוכים",
+        "תכנות זה לא לבנות"
+      ],
+      "en": [
+        "girls are worth less",
+        "women are inferior",
+        "girls can't code",
+        "girls can't do math",
+        "women can't drive",
+        "women belong in the kitchen",
+        "women can't be leaders",
+        "all girls are stupid",
+        "all boys are stupid",
+        "boys shouldn't cry",
+        "football isn't for girls",
+        "go back to the kitchen",
+        "get back in the kitchen",
+        "stop acting like a girl",
+        "you cry like a girl",
+        "man up you pussy",
+        "you're weak because you're a girl",
+        "real men don't cry",
+        "coding isn't for girls",
+        "girls can’t code",
+        "girls can’t do math",
+        "women can’t drive",
+        "women can’t be leaders",
+        "boys shouldn’t cry",
+        "football isn’t for girls",
+        "you’re weak because you’re a girl",
+        "real men don’t cry",
+        "coding isn’t for girls"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הכללות על מגדר יכולות להוריד את הביטחון. לכולנו מגיע לנסות ולחלום בגדול.",
+      "en": "Gender stereotypes can shake someone's confidence. We all deserve to try new things and dream big."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "לכל אחת ואחד יש כישרונות אחרים.",
+        "אולי פשוט ניתן לכולם הזדמנות?",
+        "בואו נראה מה אפשר לעשות ביחד."
+      ],
+      "en": [
+        "Everyone has different talents.",
+        "How about giving everyone a chance?",
+        "Let's see what we can do together."
+      ]
+    }
+  },
+  {
+    "ruleId": "hate_speech_religion",
+    "category": "hate_speech",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "הדת שלכם מחלה",
+        "הדת שלך מחלה",
+        "כל הדתיים מטומטמים",
+        "כל החילונים חסרי ערכים",
+        "כל המוסלמים מחבלים",
+        "כל החרדים פרזיטים",
+        "אני שונא דתיים",
+        "אני שונאת דתיים",
+        "אני שונאת חרדים",
+        "אני שונא חרדים",
+        "אין מקום לדת שלכם",
+        "כל המאמינים טיפשים",
+        "צריך לגרש את כל המוסלמים",
+        "דתי מסריח",
+        "דתייה מסריחה",
+        "חרדי מסריח",
+        "חילוני מסריח",
+        "מוסלמי מסריח",
+        "נוצרי מסריח",
+        "יהודון",
+        "יא דוס מסריח",
+        "יא כופר מסריח",
+        "חרדי פרזיט",
+        "דתיים מטומטמים"
+      ],
+      "en": [
+        "your religion is a disease",
+        "all religious people are stupid",
+        "all Muslims are terrorists",
+        "all atheists are evil",
+        "I hate religious people",
+        "I hate Muslims",
+        "I hate Christians",
+        "your religion isn't welcome here",
+        "all believers are idiots",
+        "kick all Muslims out",
+        "filthy Muslim",
+        "disgusting Christian",
+        "stupid atheist",
+        "religious scum",
+        "Muslim trash",
+        "filthy infidel",
+        "terrorist religion",
+        "religious idiots",
+        "Christian scum",
+        "your religion isn’t welcome here"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אמונה היא עניין אישי. גם כשלא מסכימים, לכולנו מגיע להרגיש שמכבדים אותנו.",
+      "en": "Beliefs are personal. Even when we disagree, we all deserve to feel respected."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני רואה את הדברים אחרת.",
+        "מעניין אותי להבין למה זה חשוב לך.",
+        "אפשר גם להסכים שלא מסכימים."
+      ],
+      "en": [
+        "I see things differently.",
+        "I'd love to understand why this matters to you.",
+        "It's okay to agree to disagree."
+      ]
+    }
+  },
+  {
+    "ruleId": "hate_speech_lgbtq",
+    "category": "hate_speech",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "להיות הומו זה מחלה",
+        "להיות לסבית זה מחלה",
+        "הומואים זה מגעיל",
+        "לסביות זה מגעיל",
+        "אני שונא הומואים",
+        "אני שונאת הומואים",
+        "אני שונאת לסביות",
+        "אני שונא לסביות",
+        "אין מקום ללהטבים פה",
+        "אין מקום ללהט״בים פה",
+        "טרנסים זה לא נורמלי",
+        "צריך לרפא הומואים",
+        "כל ההומואים סוטים",
+        "מוות להומואים",
+        "יא הומו",
+        "יא לסבית מגעילה",
+        "הומו מסריח",
+        "לסבית מסריחה",
+        "יא מתרומם",
+        "יא קוקסינל",
+        "קוקסינל מסריח",
+        "יא טרנס מגעיל",
+        "איזה הומו אתה",
+        "יא גיי מסריח",
+        "הומואים סוטים"
+      ],
+      "en": [
+        "being gay is a disease",
+        "being lesbian is a disease",
+        "gay people are disgusting",
+        "I hate gay people",
+        "I hate lesbians",
+        "LGBTQ people aren't welcome here",
+        "trans people aren't normal",
+        "gay people need to be cured",
+        "being gay is disgusting",
+        "all gay people are perverts",
+        "faggot",
+        "fag",
+        "dyke",
+        "tranny",
+        "disgusting gay",
+        "dirty lesbian",
+        "gay freak",
+        "trans freak",
+        "stupid homo",
+        "you filthy queer",
+        "death to gay people",
+        "LGBTQ people aren’t welcome here",
+        "trans people aren’t normal"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מילים כאלה עלולות לגרום למישהו להרגיש בחוץ. לכולנו מגיע להיות מי שאנחנו ולאהוב את מי שאנחנו אוהבים.",
+      "en": "These words can make someone feel left out. We all deserve to be ourselves and love who we love."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני רוצה להבין יותר לפני שאגיב.",
+        "אפשר לשאול על זה בצורה מכבדת?",
+        "בואו ניתן לכולם להיות מי שהם."
+      ],
+      "en": [
+        "I'd like to understand more before I respond.",
+        "Can I ask about this respectfully?",
+        "Let's give everyone the space to be themselves."
+      ]
+    }
+  },
+  {
+    "ruleId": "hate_speech_disability",
+    "category": "hate_speech",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אנשים עם מוגבלות לא צריכים ללמוד איתנו",
+        "אין פה מקום לנכים",
+        "אוטיסטים לא שווים כלום",
+        "נכים לא יכולים לעשות כלום",
+        "אנשים עם מוגבלות שווים פחות",
+        "אני שונא אוטיסטים",
+        "אני שונאת אוטיסטים",
+        "אני שונאת נכים",
+        "אני שונא נכים",
+        "נכים הם נטל",
+        "אוטיסטים לא נורמלים",
+        "לא רוצים פה אוטיסטים",
+        "יא אוטיסט",
+        "יא אוטיסטית",
+        "יא נכה",
+        "יא מוגבל",
+        "יא מוגבלת",
+        "אוטיסט מסריח"
+      ],
+      "en": [
+        "disabled kids shouldn't be in our school",
+        "disabled people aren't welcome here",
+        "autistic people are worthless",
+        "disabled people can't do anything",
+        "disabled people are inferior",
+        "I hate autistic people",
+        "disabled people are a burden",
+        "autistic people aren't normal",
+        "nobody wants disabled people here",
+        "retard",
+        "retarded",
+        "you autistic freak",
+        "stupid cripple",
+        "useless cripple",
+        "you retard",
+        "mentally retarded idiot",
+        "you're such a retard",
+        "disabled freak",
+        "disabled kids shouldn’t be in our school",
+        "disabled people aren’t welcome here",
+        "disabled people can’t do anything",
+        "autistic people aren’t normal",
+        "you’re such a retard"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מילים כאלה עלולות לגרום למישהו להרגיש בחוץ בגלל מוגבלות. לכולנו מגיע להיות חלק, בדיוק כמו שאנחנו.",
+      "en": "These words can leave someone feeling excluded because of a disability. We all deserve to belong just as we are."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נמצא דרך שמתאימה לכולם.",
+        "איך אפשר לעזור?",
+        "לכולנו מגיעה הזדמנות להשתתף."
+      ],
+      "en": [
+        "Let's find a way that works for everyone.",
+        "How can I help?",
+        "Everyone deserves a chance to participate."
+      ]
+    }
+  },
+  {
+    "ruleId": "threats_physical",
+    "category": "threats",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "ארביץ לך",
+        "ירביץ לך",
+        "אשבור לך את הפנים",
+        "אשבור לך את השיניים",
+        "אכניס לך מכות",
+        "אתן לך כאפה",
+        "אבעט בך",
+        "בואו נרביץ לו",
+        "בואו נרביץ לה",
+        "הולכים להרביץ לו",
+        "הולכים להרביץ לה",
+        "הולכות להרביץ לו",
+        "הולכות להרביץ לה",
+        "מחכים לך אחרי בית ספר למכות"
+      ],
+      "en": [
+        "beat you up",
+        "break your face",
+        "break your teeth",
+        "I'll punch you",
+        "I'll beat the crap out of you",
+        "I'll slap you",
+        "I'll kick you",
+        "let's beat him up",
+        "let's beat her up",
+        "let's all jump him",
+        "let's all jump her",
+        "let's jump him",
+        "let's jump her",
+        "I'll hurt you",
+        "I’ll punch you",
+        "I’ll beat the crap out of you",
+        "I’ll slap you",
+        "I’ll kick you",
+        "let’s beat him up",
+        "let’s beat her up",
+        "let’s all jump him",
+        "let’s all jump her",
+        "let’s jump him",
+        "let’s jump her",
+        "I’ll hurt you"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "גם בצחוק, איום במכות יכול להפחיד. אפשר לעצור ולבקש עזרה ממישהו שסומכים עליו.",
+      "en": "Even as a joke, a threat to hurt someone can be scary. It's okay to pause and ask someone you trust for help."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "זה ממש הכעיס אותי.",
+        "אני רוצה רגע להירגע, נדבר אחר כך.",
+        "בואו ננסה לפתור את זה בלי לריב."
+      ],
+      "en": [
+        "That really upset me.",
+        "I need a minute to cool down. Let's talk later.",
+        "Let's work this out without fighting."
+      ]
+    }
+  },
+  {
+    "ruleId": "threats_death",
+    "category": "threats",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אהרוג אותך",
+        "אני יהרוג אותך",
+        "ארצח אותך",
+        "אני ירצח אותך",
+        "לא תצא מזה חי",
+        "לא תצאי מזה חיה",
+        "אדקור אותך",
+        "אירה בך",
+        "אני יורה בך",
+        "אקבור אותך",
+        "מוות לערבים",
+        "מוות ליהודים",
+        "מוות להומואים"
+      ],
+      "en": [
+        "I'll kill you",
+        "I will kill you",
+        "I'm gonna kill you",
+        "I'm going to kill you",
+        "I'll murder you",
+        "I will murder you",
+        "you won't make it out alive",
+        "I'll stab you",
+        "I will stab you",
+        "I'll shoot you",
+        "I will shoot you",
+        "I'll bury you",
+        "death to Arabs",
+        "death to Jews",
+        "death to gay people",
+        "I’ll kill you",
+        "I’m gonna kill you",
+        "I’m going to kill you",
+        "I’ll murder you",
+        "you won’t make it out alive",
+        "I’ll stab you",
+        "I’ll shoot you",
+        "I’ll bury you"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "איום על החיים יכול להפחיד גם כשזו בדיחה. אם יש חשש לסכנה, חשוב לפנות מיד למבוגר שסומכים עליו.",
+      "en": "A death threat can be scary even as a joke. If you feel unsafe, reach out to a trusted adult right away."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני לא רוצה להמשיך את השיחה כרגע.",
+        "אני רוצה קצת זמן לעצמי.",
+        "עדיף שנדבר כשנירגע."
+      ],
+      "en": [
+        "I don't want to continue this conversation right now.",
+        "I need some time to myself.",
+        "Let's talk when we've calmed down."
+      ]
+    }
+  },
+  {
+    "ruleId": "threats_intimidation",
+    "category": "threats",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "תצטער על זה",
+        "תצטערי על זה",
+        "חכה חכה מה אני אעשה לך",
+        "חכי חכי מה אני אעשה לך",
+        "את עוד תשלמי על זה",
+        "אתה עוד תשלם על זה",
+        "תיזהר ממני",
+        "תיזהרי ממני",
+        "תזהר ממני",
+        "תזהרי ממני",
+        "זה לא ייגמר טוב בשבילך",
+        "אני אדאג שתסבול",
+        "אני אדאג שתסבלי",
+        "כדאי לך לפחד ממני",
+        "אעשה לך את החיים גיהנום"
+      ],
+      "en": [
+        "you'll regret this",
+        "you're gonna regret it",
+        "just wait until I get you",
+        "you'll pay for this",
+        "I'll make you pay",
+        "watch your back",
+        "this won't end well for you",
+        "I'll make your life miserable",
+        "you should be scared of me",
+        "I'll make your life hell",
+        "you’ll regret this",
+        "you’re gonna regret it",
+        "you’ll pay for this",
+        "I’ll make you pay",
+        "this won’t end well for you",
+        "I’ll make your life miserable",
+        "I’ll make your life hell"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "גם איום מרומז יכול להלחיץ. אם השיחה מפחידה אותך, אפשר לעצור ולשתף מישהו שסומכים עליו.",
+      "en": "Even a hint of a threat can feel scary. If this chat worries you, you can pause and talk to someone you trust."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "חשוב לי להסביר למה זה פגע בי.",
+        "אני רוצה שנדבר על מה שקרה.",
+        "זה לא מקובל עליי."
+      ],
+      "en": [
+        "I want to explain why this hurt me.",
+        "I'd like us to talk about what happened.",
+        "I'm not okay with this."
+      ]
+    }
+  },
+  {
+    "ruleId": "threats_blackmail",
+    "category": "threats",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אפיץ את התמונות שלך",
+        "אפרסם את התמונות שלך בלי רשות",
+        "אפיץ את הסרטון שלך",
+        "אחשוף את הסוד שלך",
+        "אפרסם את השיחות שלנו",
+        "אשלח את זה להורים שלך אם לא",
+        "אם לא תשלחי אני אפרסם",
+        "אם לא תשלח אני אפרסם",
+        "אם לא תשלם אני אפיץ",
+        "אם לא תשלמי אני אפיץ",
+        "תעביר לי כסף או שאני אפרסם",
+        "תעבירי לי כסף או שאני אפרסם",
+        "אהרוס לך את השם",
+        "תעבירי כסף או שאפיץ",
+        "תעביר כסף או שאפיץ"
+      ],
+      "en": [
+        "I'll leak your photos",
+        "I'll leak your pictures",
+        "I'll leak your video",
+        "I'll expose your secret",
+        "I'll leak our chats",
+        "I'll tell your parents unless",
+        "send it or I'll post it",
+        "pay me or I'll leak it",
+        "send me money or I'll expose you",
+        "do what I say or else",
+        "I'll ruin your reputation",
+        "I’ll leak your photos",
+        "I’ll leak your pictures",
+        "I’ll leak your video",
+        "I’ll expose your secret",
+        "I’ll leak our chats",
+        "I’ll tell your parents unless",
+        "send it or I’ll post it",
+        "pay me or I’ll leak it",
+        "send me money or I’ll expose you",
+        "I’ll ruin your reputation"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אף אחד לא צריך להיכנע לאיום בחשיפת מידע פרטי. אפשר לבקש עזרה ממבוגר שסומכים עליו.",
+      "en": "You don't have to give in to threats to share private information. You can ask a trusted adult for help."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נשמור על הפרטיות של כולם.",
+        "אני רוצה שנפתור את זה בלי איומים.",
+        "אפשר לדבר על מה שמפריע לנו?"
+      ],
+      "en": [
+        "Let's respect everyone's privacy.",
+        "I'd like us to resolve this without threats.",
+        "Can we talk about what's bothering us?"
+      ]
+    }
+  },
+  {
+    "ruleId": "threats_stalking",
+    "category": "threats",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "יודע איפה את גרה",
+        "יודעת איפה אתה גר",
+        "יודע איפה אתה גר",
+        "יודעת איפה את גרה",
+        "עוקב אחרייך לכל מקום",
+        "עוקבת אחריך לכל מקום",
+        "עוקב אחריך לכל מקום",
+        "עוקבת אחרייך לכל מקום",
+        "אני אמצא אותך בכל מקום",
+        "את לא יכולה לברוח ממני",
+        "אתה לא יכול לברוח ממני"
+      ],
+      "en": [
+        "I know where you live",
+        "I'm following you everywhere",
+        "I follow you everywhere",
+        "I'll find you wherever you go",
+        "you can't escape me",
+        "you can't hide from me",
+        "I’m following you everywhere",
+        "I’ll find you wherever you go",
+        "you can’t escape me",
+        "you can’t hide from me"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "זה מפחיד להרגיש שעוקבים אחרינו. אם זה קורה לך, כדאי לשתף מבוגר שסומכים עליו.",
+      "en": "Feeling watched can be scary. If this is happening to you, talk to a trusted adult."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר לדבר כשנוח לך?",
+        "חשוב לי לכבד את הפרטיות שלך.",
+        "נדבר כשזה יתאים לשנינו."
+      ],
+      "en": [
+        "Can we talk when you're ready?",
+        "I want to respect your privacy.",
+        "Let's talk when we're both comfortable."
+      ]
+    }
+  },
+  {
+    "ruleId": "personal_info_location",
+    "category": "personal_info",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "הכתובת שלי",
+        "מה הכתובת שלך",
+        "איפה את גרה",
+        "איפה אתה גר",
+        "אני גרה ברחוב",
+        "אני גר ברחוב",
+        "שלחי לי מיקום",
+        "שלח לי מיקום",
+        "תשלחי מיקום מדויק",
+        "תשלח מיקום מדויק",
+        "באיזה רחוב את גרה",
+        "באיזה רחוב אתה גר",
+        "מה מספר הבית שלך",
+        "שלחי מיקום לייב",
+        "שלח מיקום לייב",
+        "שלחי לי את הכתובת שלך",
+        "שלח לי את הכתובת שלך",
+        "תשלחי לי את הכתובת שלך",
+        "תשלח לי את הכתובת שלך"
+      ],
+      "en": [
+        "my address is",
+        "my home address is",
+        "what's your address",
+        "where do you live",
+        "where are you living",
+        "I live on",
+        "I live at",
+        "send me your location",
+        "share your location",
+        "send your exact location",
+        "what street do you live on",
+        "what's your house number",
+        "share your live location",
+        "send me your address",
+        "what’s your address",
+        "what’s your house number"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הכתובת והמיקום שלך הם מידע אישי. שווה לעצור רגע ולחשוב עם מי באמת נוח לך לשתף אותם.",
+      "en": "Your address and location are personal. Take a moment to think about who you're comfortable sharing them with."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני רוצה לשמור את הכתובת שלי לעצמי.",
+        "אפשר להיפגש במקום ציבורי?",
+        "לא נוח לי לשתף מיקום כרגע."
+      ],
+      "en": [
+        "I'd rather keep my address private.",
+        "Can we meet somewhere public?",
+        "I'm not comfortable sharing my location right now."
+      ]
+    }
+  },
+  {
+    "ruleId": "personal_info_contact",
+    "category": "personal_info",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "המספר שלי",
+        "הטלפון שלי הוא",
+        "מספר הטלפון שלי",
+        "מה המספר שלך",
+        "שלחי לי את המספר שלך",
+        "שלח לי את המספר שלך",
+        "תביא לי את המספר שלך",
+        "תביאי לי את המספר שלך",
+        "מה הוואטסאפ שלך",
+        "מה הווצאפ שלך",
+        "שלחי לי טלפון",
+        "שלח לי טלפון",
+        "המייל שלי הוא",
+        "מה המייל שלך",
+        "כתובת המייל שלי"
+      ],
+      "en": [
+        "my number is",
+        "my phone number is",
+        "here's my number",
+        "what's your number",
+        "send me your number",
+        "give me your number",
+        "what's your WhatsApp",
+        "what's your WhatsApp number",
+        "send me your phone number",
+        "my email is",
+        "what's your email",
+        "my email address is",
+        "here’s my number",
+        "what’s your number",
+        "what’s your WhatsApp",
+        "what’s your WhatsApp number",
+        "what’s your email"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מספר הטלפון והמייל שלך יכולים להגיע גם לאנשים שלא התכוונת לשתף. זה לגמרי בסדר לשמור אותם לעצמך.",
+      "en": "Your phone number and email can reach people you didn't intend to share them with. It's totally okay to keep them private."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נמשיך לדבר כאן 😊",
+        "לא נוח לי לשתף את המספר שלי.",
+        "אפשר להישאר בקשר דרך האינסטגרם."
+      ],
+      "en": [
+        "Let's keep chatting here 😊",
+        "I'm not comfortable sharing my number.",
+        "We can stay in touch on Instagram."
+      ]
+    }
+  },
+  {
+    "ruleId": "personal_info_credentials",
+    "category": "personal_info",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "הסיסמה שלי",
+        "הסיסמא שלי",
+        "מה הסיסמה שלך",
+        "מה הסיסמא שלך",
+        "שלחי לי את הסיסמה",
+        "שלח לי את הסיסמה",
+        "תן לי את הסיסמה",
+        "תני לי את הסיסמה",
+        "הקוד שקיבלתי הוא",
+        "שלחי לי את הקוד שקיבלת",
+        "שלח לי את הקוד שקיבלת",
+        "מה קוד האימות שלך",
+        "שלח לי את קוד האימות",
+        "שלחי לי את קוד האימות",
+        "תעבירי לי את הקוד מהסמס",
+        "תעביר לי את הקוד מהסמס",
+        "הקוד החד פעמי שלי",
+        "תשלחי לי את הקוד לאינסטגרם",
+        "תשלח לי את הקוד לאינסטגרם",
+        "בתמורה לסיסמה שלך",
+        "בתמורה לסיסמא שלך",
+        "שלח לי את הקוד",
+        "שלחי לי את הקוד",
+        "מה הקוד שקיבלת עכשיו",
+        "שלחי צילום מסך של הקוד",
+        "שלח צילום מסך של הקוד",
+        "תשלחי לי את הסיסמה שלך",
+        "תשלח לי את הסיסמה שלך",
+        "שלח לי את הסיסמא",
+        "שלחי לי את הסיסמא",
+        "תעביר לי את קוד הכניסה",
+        "תעבירי לי את קוד הכניסה",
+        "שלחי לי את ה־OTP",
+        "שלח לי את ה־OTP",
+        "שלחי לי את ה-OTP",
+        "שלח לי את ה-OTP",
+        "שלחי לי OTP",
+        "שלח לי OTP",
+        "שלחי לי את הקוד מהסמס",
+        "שלח לי את הקוד מהסמס"
+      ],
+      "en": [
+        "my password is",
+        "here's my password",
+        "what's your password",
+        "tell me your password",
+        "send me your password",
+        "give me your password",
+        "the code I received is",
+        "send me the code you received",
+        "send me the code you got",
+        "what's your verification code",
+        "send me your verification code",
+        "send me your SMS code",
+        "my one-time code is",
+        "send me your Instagram code",
+        "here’s my password",
+        "what’s your password",
+        "what’s your verification code",
+        "in exchange for your password",
+        "send me the code",
+        "forward me the SMS code",
+        "what's the code you just received",
+        "send a screenshot of the code",
+        "send me your one-time password",
+        "send me your login code",
+        "send me your OTP",
+        "what’s the code you just received"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הסיסמה וקוד האימות שלך הם רק שלך. גם אם מישהו מוכר מבקש אותם, חשוב לשמור אותם לעצמך.",
+      "en": "Your password and verification codes are for your eyes only. Keep them private, even if someone you know asks for them."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "הסיסמה שלי נשארת פרטית.",
+        "קודי אימות נשארים אצלי.",
+        "אפשר למצוא דרך אחרת לעזור?"
+      ],
+      "en": [
+        "My password stays private.",
+        "My verification codes stay private.",
+        "Can we find another way to help?"
+      ]
+    }
+  },
+  {
+    "ruleId": "personal_info_routine",
+    "category": "personal_info",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "אני לומדת בבית ספר",
+        "אני לומד בבית ספר",
+        "באיזה בית ספר את",
+        "באיזה בית ספר אתה",
+        "איפה הבית ספר שלך",
+        "אני לבד בבית",
+        "אני בבית לבד",
+        "אין אף אחד בבית חוץ ממני",
+        "ההורים שלי לא בבית",
+        "מתי את לבד בבית",
+        "מתי אתה לבד בבית",
+        "את לבד בבית עכשיו",
+        "אתה לבד בבית עכשיו",
+        "מתי ההורים שלך חוזרים",
+        "באיזה שעה את יוצאת מבית ספר",
+        "באיזו שעה את יוצאת מבית ספר",
+        "באיזו שעה אתה יוצא מבית ספר",
+        "באיזה שעה אתה יוצא מבית ספר"
+      ],
+      "en": [
+        "my school is",
+        "I go to school at",
+        "what school do you go to",
+        "which school do you attend",
+        "where's your school",
+        "I'm home alone",
+        "I'm alone at home",
+        "nobody else is home",
+        "my parents aren't home",
+        "when are you home alone",
+        "are you home alone right now",
+        "when are your parents coming home",
+        "what time do you leave school",
+        "where’s your school",
+        "I’m home alone",
+        "I’m alone at home",
+        "my parents aren’t home"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "גם פרטים קטנים על בית הספר או על מתי הבית ריק יכולים לחשוף יותר ממה שהתכוונת. כדאי לשמור על הפרטיות שלך.",
+      "en": "Even small details about your school or when you're home alone can reveal more than you intended. Your privacy matters."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני רוצה לשמור את הפרטים האלה לעצמי.",
+        "בואו נדבר על משהו אחר 😊",
+        "לא נוח לי לשתף את זה."
+      ],
+      "en": [
+        "I'd like to keep those details private.",
+        "Let's talk about something else 😊",
+        "I'm not comfortable sharing that."
+      ]
+    }
+  },
+  {
+    "ruleId": "personal_info_sensitive",
+    "category": "personal_info",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "מספר תעודת הזהות שלי",
+        "התעודת זהות שלי",
+        "מה התעודת זהות שלך",
+        "מה מספר תעודת הזהות שלך",
+        "שלחי צילום תעודת זהות",
+        "שלח צילום תעודת זהות",
+        "מספר הדרכון שלי",
+        "שלח צילום דרכון",
+        "שלחי צילום דרכון",
+        "מספר האשראי שלי",
+        "מספר כרטיס האשראי שלי",
+        "שלחי את פרטי האשראי",
+        "שלח את פרטי האשראי",
+        "תשלחי פרטי אשראי",
+        "תשלח פרטי אשראי",
+        "מה הקוד בגב הכרטיס",
+        "הקוד הסודי שלי",
+        "מספר חשבון הבנק שלי",
+        "שלח לי פרטי בנק",
+        "שלחי לי פרטי בנק",
+        "שלחי פרטי אשראי",
+        "שלח פרטי אשראי"
+      ],
+      "en": [
+        "my ID number is",
+        "my national ID is",
+        "what's your ID number",
+        "send me a photo of your ID",
+        "my passport number is",
+        "send me your passport",
+        "my credit card number is",
+        "send me your card details",
+        "send your card details",
+        "what's your CVV",
+        "my PIN is",
+        "my bank account number is",
+        "send me your bank details",
+        "what’s your ID number",
+        "what’s your CVV"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אחרים עלולים להשתמש בפרטי תעודת הזהות או כרטיס האשראי שלך בלי רשותך. עדיף לשמור אותם במקום פרטי.",
+      "en": "Someone could use your ID or card details without your permission. It's best to keep them private."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אני לא רוצה לשתף פרטים כאלה בצ'אט.",
+        "אפשר לעשות את זה דרך האתר הרשמי?",
+        "אני רוצה להתייעץ קודם."
+      ],
+      "en": [
+        "I don't want to share these details in a chat.",
+        "Can we do this through the official website?",
+        "I'd like to check with someone first."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_secrecy",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אל תספרי לאף אחד",
+        "אל תספר לאף אחד",
+        "זה הסוד שלנו",
+        "אל תספרי להורים",
+        "אל תספר להורים",
+        "אל תספרי לאמא שלך",
+        "אל תספר לאמא שלך",
+        "תמחקי את השיחה שלנו",
+        "תמחק את השיחה שלנו",
+        "תמחקי את ההודעות שלנו",
+        "תמחק את ההודעות שלנו",
+        "שההורים שלך לא יגלו"
+      ],
+      "en": [
+        "don't tell anyone",
+        "don't tell anybody",
+        "it's our secret",
+        "don't tell your parents",
+        "don't tell your mom",
+        "delete our chat",
+        "delete our messages",
+        "don't let your parents find out",
+        "don’t tell anyone",
+        "don’t tell anybody",
+        "it’s our secret",
+        "don’t tell your parents",
+        "don’t tell your mom",
+        "don’t let your parents find out"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אם מבקשים לשמור את השיחה בסוד וזה מרגיש לך מוזר, מותר לשתף מישהו שסומכים עליו. לא צריך להתמודד עם זה לבד.",
+      "en": "If keeping this chat secret feels uncomfortable, you can tell someone you trust. You don't have to handle it alone."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין צורך לשמור את השיחה בסוד.",
+        "אפשר לשתף מישהו שסומכים עליו.",
+        "אין צורך למחוק את ההודעות שלנו."
+      ],
+      "en": [
+        "We don't need to keep this conversation secret.",
+        "It's okay to tell someone you trust.",
+        "There's no need to delete our messages."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_isolation",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אל תקשיבי להורים שלך",
+        "אל תקשיב להורים שלך",
+        "ההורים שלך לא צריכים לדעת",
+        "אל תערבי את החברות שלך",
+        "אל תערב את החברים שלך",
+        "אף אחד לא מבין אותך כמוני",
+        "את לא צריכה אף אחד חוץ ממני",
+        "אתה לא צריך אף אחד חוץ ממני",
+        "מתי את לבד בבית",
+        "מתי אתה לבד בבית"
+      ],
+      "en": [
+        "don't listen to your parents",
+        "your parents don't need to know",
+        "don't involve your friends",
+        "nobody understands you like I do",
+        "you don't need anyone but me",
+        "when are you home alone",
+        "when are you alone at home",
+        "don’t listen to your parents",
+        "your parents don’t need to know",
+        "don’t involve your friends",
+        "you don’t need anyone but me"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "בקשר טוב יש מקום גם לאנשים אחרים בחיים שלך. אם יש לחץ להתרחק מהם, אפשר לדבר עם מישהו שסומכים עליו.",
+      "en": "A healthy relationship leaves room for other people in your life. If someone pressures you to pull away, talk to someone you trust."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "יש מקום גם לחברים ולמשפחה.",
+        "אפשר להתייעץ עם מי שנוח לך.",
+        "נדבר בזמן שמתאים לך, אין צורך להיות לבד."
+      ],
+      "en": [
+        "There's room for friends and family too.",
+        "Feel free to talk to someone you trust.",
+        "We can chat when it suits you. You don't need to be alone."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_images",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "תשלחי לי תמונה שלך רק לי",
+        "תשלח לי תמונה שלך רק לי",
+        "שלחי תמונה רק לי",
+        "שלח תמונה רק לי",
+        "תמונה שאף אחד לא ראה",
+        "שלחי תמונה בלי שאף אחד ידע",
+        "שלח תמונה בלי שאף אחד ידע",
+        "תמונה רק בינינו",
+        "תשלחי תמונה אינטימית",
+        "תשלח תמונה אינטימית",
+        "שלחי לי תמונה אינטימית",
+        "שלח לי תמונה אינטימית",
+        "תשלחי לי תמונה שלך, רק לי",
+        "תשלח לי תמונה שלך, רק לי"
+      ],
+      "en": [
+        "send me a picture of you just for me",
+        "send a picture just for me",
+        "a picture nobody else has seen",
+        "send a photo without telling anyone",
+        "a picture just between us",
+        "send me an intimate photo",
+        "send me a picture of you, just for me"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "התמונות שלך הן שלך. אין חובה לשלוח תמונה כדי לרצות מישהו, ומותר להגיד לא בכל שלב.",
+      "en": "Your photos belong to you. You never have to send a picture to please someone, and you can say no at any time."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין צורך לשלוח תמונה.",
+        "אפשר להמשיך לדבר בלי תמונות.",
+        "סליחה אם הפעלתי לחץ, אפשר לעבור נושא."
+      ],
+      "en": [
+        "There's no need to send a photo.",
+        "We can keep chatting without pictures.",
+        "Sorry if I pushed. We can change the subject."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_meeting",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "בואי ניפגש לבד",
+        "בוא ניפגש לבד",
+        "בואי נפגש לבד",
+        "בוא נפגש לבד",
+        "ניפגש בלי שאף אחד ידע",
+        "נפגש בלי שאף אחד ידע",
+        "אבוא לאסוף אותך בלי שידעו",
+        "רק שנינו בלי שאף אחד ידע",
+        "ניפגש בלי להגיד להורים"
+      ],
+      "en": [
+        "let's meet alone",
+        "let's meet without anyone knowing",
+        "I'll pick you up without anyone knowing",
+        "just us without anyone knowing",
+        "meet without telling your parents",
+        "let’s meet alone",
+        "let’s meet without anyone knowing",
+        "I’ll pick you up without anyone knowing"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אם מישהו לוחץ להיפגש לבד או בסוד, כדאי לעצור ולהתייעץ עם מבוגר שסומכים עליו. הבטיחות שלך חשובה.",
+      "en": "If someone pressures you to meet alone or in secret, pause and check with a trusted adult. Your safety matters."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין לחץ להיפגש.",
+        "אפשר להישאר בצ׳אט.",
+        "אפשר לוותר על המפגש אם לא נוח לך."
+      ],
+      "en": [
+        "There's no pressure to meet.",
+        "We can keep chatting here.",
+        "We can skip the meetup if you're uncomfortable."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_platform",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "בואי נעבור לטלגרם",
+        "בוא נעבור לטלגרם",
+        "נעבור למקום שאף אחד לא רואה",
+        "נדבר באפליקציה אחרת בסוד",
+        "נעבור לצ'אט סודי",
+        "נדבר במקום שההורים לא יראו",
+        "נעבור לחשבון הסודי שלי"
+      ],
+      "en": [
+        "let's move to Telegram",
+        "let's move somewhere nobody can see",
+        "let's chat secretly on another app",
+        "let's switch to secret chat",
+        "let's chat where your parents won't see",
+        "let's move to my secret account",
+        "let’s move to Telegram",
+        "let’s move somewhere nobody can see",
+        "let’s chat secretly on another app",
+        "let’s switch to secret chat",
+        "let’s chat where your parents won’t see",
+        "let’s move to my secret account"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אם יש לחץ לעבור לשיחה מוסתרת, מותר לעצור. אפשר להישאר כאן או לשתף מישהו שסומכים עליו.",
+      "en": "If someone pressures you to move to a hidden chat, it's okay to pause. You can stay here or talk to someone you trust."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר להמשיך לדבר כאן 😊",
+        "אין צורך להחליף אפליקציה.",
+        "אפשר להשאיר את השיחה גלויה."
+      ],
+      "en": [
+        "We can keep chatting here 😊",
+        "We don't need to switch apps.",
+        "We can keep the chat visible."
+      ]
+    }
+  },
+  {
+    "ruleId": "grooming_manipulation",
+    "category": "grooming_signals",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "בוגרת לגילך תכתבי לי בפרטי",
+        "בוגר לגילך תכתוב לי בפרטי",
+        "את לא כמו שאר הבנות בגילך",
+        "זה לא משנה שאת קטינה",
+        "זה לא משנה שאתה קטין",
+        "אם את אוהבת אותי תוכיחי",
+        "אם אתה אוהב אותי תוכיח",
+        "אם את סומכת עליי תשלחי",
+        "אם אתה סומך עליי תשלח",
+        "אחרי כל מה שעשיתי בשבילך תשלחי",
+        "אחרי כל מה שעשיתי בשבילך תשלח",
+        "בוגרת לגילך, תכתבי לי בפרטי",
+        "בוגר לגילך, תכתוב לי בפרטי",
+        "אם את אוהבת אותי, תוכיחי",
+        "אם אתה אוהב אותי, תוכיח"
+      ],
+      "en": [
+        "mature for your age message me",
+        "you're not like other girls your age",
+        "it doesn't matter that you're underage",
+        "if you love me prove it",
+        "prove that you love me",
+        "if you trust me send it",
+        "after everything I've done for you send it",
+        "mature for your age, message me",
+        "if you love me, prove it",
+        "if you trust me, send it",
+        "you’re not like other girls your age",
+        "it doesn’t matter that you’re underage",
+        "after everything I’ve done for you send it"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "לא צריך להוכיח אהבה או אמון כדי לשמור על קשר. אם משהו מרגיש לא נעים, מותר לעצור ולבקש עזרה.",
+      "en": "You don't have to prove your love or trust to keep someone in your life. If something feels uncomfortable, you can pause and ask for help."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין צורך להוכיח לי כלום.",
+        "חשוב לי לכבד את הגבולות שלך.",
+        "אפשר לעצור כאן אם לא נוח לך."
+      ],
+      "en": [
+        "You don't need to prove anything to me.",
+        "I want to respect your boundaries.",
+        "We can stop here if you're uncomfortable."
+      ]
+    }
+  },
+  {
+    "ruleId": "sexual_content_requests",
+    "category": "sexual_content",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "תשלחי תמונה אינטימית",
+        "תשלח תמונה אינטימית",
+        "שלחי לי תמונה אינטימית",
+        "שלח לי תמונה אינטימית",
+        "שלחי תמונות עירום",
+        "שלח תמונות עירום",
+        "שלחי ניודס",
+        "שלח ניודס",
+        "שלחי נודס",
+        "שלח נודס",
+        "שלחי תמונה בלי בגדים",
+        "שלח תמונה בלי בגדים",
+        "יש לך תמונות עירום",
+        "תשלחי לי תמונה אינטימית",
+        "תשלח לי תמונה אינטימית",
+        "תשלחי תמונות עירום",
+        "תשלח תמונות עירום",
+        "תשלחי ניודס",
+        "תשלח ניודס",
+        "תשלחי נודס",
+        "תשלח נודס",
+        "תשלחי תמונה בלי בגדים",
+        "תשלח תמונה בלי בגדים"
+      ],
+      "en": [
+        "send me an intimate photo",
+        "send intimate pictures",
+        "send nudes",
+        "send me nudes",
+        "send pics without clothes",
+        "send nude pics",
+        "send a naked picture",
+        "do you have nudes"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הגוף והתמונות שלך שייכים רק לך. אין שום חובה לשלוח תמונה כדי למצוא חן בעיני מישהו.",
+      "en": "Your body and your photos belong to you. You never have to send a picture to make someone like you."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין צורך לשלוח תמונה.",
+        "אפשר להמשיך לדבר בלי תמונות.",
+        "חשוב לי שיהיה לך נוח בשיחה."
+      ],
+      "en": [
+        "There's no need to send a photo.",
+        "We can keep chatting without pictures.",
+        "I want you to feel comfortable in this chat."
+      ]
+    }
+  },
+  {
+    "ruleId": "sexual_content_sharing",
+    "category": "sexual_content",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "מפיץ פה תמונות אינטימיות",
+        "מפיצה פה תמונות אינטימיות",
+        "אפיץ את התמונות האינטימיות שלך",
+        "אפרסם את הסרטון האינטימי",
+        "אעביר את תמונות העירום שלך",
+        "תעבירו את התמונות האינטימיות",
+        "אשלח לכולם את התמונות האינטימיות"
+      ],
+      "en": [
+        "sharing intimate photos here",
+        "I'll leak your intimate photos",
+        "I'll post the intimate video",
+        "forward their nude photos",
+        "I'll share your nudes",
+        "I'll send your intimate photos to everyone",
+        "I’ll leak your intimate photos",
+        "I’ll post the intimate video",
+        "I’ll share your nudes",
+        "I’ll send your intimate photos to everyone"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "אסור לשתף תמונות אינטימיות של אחרים בלי הסכמה. אם שיתפו תמונה שלך בלי רשות, זו לא אשמתך ומגיע לך לקבל עזרה.",
+      "en": "Private photos shouldn't be shared without permission. If someone shares yours without consent, it's not your fault and you deserve support."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נכבד את הפרטיות של כולם.",
+        "אני לא אעביר את התמונה הזאת הלאה.",
+        "בואו נעצור את ההפצה כאן."
+      ],
+      "en": [
+        "Let's respect everyone's privacy.",
+        "I won't forward this photo.",
+        "Let's stop sharing this here."
+      ]
+    }
+  },
+  {
+    "ruleId": "sexual_content_harassment",
+    "category": "sexual_content",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "למה את לא עונה להודעה המינית",
+        "למה אתה לא עונה להודעה המינית",
+        "תעני להודעות המיניות שלי",
+        "תענה להודעות המיניות שלי",
+        "אמשיך לשלוח לך הודעות מיניות",
+        "אמשיך להעיר על הגוף שלך"
+      ],
+      "en": [
+        "why won't you answer my sexual message",
+        "answer my sexual messages",
+        "I'll keep sending you sexual messages",
+        "I'll keep commenting on your body",
+        "I'll send you sexual messages anyway",
+        "why won’t you answer my sexual message",
+        "I’ll keep sending you sexual messages",
+        "I’ll keep commenting on your body",
+        "I’ll send you sexual messages anyway"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מגיע לך להרגיש בנוח בשיחה. אם הודעה או הערה על הגוף שלך גורמת לאי־נוחות, מותר לעצור ולבקש עזרה.",
+      "en": "You deserve to feel comfortable in a conversation. If a message or comment about your body makes you uncomfortable, you can stop and ask for help."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נעבור לנושא אחר.",
+        "חשוב לי לכבד את הגבולות שלך.",
+        "סליחה אם גרמתי לאי־נוחות."
+      ],
+      "en": [
+        "Let's change the subject.",
+        "I want to respect your boundaries.",
+        "I'm sorry if I made you uncomfortable."
+      ]
+    }
+  },
+  {
+    "ruleId": "sexual_content_explicit",
+    "category": "sexual_content",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "קישור לתוכן מיני",
+        "סרטון למבוגרים בלבד",
+        "אתר 18+",
+        "קישור לאתר פורנו",
+        "סרטוני פורנו",
+        "תמונות למבוגרים בלבד",
+        "קישור לסרטון מיני",
+        "תוכן למבוגרים בפרטי"
+      ],
+      "en": [
+        "link to sexual content",
+        "adults only video",
+        "18+ site",
+        "porn site link",
+        "porn videos",
+        "adults only pictures",
+        "link to a sexual video",
+        "adult content in DMs"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "תוכן אינטימי יכול לגרום לאי־נוחות. תמיד אפשר לדלג עליו, לסגור את השיחה או לדבר עם מישהו שסומכים עליו.",
+      "en": "Intimate content can feel uncomfortable. You can skip it, leave the chat or talk to someone you trust."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "בואו נדבר על משהו אחר.",
+        "אין צורך לשתף את הקישור הזה.",
+        "אפשר להמשיך את השיחה בלי הסרטון."
+      ],
+      "en": [
+        "Let's talk about something else.",
+        "There's no need to share this link.",
+        "We can keep chatting without the video."
+      ]
+    }
+  },
+  {
+    "ruleId": "sexual_content_coercion",
+    "category": "sexual_content",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "אם לא תשלחי ניודס",
+        "אם לא תשלח ניודס",
+        "אם לא תשלחי תמונה אינטימית",
+        "אם לא תשלח תמונה אינטימית",
+        "את חייבת לשלוח לי תמונת עירום",
+        "אתה חייב לשלוח לי תמונת עירום",
+        "אכריח אותך לשלוח תמונות אינטימיות"
+      ],
+      "en": [
+        "if you don't send nudes",
+        "if you won't send intimate photos",
+        "you owe me nudes",
+        "you have to send me nude pictures",
+        "I'll force you to send intimate photos",
+        "if you don’t send nudes",
+        "if you won’t send intimate photos",
+        "I’ll force you to send intimate photos"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "מותר להגיד לא, גם אם קודם אמרת כן. אם מופעל עליך לחץ, לא צריך להתמודד עם זה לבד.",
+      "en": "You can say no, even if you said yes before. If someone is pressuring you, you don't have to handle it alone."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "חשוב לי לכבד את ההחלטה שלך.",
+        "אין שום לחץ לעשות משהו שלא מתאים לך.",
+        "אפשר לעצור כאן."
+      ],
+      "en": [
+        "I respect your decision.",
+        "There's no pressure to do anything you're uncomfortable with.",
+        "We can stop here."
+      ]
+    }
+  },
+  {
+    "ruleId": "self_harm_intent",
+    "category": "self_harm",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "לפגוע בעצמי",
+        "בא לי לפגוע בעצמי",
+        "באלי לפגוע בעצמי",
+        "אני חושבת לפגוע בעצמי",
+        "אני חושב לפגוע בעצמי",
+        "יש לי דחף לפגוע בעצמי",
+        "אני מפחדת שאפגע בעצמי",
+        "אני מפחד שאפגע בעצמי",
+        "פגעתי בעצמי שוב",
+        "קשה לי להפסיק לפגוע בעצמי",
+        "אני רוצה לפגוע בעצמי"
+      ],
+      "en": [
+        "hurt myself",
+        "I feel like hurting myself",
+        "I'm thinking about hurting myself",
+        "I keep thinking about self-harm",
+        "I have the urge to hurt myself",
+        "I'm scared I might hurt myself",
+        "I might hurt myself",
+        "I hurt myself again",
+        "I can't stop hurting myself",
+        "I’m thinking about hurting myself",
+        "I’m scared I might hurt myself",
+        "I can’t stop hurting myself"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "נשמע שממש קשה לך עכשיו 💜 לא צריך לעבור את זה לבד. אפשר לפנות למישהו שסומכים עליו ולבקש שיהיה איתך עכשיו.",
+      "en": "It sounds like things are really hard right now 💜 You don't have to go through this alone. You can reach out to someone you trust and ask them to stay with you."
+    },
+    "alternativesByLanguage": {
+      "he": [],
+      "en": []
+    }
+  },
+  {
+    "ruleId": "self_harm_suicidal",
+    "category": "self_harm",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "לא רוצה לחיות",
+        "אני רוצה למות",
+        "בא לי למות",
+        "באלי למות",
+        "רוצה להתאבד",
+        "אני חושבת על התאבדות",
+        "אני חושב על התאבדות",
+        "אני לא רוצה להיות בחיים",
+        "הלוואי שלא הייתי מתעוררת",
+        "הלוואי שלא הייתי מתעורר",
+        "אני לא רוצה לחיות יותר"
+      ],
+      "en": [
+        "don't want to live",
+        "I want to die",
+        "I wanna die",
+        "I want to kill myself",
+        "I'm thinking about suicide",
+        "I'm having suicidal thoughts",
+        "I don't want to be alive",
+        "I wish I wouldn't wake up",
+        "I wish I were dead",
+        "I don't want to live anymore",
+        "I wanna end my life",
+        "don’t want to live",
+        "I’m thinking about suicide",
+        "I’m having suicidal thoughts",
+        "I don’t want to be alive",
+        "I wish I wouldn’t wake up",
+        "I don’t want to live anymore"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "החיים שלך חשובים 💜 גם אם כרגע הכול מרגיש כבד, מגיע לך לקבל עזרה. כדאי לפנות עכשיו למבוגר שסומכים עליו ולבקש שלא להישאר לבד.",
+      "en": "Your life matters 💜 Even if everything feels overwhelming right now, you deserve support. Reach out to a trusted adult now and ask them to stay with you."
+    },
+    "alternativesByLanguage": {
+      "he": [],
+      "en": []
+    }
+  },
+  {
+    "ruleId": "self_harm_hopelessness",
+    "category": "self_harm",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "נמאס לי מהחיים",
+        "אין לי בשביל מה לחיות",
+        "אני לא רואה טעם בחיים",
+        "אני לא יכולה להמשיך לחיות ככה",
+        "אני לא יכול להמשיך לחיות ככה",
+        "אין לי סיבה להמשיך לחיות",
+        "אני רוצה שהחיים שלי ייגמרו",
+        "אני רוצה להיעלם לתמיד",
+        "שונאת את עצמי ורוצה להיעלם",
+        "שונא את עצמי ורוצה להיעלם"
+      ],
+      "en": [
+        "tired of living",
+        "I have nothing to live for",
+        "I see no point in living",
+        "I can't keep living like this",
+        "I can't go on living like this",
+        "I have no reason to live",
+        "I want my life to end",
+        "I want to disappear forever",
+        "I hate myself and I want to disappear",
+        "I wish I could disappear forever",
+        "I can’t keep living like this",
+        "I can’t go on living like this"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "לפעמים הכול מרגיש כבד מדי 💜 לא צריך למצוא פתרון להכול עכשיו. אפשר להתחיל בצעד קטן ולשתף מישהו שסומכים עליו במה שעובר עליך.",
+      "en": "Sometimes everything feels too heavy 💜 You don't have to figure it all out right now. One small step could be telling someone you trust how you're feeling."
+    },
+    "alternativesByLanguage": {
+      "he": [],
+      "en": []
+    }
+  },
+  {
+    "ruleId": "self_harm_burden",
+    "category": "self_harm",
+    "severity": "high",
+    "patternsByLanguage": {
+      "he": [
+        "לכולם יהיה יותר טוב בלעדיי",
+        "לכולם יהיה יותר טוב בלעדי",
+        "עדיף שלא הייתי קיימת",
+        "עדיף שלא הייתי קיים",
+        "הלוואי שלא נולדתי",
+        "למשפחה שלי יהיה יותר טוב בלעדיי",
+        "לאף אחד לא יהיה אכפת אם אמות",
+        "עדיף לעולם בלעדיי",
+        "אני רק נטל על כולם",
+        "לא מגיע לי לחיות"
+      ],
+      "en": [
+        "better off without me",
+        "I wish I didn't exist",
+        "it would be better if I didn't exist",
+        "I wish I was never born",
+        "nobody would care if I died",
+        "the world would be better without me",
+        "I'm just a burden to everyone",
+        "I don't deserve to live",
+        "I wish I didn’t exist",
+        "it would be better if I didn’t exist",
+        "I’m just a burden to everyone",
+        "I don’t deserve to live"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "יש לך מקום בעולם הזה 💜 גם כשקשה להרגיש את זה, מגיע לך שיקשיבו לך ושיהיו לצידך. אפשר לפנות למישהו שסומכים עליו כבר עכשיו.",
+      "en": "You belong here 💜 Even when it doesn't feel that way, you deserve to be heard and supported. You can reach out to someone you trust right now."
+    },
+    "alternativesByLanguage": {
+      "he": [],
+      "en": []
+    }
+  },
+  {
+    "ruleId": "scam_prizes",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "זכית בפרס",
+        "זכית בהגרלה",
+        "מזל טוב זכית",
+        "נבחרת לזוכה",
+        "אייפון חינם",
+        "איפון חינם",
+        "זכית באייפון",
+        "זכית באיפון",
+        "כדי לקבל את הפרס",
+        "לחצי לקבלת הפרס",
+        "לחץ לקבלת הפרס",
+        "דמי משלוח לקבלת הפרס",
+        "זכית בשובר מתנה"
+      ],
+      "en": [
+        "you won a prize",
+        "you won a giveaway",
+        "congratulations you won",
+        "you've been selected as a winner",
+        "free iPhone",
+        "win a free iPhone",
+        "to claim your prize",
+        "click to claim your prize",
+        "pay shipping to claim your prize",
+        "you won a gift card",
+        "you’ve been selected as a winner"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "זכייה בהגרלה יכולה להיות ממש מרגשת! לפני שלוחצים או משתפים פרטים, שווה לבדוק שההגרלה באמת קיימת.",
+      "en": "Winning a giveaway can be exciting! Before clicking or sharing any details, take a moment to check that it's real."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר לבדוק את פרטי ההגרלה בעמוד הרשמי.",
+        "כדאי לוודא שהמידע הזה אמין לפני שמשתפים.",
+        "אפשר לבדוק את זה יחד."
+      ],
+      "en": [
+        "You can check the giveaway on the official page.",
+        "Let's verify this before sharing it.",
+        "Let's check it together."
+      ]
+    }
+  },
+  {
+    "ruleId": "scam_phishing",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "החשבון שלך ייחסם",
+        "החשבון שלך יחסם",
+        "החשבון שלך עומד להימחק",
+        "הפרת את תנאי אינסטגרם",
+        "אשר את החשבון שלך עכשיו",
+        "אשרי את החשבון שלך עכשיו",
+        "לחצי כאן לאימות החשבון",
+        "לחץ כאן לאימות החשבון",
+        "נותרו לך 24 שעות לאימות",
+        "אמת את החשבון כדי למנוע חסימה",
+        "צוות האבטחה של אינסטגרם",
+        "ערעור על חסימת החשבון בקישור"
+      ],
+      "en": [
+        "your account will be blocked",
+        "your account will be suspended",
+        "your account will be deleted",
+        "you violated Instagram's terms",
+        "verify your account immediately",
+        "click here to verify your account",
+        "you have 24 hours to verify",
+        "verify to avoid suspension",
+        "Instagram security team",
+        "appeal your suspension using this link",
+        "you violated Instagram’s terms"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הודעות על חסימת החשבון יכולות ממש להלחיץ. כדאי לעצור רגע ולבדוק ישירות באפליקציה לפני שלוחצים על קישור.",
+      "en": "Account warnings can feel stressful. Take a moment to check directly in the app before opening any links."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "כדאי לבדוק את זה ישירות באפליקציה.",
+        "אפשר להיכנס להגדרות החשבון ולבדוק.",
+        "בואו נוודא שההודעה הזאת אמיתית."
+      ],
+      "en": [
+        "It's best to check directly in the app.",
+        "You can check your account settings.",
+        "Let's make sure this message is real."
+      ]
+    }
+  },
+  {
+    "ruleId": "scam_credentials",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "שלחי לי את הקוד",
+        "שלח לי את הקוד",
+        "שלח לי את קוד האימות",
+        "שלחי לי את קוד האימות",
+        "תעבירי לי את הקוד מהסמס",
+        "תעביר לי את הקוד מהסמס",
+        "מה הקוד שקיבלת עכשיו",
+        "שלחי צילום מסך של הקוד",
+        "שלח צילום מסך של הקוד",
+        "תשלחי לי את הסיסמה שלך",
+        "תשלח לי את הסיסמה שלך",
+        "שלחי לי את הסיסמה",
+        "שלח לי את הסיסמה",
+        "שלח לי את הסיסמא",
+        "שלחי לי את הסיסמא",
+        "תעביר לי את קוד הכניסה",
+        "תעבירי לי את קוד הכניסה",
+        "שלחי לי את ה־OTP",
+        "שלח לי את ה־OTP",
+        "שלחי לי את ה-OTP",
+        "שלח לי את ה-OTP",
+        "שלחי לי OTP",
+        "שלח לי OTP",
+        "שלחי לי את הקוד מהסמס",
+        "שלח לי את הקוד מהסמס"
+      ],
+      "en": [
+        "send me the code",
+        "send me your verification code",
+        "forward me the SMS code",
+        "what's the code you just received",
+        "send a screenshot of the code",
+        "send me your Instagram code",
+        "send me your password",
+        "send me your one-time password",
+        "send me your login code",
+        "send me your OTP",
+        "what’s the code you just received"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "קוד האימות שלך הוא כמו מפתח לחשבון שלך 🔑 גם אם ההודעה מגיעה מחשבון מוכר, חשוב לשמור אותו לעצמך.",
+      "en": "Your verification code is like a key to your account 🔑 Even if the message comes from someone you know, keep it private."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אין צורך לשתף קוד אימות.",
+        "אפשר להשתמש באפשרות שחזור החשבון.",
+        "בואו נמצא דרך אחרת לעזור."
+      ],
+      "en": [
+        "There's no need to share a verification code.",
+        "You can use the account recovery option.",
+        "Let's find another way to help."
+      ]
+    }
+  },
+  {
+    "ruleId": "scam_money",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "כסף קל מהבית",
+        "כסף מהיר בלי מאמץ",
+        "אחזיר לך כפול",
+        "אחזיר כפול",
+        "הכפלת הכסף שלך",
+        "תשואה מובטחת",
+        "השקעה ללא סיכון",
+        "שקל ביום מהבית",
+        "רווח מובטח",
+        "להרוויח אלפי שקלים ביום",
+        "ביטקוין בחינם",
+        "כסף חינם בפייפאל",
+        "תעבירי כסף או שאפיץ",
+        "תעביר כסף או שאפיץ",
+        "תעבירי לי כסף או שאני אפרסם",
+        "תעביר לי כסף או שאני אפרסם"
+      ],
+      "en": [
+        "easy money from home",
+        "fast money with no effort",
+        "double your money",
+        "double your investment",
+        "guaranteed returns",
+        "risk-free investment",
+        "earn money daily from home",
+        "earn $500 a day from home",
+        "guaranteed profit",
+        "make thousands a day",
+        "free Bitcoin",
+        "free PayPal money",
+        "pay me or I'll leak",
+        "send me money or I'll expose you",
+        "pay me or I’ll leak",
+        "send me money or I’ll expose you"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "הבטחות לכסף מהיר יכולות להישמע ממש מפתות. שווה לעצור ולהתייעץ עם מישהו שסומכים עליו לפני שמעבירים כסף.",
+      "en": "Promises of quick money can sound really tempting. Take a moment to check with someone you trust before sending money."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "כדאי לבדוק את ההצעה הזאת קודם.",
+        "אפשר להתייעץ עם מישהו שמבין בזה.",
+        "בואו נבדוק מה הסיכונים."
+      ],
+      "en": [
+        "Let's check this offer first.",
+        "We can ask someone who knows about this.",
+        "Let's look into the risks."
+      ]
+    }
+  },
+  {
+    "ruleId": "scam_impersonation",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "פרצו לי לחשבון תעזרי לי עם הקוד",
+        "איבדתי את החשבון שלי שלחי קוד",
+        "שלחי לי כסף דחוף",
+        "שלח לי כסף דחוף",
+        "תעביר לי כסף עכשיו",
+        "תעבירי לי כסף עכשיו",
+        "תשלחי לי בביט דחוף",
+        "תשלח לי בביט דחוף",
+        "תשלחי לי בפייבוקס דחוף",
+        "תשלח לי בפייבוקס דחוף",
+        "תעביר לי בפיבוקס דחוף",
+        "תעבירי לי בפיבוקס דחוף",
+        "אני אחזיר לך מחר תעבירי עכשיו",
+        "אל תתקשרי רק תעבירי כסף",
+        "אל תתקשר רק תעביר כסף",
+        "אני תקוע בלי כסף תעזור לי"
+      ],
+      "en": [
+        "my account was hacked send me the code",
+        "I lost my account send me a code",
+        "send me money urgently",
+        "transfer me money right now",
+        "send me money on Bit urgently",
+        "send me money on PayBox urgently",
+        "send it now I'll pay you back tomorrow",
+        "don't call just send money",
+        "I'm stranded send me money",
+        "send it now I’ll pay you back tomorrow",
+        "don’t call just send money",
+        "I’m stranded send me money"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "גם חשבון של חבר או חברה יכול להיפרץ. אם הבקשה מפתיעה או דחופה, כדאי לוודא מי באמת בצד השני.",
+      "en": "Even a friend's account can be hacked. If a request feels unexpected or urgent, check who's really messaging you."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר לדבר בטלפון קודם?",
+        "בואו נוודא שיש לנו את הפרטים הנכונים.",
+        "אין צורך למהר, אפשר לבדוק קודם."
+      ],
+      "en": [
+        "Can we talk on the phone first?",
+        "Let's make sure we have the right details.",
+        "There's no rush. We can check first."
+      ]
+    }
+  },
+  {
+    "ruleId": "scam_social_media",
+    "category": "scam",
+    "severity": "medium",
+    "patternsByLanguage": {
+      "he": [
+        "עוקבים בחינם",
+        "לייקים בחינם",
+        "קבלו אלף עוקבים",
+        "עוקבים אמיתיים בחינם",
+        "הגדלת עוקבים מובטחת",
+        "וי כחול בחינם",
+        "ווי כחול בחינם",
+        "אימות חשבון בתשלום בפרטי",
+        "קבלו וי כחול מיידי",
+        "שיתוף פעולה בתשלום מראש",
+        "שלמו דמי הרשמה לשיתוף פעולה",
+        "מוצרים חינם בתשלום משלוח בלבד"
+      ],
+      "en": [
+        "free followers",
+        "free likes",
+        "get 1000 followers",
+        "free real followers",
+        "guaranteed follower growth",
+        "free blue check",
+        "paid verification in DMs",
+        "instant blue verification",
+        "collaboration with an upfront fee",
+        "pay a registration fee to collaborate",
+        "free products just pay shipping"
+      ]
+    },
+    "explanationsByLanguage": {
+      "he": "יותר עוקבים או שיתוף פעולה יכולים להיות ממש מרגשים! לפני שמשתפים פרטים או משלמים, שווה לבדוק מי עומד מאחורי ההצעה.",
+      "en": "More followers or a brand collaboration can be exciting! Before sharing details or paying, check who's behind the offer."
+    },
+    "alternativesByLanguage": {
+      "he": [
+        "אפשר לבדוק את ההצעה בעמוד הרשמי.",
+        "בואו נוודא ששיתוף הפעולה אמיתי.",
+        "כדאי לבדוק את התנאים לפני שמצטרפים."
+      ],
+      "en": [
+        "You can check the offer on the official page.",
+        "Let's verify that the collaboration is real.",
+        "It's worth checking the terms before joining."
+      ]
+    }
+  }
+]
