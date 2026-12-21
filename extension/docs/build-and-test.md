@@ -59,7 +59,8 @@ Then check that the extension may use its sites. Chrome sometimes turns them off
 
 4. On the extension's card, press "Details".
 5. Under "Site access", turn on both sites: `https://www.instagram.com/*` and `http://localhost:3000/*`.
-6. Refresh the Instagram tab (F5). The scanner only runs in pages loaded after this.
+6. Refresh every Instagram tab with Ctrl+Shift+R. The scanner only runs in pages loaded after this.
+   A tab that was open before the reload keeps the old script: it still shows badges, but reports fail.
 
 If no badge shows on real Instagram, check these two switches first. With the Instagram switch off
 the scanner does not run at all, and nothing on the page says so.
@@ -77,7 +78,7 @@ browser and use it like a user does: turn it on, get new rules, lose the connect
 The scanner tests (T11) also open Instagram addresses. The page does not come from Instagram: the test gives the
 browser one of the T10 fixtures (`test/fixtures`) with our own texts in it. Chrome still sees instagram.com, so it runs
 the scanner exactly like on the real site. This checks our code, not Instagram's real HTML: that is checked by hand
-on the real site (step 9 of the [scanner plan](scanner-plan.md)).
+on the real site (step 9 in [how the scanner works](scanner-plan.md)).
 
 ```
 test ── clicks and messages ──> extension in the browser ── requests ──> fake server

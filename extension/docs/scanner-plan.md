@@ -1,11 +1,13 @@
-# Scanner work plan (T11)
+# How the scanner works (T11)
 
 The scanner is the part that runs inside the Instagram page. It finds texts, checks them in the browser, shows the
 warnings, and tells the service worker (T12) what to count or report.
 
 **In scope:** the feed, posts (popup and full page), comments, DM messages and the DM draft, with Instagram in Hebrew
 and in English.
-**Not now:** the Reels tab.
+**Not now:** the Reels tab, and text inside images or videos.
+
+The flow is below, then what each file does, the steps we built it in, and a diagram at the end.
 
 ## How it works
 
@@ -17,6 +19,28 @@ Instagram changes the page
   -> show a badge or warning   UI kit (T13)
   -> count it, without text    MATCH_EVENT -> service worker (T12)
 ```
+
+## What each file does
+
+All the files are in `src/content/`. Each one has a test file next to it, and the selectors are tested in `test/`.
+
+| File | What it does |
+|---|---|
+| `index.ts` | The entry point. Chrome runs it in every instagram.com page. It only connects `contentScript.ts` to the real Chrome |
+| `contentScript.ts` | Talks to the service worker (T12): gets the rules and the on/off state, sends counts (`MATCH_EVENT`) and reports (`SEND_REPORT`), and shows the off reminder after 2.5 seconds |
+| `scanner.ts` | The scan loop. After every change in the page it reads the texts, checks the new ones, shows or removes badges, and counts each new detection once |
+| `pageTexts.ts` | Reads the page and returns every text to check, with its source, key and badge place. It takes @usernames out of the text. It only reads |
+| `selectors.ts` | Everything that depends on Instagram's HTML (T10). If Instagram changes its layout, this is the only file to fix |
+| `resultMemory.ts` | Remembers the result of each text in the page's memory, so a text that comes back is not checked or counted again |
+| `reports.ts` | The Report button. The only time a text leaves the page, and only after a click. A retry sends the same `submissionId` |
+| `draftChecker.ts` | The DM draft. Checks the typing box half a second after typing stops, and removes the warning at once when the text is fixed. It never writes in the box or blocks sending |
+| `draftBubble.ts` | Shows the draft warning as a floating bubble above the typing row. In the small chat window it comes out of the emoji side, outside the window |
+| `rulesNotice.ts` | The two notices in the page: no rules (with "Try again"), and protection is off (with "Turn on protection") |
+| `noticeTexts.ts` | The texts of those notices, in Hebrew and English |
+
+**Tips for testing in Chrome:**
+- After you reload the extension, press Ctrl+Shift+R in every Instagram tab. An old tab keeps the old script: it still shows badges, but it cannot send reports.
+- To see the off reminder again: turn protection off, reload the extension on `chrome://extensions`, and press Ctrl+Shift+R on Instagram. It shows once per browser session, and never after the user turned protection off herself in that session.
 
 ## Steps
 
@@ -30,8 +54,8 @@ Instagram changes the page
 | 6 | **Connect to T12:** get the rules, on/off, new rules without a page refresh, a notice with "retry" when there are no rules | Off means no scan and no badges. The notice does not block Instagram | Done |
 | 7 | **Build:** one file without imports, and `content_scripts` in the manifest | `build:ext` gives an extension that Chrome loads | Done |
 | 8 | **Browser tests** (Playwright) on a made-up page, in Hebrew and in English | `test:e2e` passes | Done |
-| 9 | **Real Instagram,** with the demo accounts, in Hebrew and in English | The EXT test cases in `docs/qa/test-cases.md` are filled in | |
-| 10 | **Guide:** this file becomes the guide of the scanner's flow | One guide, no separate plan | |
+| 9 | **Real Instagram,** with the demo accounts, in Hebrew and in English | The EXT test cases in `docs/qa/test-cases.md` are filled in | Done |
+| 10 | **Guide:** this file becomes the guide of the scanner's flow | One guide, no separate plan | Done |
 
 Steps 1 to 8 do not need Instagram. Step 9 is where we learn if the English page is really built like the Hebrew one.
 
