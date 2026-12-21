@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="mock.css"><title>Mock Instagram · Post popup</title></head>
+<body><nav><a href="/">Home</a><a href="/explore/">Explore</a><a href="feed.html">Feed</a><a href="post.html">Post</a><a href="dm.html">Direct</a><a href="/chani.demo/"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></nav>
+<main><article><div class="top"><div class="av"></div><a href="/noa.designs/">noa.designs</a></div><div class="img" style="background:#ffe9b8">🎨</div></article></main>
+<div role="dialog" class="dlg"><article>
+  <h2><a href="/noa.designs/">noa.designs</a></h2>
+  <h1 dir="auto">סיימתי את הפרויקט של הכיתה! 🎉</h1>
+  <ul id="comments">
+    <li><h3><a href="/tal_s/">tal_s</a></h3><span dir="auto">וואו מדהים, כל הכבוד!</span><a href="/p/Cdemo123/c/1001/"><time>2w</time></a></li>
+    <li><h3><a href="/omer.b/">omer.b</a></h3><span dir="auto">המלך של הכיתה 👑</span><a href="/p/Cdemo123/c/1002/"><time>2w</time></a></li>
+    <li><h3><a href="/user_a/">user_a</a></h3><span dir="auto">דנה את מטומטמת, איך לא התביישת לפרסם את זה</span><a href="/p/Cdemo123/c/1003/"><time>1w</time></a></li>
+    <li><h3><a href="/maya_k/">maya_k</a></h3><span dir="auto">This song kills, love it!</span><a href="/p/Cdemo123/c/1004/"><time>5d</time></a></li>
+    <li><h3><a href="/user_b/">user_b</a></h3><span dir="auto">you are so stupid, nobody likes you</span><a href="/p/Cdemo123/c/1005/"><time>3d</time></a></li>
+  </ul>
+  <button class="more" id="more">View more comments</button> <a href="feed.html">Close</a>
+</article></div>
+<script>
+// Simulates lazy loading: a comment that appears after the page loaded.
+document.getElementById('more').onclick=function(){
+  var li=document.createElement('li');
+  li.innerHTML='<h3><a href="/user_new/">user_new</a></h3><span dir="auto"></span><a href="/p/Cdemo123/c/1006/"><time>now</time></a>';
+  li.querySelector('span').textContent='shut up, you are such an idiot';
+  document.getElementById('comments').append(li);this.remove();
+};
+</script></body></html>

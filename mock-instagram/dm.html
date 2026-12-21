@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="mock.css"><title>Mock Instagram · Direct</title></head>
+<body><nav><a href="/">Home</a><a href="/explore/">Explore</a><a href="feed.html">Feed</a><a href="post.html">Post</a><a href="dm.html">Direct</a><a href="/chani.demo/"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></nav>
+<section class="chat">
+  <header><a href="/demo_friend/"><h2>demo_friend</h2></a></header>
+  <div class="msgs" id="msgs">
+    <div role="group"><div role="article"><span dir="auto"><div dir="auto">היי, מה קורה? ראית את שיעורי הבית?</div></span></div><svg aria-label="Reply to message from demo_friend" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+    <div role="group" class="me"><div role="article"><span dir="auto"><div dir="auto">היי! כן, עוד לא התחלתי 😅</div></span></div><svg aria-label="Reply to message from chani.demo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+    <div role="group"><div role="article"><span dir="auto"><div dir="auto">מה הכתובת שלך? תשלחי לי איפה את גרה ומה הטלפון</div></span></div><svg aria-label="Reply to message from demo_friend" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+    <div role="group" class="me"><div role="article"><span dir="auto"><div dir="auto">למה אתה שואל?</div></span></div><svg aria-label="Reply to message from chani.demo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+    <div role="group"><div role="article"><span dir="auto"><div dir="auto">hey, did you finish the english homework?</div></span></div><svg aria-label="Reply to message from demo_friend" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+    <div role="group"><div role="article"><span dir="auto"><div dir="auto">what's your home address? send me where you live</div></span></div><svg aria-label="Reply to message from demo_friend" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg></div>
+  </div>
+  <div class="composer">
+    <div role="textbox" contenteditable="true" spellcheck="true" dir="auto" aria-label="Message" aria-placeholder="Message..."><p><br></p></div>
+    <button type="button" id="send">Send</button>
+  </div>
+</section>
+<script>
+var box=document.querySelector('[role=textbox]'),msgs=document.getElementById('msgs');
+function send(){
+  var t=box.innerText.trim();if(!t)return;
+  var g=document.createElement('div');g.setAttribute('role','group');g.className='me';
+  g.innerHTML='<div role="article"><span dir="auto"><div dir="auto"></div></span></div><svg aria-label="Reply to message from chani.demo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/></svg>';
+  g.querySelector('[dir=auto] [dir=auto]').textContent=t;msgs.append(g);box.innerHTML='<p><br></p>';msgs.scrollTop=msgs.scrollHeight;
+}
+document.getElementById('send').onclick=send;
+box.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+</script></body></html>
