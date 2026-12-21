@@ -1,12 +1,33 @@
-# mock-instagram (T18)
 
-Run from this folder: `npx serve .` then open http://localhost:3000/feed.html and /dm.html
+C:\Users\USER\OneDrive\שולחן העבודה\פרויקטים\HACKATON\BeSafe-hackathon-queenB\BeSafe-hackathon-queenB\mock-instagram>ren chaeck-selectors.test.mjs check-selectors.test.mjs
 
-Dev only: add `http://localhost:3000/*` to the extension's allowed pages (dev build only).
+C:\Users\USER\OneDrive\שולחן העבודה\פרויקטים\HACKATON\BeSafe-hackathon-queenB\BeSafe-hackathon-queenB\mock-instagram>dir
+ Volume in drive C has no label.
+ Volume Serial Number is 76AC-9228
 
-Surfaces: feed captions + comments (`article ul li`), comments added later via "View more comments",
-DM history (`[role=row] div[dir=auto]`), DM input (`[role=textbox][contenteditable]`).
-All names and texts are made up. D1 = feed comment, D2 = type an angry message in the DM box, D3 = incoming address request in dm.html.
+ Directory of C:\Users\USER\OneDrive\שולחן העבודה\פרויקטים\HACKATON\BeSafe-hackathon-queenB\BeSafe-hackathon-queenB\mock-instagram
 
-IMPORTANT: the DOM is modeled on Instagram, not copied from T10. Compare with extension/src selectors
-(and Eden's fixtures) and align the tags/attributes if the extension misses a surface.
+12/21/2026  12:39 PM    <DIR>          .
+12/21/2026  10:56 AM    <DIR>          ..
+12/21/2026  12:29 PM             2,075 check-selectors.test.mjs
+12/21/2026  12:33 PM             3,200 dm.html
+12/21/2026  12:30 PM             1,691 feed.html
+12/21/2026  12:27 PM             2,698 mock.css
+12/21/2026  12:30 PM             2,286 post.html
+12/21/2026  12:34 PM               734 README.md
+               6 File(s)         12,684 bytes
+               2 Dir(s)  21,815,803,904 bytes free
+
+C:\Users\USER\OneDrive\שולחן העבודה\פרויקטים\HACKATON\BeSafe-hackathon-queenB\BeSafe-hackathon-queenB\mock-instagram>cd ..
+
+C:\Users\USER\OneDrive\שולחן העבודה\פרויקטים\HACKATON\BeSafe-hackathon-queenB\BeSafe-hackathon-queenB>node --test mock-instagram/check-selectors.test.mjs
+✔ feed: captions and post codes (112.4216ms)
+✔ post popup: caption, comments and badge spots (20.8573ms)
+✔ DM: messages, direction, draft and chat user (25.0533ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0

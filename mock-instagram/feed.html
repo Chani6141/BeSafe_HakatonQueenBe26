@@ -1,56 +1,21 @@
 <!doctype html>
-<html lang="he" dir="auto">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mock Instagram · Feed (dev harness)</title>
-<link rel="stylesheet" href="mock.css">
-</head>
-<body>
-<nav><b>Instagram (mock)</b><a href="feed.html">Feed</a><a href="dm.html">Direct</a></nav>
-<main role="main">
-
+<html lang="he"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="mock.css"><title>Mock Instagram · Feed</title></head>
+<body><nav><a href="/">Home</a><a href="/explore/">Explore</a><a href="feed.html">Feed</a><a href="post.html">Post</a><a href="dm.html">Direct</a><a href="/chani.demo/"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a></nav>
+<main>
 <article>
-  <header><div class="av"></div><a href="#"><b>noa.designs</b></a></header>
-  <div class="img" style="background:#ffe9b8">🎨</div>
-  <ul>
-    <li><a href="#">noa.designs</a><span dir="auto">סיימתי את הפרויקט של הכיתה! 🎉</span></li>
-    <li><a href="#">tal_s</a><span dir="auto">וואו מדהים, כל הכבוד!</span></li>
-    <li><a href="#">omer.b</a><span dir="auto">המלך של הכיתה 👑</span></li>
-    <li><a href="#">user_a</a><span dir="auto">דנה את מטומטמת, איך לא התביישת לפרסם את זה</span></li>
-  </ul>
-  <button class="more" data-load="he">View more comments</button>
+  <div class="top"><div class="av"></div><a href="/noa.designs/">noa.designs</a></div>
+  <a href="/p/Cdemo123/"><div class="img" style="background:#ffe9b8">🎨</div></a>
+  <div class="cap"><a href="/noa.designs/">noa.designs</a> <span dir="auto"><div><span dir="auto">סיימתי את הפרויקט של הכיתה! 🎉</span></div></span></div>
+  <a href="post.html">View all comments</a>
 </article>
-
 <article>
-  <header><div class="av"></div><a href="#"><b>dan.beats</b></a></header>
-  <div class="img" style="background:#d6e8ff">🎧</div>
-  <ul>
-    <li><a href="#">dan.beats</a><span dir="auto">New playlist for the weekend</span></li>
-    <li><a href="#">maya_k</a><span dir="auto">This song kills, love it!</span></li>
-    <li><a href="#">user_b</a><span dir="auto">you are so stupid, nobody likes you</span></li>
-  </ul>
-  <button class="more" data-load="en">View more comments</button>
+  <div class="top"><div class="av"></div><a href="/dan.beats/">dan.beats</a></div>
+  <a href="/p/Cdemo456/"><div class="img" style="background:#d6e8ff">🎧</div></a>
+  <div class="cap"><a href="/dan.beats/">dan.beats</a> <span dir="auto"><div><span dir="auto">New playlist for the weekend. you are so stupid if you skip track 3</span></div></span></div>
 </article>
-
 <article>
-  <header><div class="av"></div><a href="#"><b>yael.cooks</b></a></header>
-  <div class="img" style="background:#ffd9d9">🍰</div>
-  <ul>
-    <li><a href="#">yael.cooks</a><span dir="auto">עוגת שוקולד ליום ההולדת של אמא</span></li>
-    <li><a href="#">shir_l</a><span dir="auto">נראה טעים, תשלחי מתכון?</span></li>
-  </ul>
+  <div class="top"><div class="av"></div><a href="/yael.cooks/">yael.cooks</a></div>
+  <a href="/p/Cdemo789/"><div class="img" style="background:#ffd9d9">🍰</div></a>
+  <div class="cap"><a href="/yael.cooks/">yael.cooks</a> <span dir="auto"><div><span dir="auto">עוגת שוקולד ליום ההולדת של אמא</span></div></span></div>
 </article>
-
-</main>
-<script>
-// Simulates Instagram's lazy loading: new comments appear after the page loaded.
-const extra={he:"את כזאת מכוערת, כולם צוחקים עליך",en:"shut up, you are such an idiot"};
-document.querySelectorAll('button.more').forEach(b=>b.addEventListener('click',()=>{
-  const li=document.createElement('li');
-  li.innerHTML='<a href="#">user_new</a><span dir="auto"></span>';
-  li.lastChild.textContent=extra[b.dataset.load];
-  b.previousElementSibling.append(li);b.remove();
-}));
-</script>
-</body>
-</html>
+</main></body></html>
