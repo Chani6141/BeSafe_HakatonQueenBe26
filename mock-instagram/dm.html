@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="he" dir="auto">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock Instagram · Direct (dev harness)</title>
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<nav><b>Instagram (mock)</b><a href="feed.html">Feed</a><a href="dm.html">Direct</a></nav>
+<div class="chat">
+  <div class="msgs" id="msgs" role="grid" aria-label="Messages">
+    <div role="row"><div dir="auto">היי, מה קורה? ראית את השיעורי בית?</div></div>
+    <div role="row" class="me"><div dir="auto">היי! כן, עוד לא התחלתי 😅</div></div>
+    <div role="row"><div dir="auto">מה הכתובת שלך? תשלחי לי איפה את גרה ומה הטלפון</div></div>
+    <div role="row" class="me"><div dir="auto">למה אתה שואל?</div></div>
+    <div role="row"><div dir="auto">hey, did you finish the english homework?</div></div>
+    <div role="row"><div dir="auto">what's your home address? send me where you live</div></div>
+  </div>
+  <div class="composer">
+    <div role="textbox" contenteditable="true" spellcheck="true" dir="auto"
+         aria-label="Message" aria-placeholder="Message..." data-lexical-editor="true"></div>
+    <button type="button" id="send">Send</button>
+  </div>
+</div>
+<script>
+const box=document.querySelector('[role=textbox]'),msgs=document.getElementById('msgs');
+function send(){
+  const t=box.innerText.trim(); if(!t) return;
+  const row=document.createElement('div');row.setAttribute('role','row');row.className='me';
+  const d=document.createElement('div');d.dir='auto';d.textContent=t;row.append(d);
+  msgs.append(row);box.textContent='';msgs.scrollTop=msgs.scrollHeight;
+}
+document.getElementById('send').onclick=send;
+box.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+</script>
+</body>
+</html>
