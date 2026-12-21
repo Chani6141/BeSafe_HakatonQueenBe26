@@ -3,6 +3,7 @@ import { mock, test } from 'node:test';
 import type { Express } from 'express';
 import request from 'supertest';
 import { InternalErrorSchema } from '@besafe/shared';
+import { adminSettings } from './helpers/adminSettings';
 
 function loadApp(checkDatabase: () => Promise<void>): Express {
     // Load the real route without loading environment files or starting Prisma.
@@ -12,7 +13,7 @@ function loadApp(checkDatabase: () => Promise<void>): Express {
     const saved = [config, db, app].map(path => [path, require.cache[path]] as const);
 
     try {
-        require.cache[config] = { exports: { config: { DASHBOARD_ORIGIN: 'https://example.test' } } } as NodeModule;
+        require.cache[config] = { exports: { config: { DASHBOARD_ORIGIN: 'https://example.test', ...adminSettings } } } as NodeModule;
         require.cache[db] = { exports: { checkDatabase } } as NodeModule;
         delete require.cache[app];
         return require(app).default;

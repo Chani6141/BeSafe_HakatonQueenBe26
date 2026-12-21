@@ -4,6 +4,7 @@ import express, { type RequestHandler } from 'express';
 import request from 'supertest';
 import { AdminRuleUpdateSchema, ReportRequestSchema } from '@besafe/shared';
 import { validateBody } from '../src/middleware/validateBody';
+import { adminSettings } from './helpers/adminSettings';
 
 const limit = 192 * 1024;
 const invalidInput = { error: { code: 'INVALID_INPUT', message: 'Invalid request.' } };
@@ -33,7 +34,7 @@ function loadTestApp(): express.Express {
         return router;
     });
     try {
-        require.cache[config] = { exports: { config: { DASHBOARD_ORIGIN: 'https://example.test' } } } as NodeModule;
+        require.cache[config] = { exports: { config: { DASHBOARD_ORIGIN: 'https://example.test', ...adminSettings } } } as NodeModule;
         require.cache[db] = { exports: {} } as NodeModule;
         delete require.cache[appPath];
         return require(appPath).default;
