@@ -35,18 +35,19 @@ export function createAdminApi(deps: AdminDeps) {
         return new ApiError(401);
     };
 
-    // Runs before the body is read: a refused address learns nothing about the password.
+    // Runs in the gate, before the body is read or parsed: a refused address learns nothing about
+    // the password, and malformed or oversized JSON cannot get a 400 instead of the refusal.
     const loginGuard: RequestHandler = (req, res, next) => {
         const wait = limiter.check(keyOf(req));
         next(wait ? refuse(res, wait) : undefined);
     };
 
-    // Every /admin and /admin/* request needs a valid session, except POST /admin/session.
-    // This is the default for anything registered under /admin later: a new route is
+    // Every /admin and /admin/* request needs a valid session, except POST /admin/session,
+    // which only has to pass the sign-in lock. This is the default for anything registered under /admin later: a new route is
     // protected without having to remember to add the check.
     const needSession = requireSession(sessions);
     const gate: RequestHandler = (req, res, next) =>
-        req.method === 'POST' && req.path === '/session' ? next() : needSession(req, res, next);
+        req.method === 'POST' && req.path === '/session' ? loginGuard(req, res, next) : needSession(req, res, next);
 
     function protect(app: Express) {
         // Mounted like the routes (same path matching), so no /admin route can be reached around it.
@@ -56,7 +57,7 @@ export function createAdminApi(deps: AdminDeps) {
     // Sign in. Wrong or missing password: 401 or 400, never a hint about which part was wrong.
     // Only wrong passwords count as failures; malformed bodies (400) do not.
     function routes(app: Express) {
-        app.post('/admin/session', loginGuard, validateBody(AdminLoginRequestSchema), (req, res) => {
+        app.post('/admin/session', validateBody(AdminLoginRequestSchema), (req, res) => {
             const key = keyOf(req);
 
             if (!passwordMatches(req.body.password)) {

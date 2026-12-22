@@ -27,7 +27,7 @@ const listReports = `
     ), total AS (
         SELECT count(*)::int AS n FROM filtered
     ), page AS (
-        SELECT * FROM filtered ORDER BY "createdAt" DESC, "eventId" COLLATE "C" LIMIT $7::int OFFSET $8::int
+        SELECT * FROM filtered ORDER BY "createdAt" DESC, "eventId" COLLATE "C" LIMIT $7::int OFFSET $8::bigint
     )
     SELECT total.n AS total, page."eventId", ${timestamp('page."createdAt"')} AS "createdAt",
            page.source, page.language, page.severity,

@@ -427,3 +427,12 @@ test('No contact detail or cookie reaches the logs', async context => {
         assert.ok(!everything.includes(leaked), leaked);
     }
 });
+
+test('Offsets above the 32-bit integer range give an empty page with the right total, not a 500', async () => {
+    for (const offset of [2147483647, 2147483648, 4294967296, Number.MAX_SAFE_INTEGER]) {
+        const response = await reports(`?reportedOnly=false&limit=5&offset=${offset}`).expect(200);
+        assert.deepEqual(response.body, { total: 12, items: [] }, String(offset));
+    }
+    assert.deepEqual((await reports(`?offset=${Number.MAX_SAFE_INTEGER}`).expect(200)).body, { total: 5, items: [] });
+    await reports(`?offset=${Number.MAX_SAFE_INTEGER + 1}`).expect(400, invalid);
+});

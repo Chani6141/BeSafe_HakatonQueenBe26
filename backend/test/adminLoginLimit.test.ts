@@ -116,3 +116,32 @@ test('Only 204, 400 and 401 are ever used, so the contract has no new status', a
     seen.add((await signIn('192.0.2.52', 1)).status);
     assert.deepEqual([...seen].sort(), [204, 400, 401]);
 });
+
+// The lock is checked in the admin gate, before the JSON body is parsed.
+const rawSignIn = (ip: string, body: string) =>
+    request(t.app).post('/admin/session').set('X-Forwarded-For', ip).set('Content-Type', 'application/json').send(body);
+const oversized = JSON.stringify({ password: 'x'.repeat(192 * 1024) });
+
+test('A locked address gets the lock answer for malformed and oversized JSON, not a 400', async () => {
+    clock = started + 6_000_000;
+    await lock('192.0.2.60');
+    for (const body of ['{"password":', 'not json', oversized]) {
+        const response = await rawSignIn('192.0.2.60', body).expect(401);
+        assert.deepEqual(response.body, unauthenticated);
+        assert.equal(retryAfter(response), '900');
+        assert.equal(response.headers['set-cookie'], undefined);
+    }
+});
+
+test('An address that is not locked still gets 400 for malformed and oversized JSON, and it is not counted', async () => {
+    clock = started + 7_000_000;
+    for (let i = 0; i < 6; i++) {
+        for (const body of ['{"password":', 'not json', oversized]) {
+            const response = await rawSignIn('192.0.2.61', body).expect(400);
+            assert.deepEqual(response.body, invalid);
+            assert.equal(retryAfter(response), undefined);
+        }
+    }
+    for (let i = 0; i < 4; i++) assert.equal(retryAfter(await wrong('192.0.2.61').expect(401)), undefined);
+    assert.equal(retryAfter(await wrong('192.0.2.61').expect(401)), '900');
+});
