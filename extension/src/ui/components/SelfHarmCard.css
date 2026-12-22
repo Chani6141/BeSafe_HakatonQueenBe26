@@ -1,18 +1,18 @@
 /*
- * self_harm support card (design 4). Sizes, radii, colors and weights are exact from the
- * original HTML export. Warm purple, never red: support, not a warning.
- * The "incoming" frame is `.popover--support` (ExplanationPopover.css); the "draft" frame is
- * `.support--draft` below. Both lay their children out as a column with a 12px gap.
+ * self_harm support card. Warm purple, never red: support, not a warning.
+ * CHANGED FROM DESIGN 4 (Eden, 21 December 2026): a compact help list, smaller than the design,
+ * so it does not feel aggressive. The "incoming" frame is `.popover--support`
+ * (ExplanationPopover.css); the "draft" frame is `.support--draft` below.
  */
 .support--draft {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 8px;
+  padding: 12px 14px;
   border: 1px solid var(--w-border);
   border-radius: var(--w-radius-card);
   background: var(--w-surface);
-  box-shadow: var(--w-shadow-composer);
+  box-shadow: 0 6px 20px rgba(46, 12, 70, 0.12);
 }
 
 .support__header {
@@ -25,16 +25,12 @@
 .support__title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
-  font-size: var(--w-fs-heading);
+  font-size: var(--w-fs-title);
   font-weight: 600;
   line-height: 1.3;
   color: var(--w-support-fg);
-}
-
-.support--draft .support__title {
-  font-size: var(--w-fs-title);
 }
 
 .support__heart {
@@ -46,8 +42,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--w-close-size);
-  height: var(--w-close-size);
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--w-radius-xs);
@@ -56,81 +52,83 @@
 }
 
 .support__body {
-  font-size: var(--w-fs-body);
-  line-height: 1.55;
+  font-size: var(--w-fs-label);
+  line-height: 1.5;
   color: var(--w-text-body);
 }
 
-/* Incoming: ERAN and SAHAR as two-line rows. */
+.support__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* One row per way to get help: icon, name and description, and a small action. */
 .support__row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border: 1px solid var(--w-primary);
-  border-radius: var(--w-radius-control);
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: var(--w-radius-row);
+  background: var(--w-tint);
+  color: var(--w-text-body);
   text-decoration: none;
 }
 
-.support__row--primary {
-  background: var(--w-primary);
-  color: var(--w-on-primary);
-}
-
-.support__row--secondary {
+.support__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   background: var(--w-surface);
-  color: var(--w-primary);
+  color: var(--w-support-fg);
 }
 
 .support__row-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  min-width: 0;
 }
 
 .support__row-name {
-  font-size: var(--w-fs-title);
+  font-size: var(--w-fs-label);
   font-weight: 600;
 }
 
 .support__row-description {
   font-size: var(--w-fs-small);
-}
-
-.support__row--primary .support__row-description {
-  opacity: 0.9;
-}
-
-.support__row--secondary .support__row-description {
   color: var(--w-text-secondary);
 }
 
-/* Draft: two compact buttons side by side. */
-.support__actions {
-  display: flex;
-  gap: 8px;
+.support__action {
+  flex: none;
+  padding: 4px 11px;
+  border-radius: var(--w-radius-xs);
+  background: var(--w-primary);
+  color: var(--w-on-primary);
+  font-size: var(--w-fs-small);
+  font-weight: 600;
 }
 
-.support__button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  height: var(--w-button-height);
-  border: 1px solid var(--w-primary);
-  border-radius: var(--w-radius-control);
-  font-size: var(--w-fs-body);
-  font-weight: 600;
+.support__emergency {
+  align-self: center;
+  font-size: 11.5px;
+  color: var(--w-text-secondary);
   text-decoration: none;
 }
 
-.support__button--primary {
-  background: var(--w-primary);
-  color: var(--w-on-primary);
+.support__row:hover .support__action,
+.support__row:focus-visible .support__action {
+  background: #5e3a80;
 }
 
-.support__button--secondary {
-  background: var(--w-surface);
-  color: var(--w-primary);
+.support__row:focus-visible,
+.support__emergency:focus-visible,
+.support__close:focus-visible {
+  outline: 2px solid var(--w-primary);
+  outline-offset: 2px;
 }

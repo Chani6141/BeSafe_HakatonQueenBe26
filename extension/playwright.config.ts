@@ -20,5 +20,14 @@ export default defineConfig({
       testIgnore: "fakeServer.test.ts",
       dependencies: ["build"],
     },
+    // `npm run test:e2e:show`: the same tests in a window you can watch, slowly enough to follow.
+    {
+      name: "show",
+      testMatch: "*.test.ts",
+      testIgnore: "fakeServer.test.ts",
+      dependencies: ["build"],
+      timeout: 180_000,
+      use: { headless: false, launchOptions: { slowMo: 700 } },
+    },
   ],
 });

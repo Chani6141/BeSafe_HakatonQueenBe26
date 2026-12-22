@@ -3,6 +3,7 @@ import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared"
 import mockRules from "../../../docs/mocks/rules.response.json";
 import mockEvent from "../../../docs/mocks/event.request.json";
 import mockReport from "../../../docs/mocks/report.request.json";
+import type { ExtensionStatus } from "../messages";
 import { ApiError, type Api } from "./api";
 import { createFakeChrome } from "./fakeChrome";
 import { mockApi } from "./mockApi";
@@ -31,7 +32,8 @@ afterEach(() => {
 const turnOn = () => worker.answer({ type: "SET_ENABLED", enabled: true });
 const turnOff = () => worker.answer({ type: "SET_ENABLED", enabled: false });
 const getRules = () => worker.answer({ type: "GET_RULES" });
-const getStatus = () => worker.answer({ type: "GET_STATUS" });
+const getStatus = () => worker.answer({ type: "GET_STATUS" }) as Promise<ExtensionStatus>;
+const offReminder = () => worker.answer({ type: "OFF_REMINDER" });
 const refresh = () => worker.answer({ type: "REFRESH_RULES" });
 const sendReport = () => worker.answer({ type: "SEND_REPORT", report });
 const match = (eventId: string) => worker.answer({ type: "MATCH_EVENT", event: { ...event, eventId } });
@@ -168,6 +170,34 @@ describe("rules", () => {
     await chrome.alarms.clear(REFRESH_ALARM);
     await worker.restoreRefreshAlarm();
     expect(chrome.alarms.create).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("off reminder", () => {
+  it("off since before: yes once, for all the tabs together", async () => {
+    await expect(Promise.all([offReminder(), offReminder()])).resolves.toEqual([true, false]);
+    await expect(offReminder()).resolves.toBe(false);
+  });
+
+  it("is remembered by a new service worker, until the browser closes", async () => {
+    await offReminder();
+    await expect(createWorker(api).answer({ type: "OFF_REMINDER" })).resolves.toBe(false);
+  });
+
+  it("never right after she turned it off", async () => {
+    await turnOn();
+    await turnOff();
+    await expect(offReminder()).resolves.toBe(false);
+  });
+
+  it("never when on", async () => {
+    await turnOn();
+    await expect(offReminder()).resolves.toBe(false);
+  });
+
+  it("sends nothing to the server", async () => {
+    await offReminder();
+    expect(requests()).toBe(0);
   });
 });
 

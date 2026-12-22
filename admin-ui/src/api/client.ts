@@ -47,9 +47,9 @@ export type TransportRequest = {
 export type TransportResponse = { status: number; body?: unknown };
 
 /**
- * The seam between the client and "the network". Today the only implementation is the mock
- * (mockTransport.ts); the real fetch-based one belongs to the integration step, after the Admin
- * API exists, and plugs in here.
+ * The seam between the client and "the network". Two implementations: the in-memory mock
+ * (mockTransport.ts, for `npm run dev` and tests) and the real same-origin `fetch` one
+ * (fetchTransport.ts, used by the production build).
  */
 export type Transport = (request: TransportRequest) => Promise<TransportResponse>;
 

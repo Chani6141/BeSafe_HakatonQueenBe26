@@ -1,24 +1,26 @@
 # T02 · Demo test accounts and seeded content
 
 Covers: T02 (test accounts, demo backup ladder step 1) · Feeds: T10 (selectors), D1–D3 demo scenarios
-Owner: Eden · Last updated: 2026-12-16
+Owner: Eden · Last updated: 2026-12-20
 
 - Username: besafe_demo_account_1
 - Profile name: demo-account-1
 - Password: Available in the team password manager
 - Entry name: BeSafe – Instagram Demo – Noa
 
-**Status:** for now, this is our only demo account (Account A below). Account B does not exist yet. We will create it
-only if we need it.
+**Status:** both accounts exist. Account B (`besafe_demo_account_2`) was set up on 20 December 2026 from an old test
+account of Eden's. Account A was suspended for a few hours on 20 December 2026 and came back after an appeal. Log in
+only from a phone or a normal browser, never from a browser opened by Playwright or another test tool.
 
 ## 1. The accounts
 
 | | Account A (protected user) | Account B (the "other side") |
 | --- | --- | --- |
-| Instagram username | `besafe_demo_account_1` | `besafe_demo_b` |
-| Connected to | Noa's phone number (ask Noa for login codes) | `besafe.hackathon2026+demo2@gmail.com` (email) |
+| Instagram username | `besafe_demo_account_1` | `besafe_demo_account_2` |
+| Profile name | `demo-account-1` | `demo-account-2` |
+| Connected to | Noa's phone number (ask Noa for login codes) | Eden's old test account (ask Eden for login codes) |
 | Role | The extension runs on this account ("Noya" in the demo) | Writes the comments and DMs that A receives |
-| Password | Password manager → `BeSafe – Instagram Demo – Noa` | Password manager → `BeSafe – IG demo B` |
+| Password | Password manager → `BeSafe – Instagram Demo – Noa` | Ask Eden |
 
 **Why two accounts:** they let us test real communication between two people (comments and incoming DMs from
 another user), and test the typing line (composer) inside a chat with someone else.

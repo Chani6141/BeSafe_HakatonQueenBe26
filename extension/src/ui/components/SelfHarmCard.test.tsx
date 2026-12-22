@@ -51,16 +51,17 @@ describe.each(["en", "he"] as const)("SelfHarmCard (%s)", (language) => {
   });
 
   describe("draft (the person's own DM)", () => {
-    it("shows the supportive message and ERAN, without Report, rewrites or the row descriptions", () => {
+    it("shows the supportive message and the help list, without Report or rewrites", () => {
       render(<SelfHarmComposerCard language={language} />);
       const region = screen.getByRole("region", { name: text.dialogLabel });
       const card = within(region);
       expect(card.getByText(text.draft.title)).toBeVisible();
       expect(card.getByText(text.draft.body)).toBeVisible();
-      expect(card.getByRole("link", { name: text.eran.name })).toHaveAttribute("href", "tel:1201");
+      expect(card.getByRole("link", { name: new RegExp(text.eran.description) })).toHaveAttribute("href", "tel:1201");
+      expect(card.getByText(text.adult.name)).toBeVisible();
+      expect(card.getByText(text.adult.description)).toBeVisible();
       expect(card.queryByRole("button", { name: messages.report.default })).not.toBeInTheDocument();
       expect(card.queryByRole("button", { name: messages.composer.copy })).not.toBeInTheDocument();
-      expect(card.queryByText(text.eran.description)).not.toBeInTheDocument();
     });
 
     it("the X calls onDismiss", async () => {
@@ -85,36 +86,34 @@ describe.each(["en", "he"] as const)("SelfHarmCard (%s)", (language) => {
       await user.tab();
       expect(screen.getByRole("button", { name: text.close })).toHaveFocus();
       await user.tab();
-      expect(screen.getByRole("link", { name: text.eran.name })).toHaveFocus();
+      expect(screen.getByRole("link", { name: new RegExp(text.eran.description) })).toHaveFocus();
     });
   });
 
   describe("SAHAR, always shown next to ERAN", () => {
-    it("incoming: a row with the official link, opened in a new tab, after ERAN", () => {
-      render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
+    it.each(["incoming", "draft"] as const)("%s: a row with the official link, opened in a new tab, after ERAN", (variant) => {
+      render(<SelfHarmCard language={language} variant={variant} onClose={() => {}} />);
       const row = screen.getByRole("link", { name: new RegExp(text.sahar.description) });
       expect(row).toHaveTextContent(text.sahar.name);
+      expect(row).toHaveTextContent(text.sahar.action);
       expect(row).toHaveAttribute("href", SAHAR);
       expect(row).toHaveAttribute("target", "_blank");
       expect(row).toHaveAttribute("rel", "noopener noreferrer");
       const links = screen.getAllByRole("link");
-      expect(links.map((link) => link.getAttribute("href"))).toEqual(["tel:1201", SAHAR]);
+      expect(links.map((link) => link.getAttribute("href"))).toEqual(["tel:1201", SAHAR, "tel:101"]);
     });
 
-    it("draft: a second button with the official link, opened in a new tab, after ERAN", () => {
-      render(<SelfHarmComposerCard language={language} />);
-      const button = screen.getByRole("link", { name: text.sahar.chatLabel });
-      expect(button).toHaveAttribute("href", SAHAR);
-      expect(button).toHaveAttribute("target", "_blank");
-      expect(button).toHaveAttribute("rel", "noopener noreferrer");
-      expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["tel:1201", SAHAR]);
-    });
-
-    it("only ERAN's link dials; no other link leaves the page without a new tab", () => {
+    it("only the phone numbers dial; no other link leaves the page without a new tab", () => {
       render(<SelfHarmCard language={language} variant="incoming" onClose={() => {}} />);
       for (const link of screen.getAllByRole("link")) {
-        if (link.getAttribute("href") !== "tel:1201") expect(link).toHaveAttribute("target", "_blank");
+        if (!link.getAttribute("href")!.startsWith("tel:")) expect(link).toHaveAttribute("target", "_blank");
       }
+    });
+
+    it("the adult row is advice, not a link; the emergency line dials 101", () => {
+      render(<SelfHarmCard language={language} variant="draft" onClose={() => {}} />);
+      expect(screen.getByText(text.adult.name).closest("a")).toBeNull();
+      expect(screen.getByRole("link", { name: text.emergency })).toHaveAttribute("href", "tel:101");
     });
   });
 });

@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { Express } from 'express';
 import request from 'supertest';
+import { adminSettings } from './helpers/adminSettings';
 
 const dashboard = 'https://dashboard.example.com';
 const extensionId = 'abcdefghijklmnopabcdefghijklmnop';
@@ -18,7 +19,7 @@ function loadApp(): Express {
 
     try {
         require.cache[config] = {
-            exports: { config: { DASHBOARD_ORIGIN: dashboard, EXTENSION_ID: extensionId } }
+            exports: { config: { DASHBOARD_ORIGIN: dashboard, EXTENSION_ID: extensionId, ...adminSettings } }
         } as NodeModule;
         require.cache[db] = { exports: { checkDatabase: async () => {} } } as NodeModule;
         delete require.cache[app];

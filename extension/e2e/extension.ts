@@ -19,14 +19,20 @@ export class Extension {
   constructor(
     private readonly profile: string,
     private readonly language: string,
+    /** `npm run test:e2e:show` opens a window you can watch, and slows every action down. */
+    private readonly show: { headless: boolean; slowMo?: number } = { headless: true },
   ) {}
 
   async open(): Promise<void> {
     this.context = await chromium.launchPersistentContext(this.profile, {
       channel: BROWSER_CHANNEL,
-      headless: true,
       // Linux Chromium also reads the process locale for chrome.i18n.getUILanguage().
       env: process.platform === "linux" ? { ...process.env, LANGUAGE: this.language } : undefined,
+      headless: this.show.headless,
+      slowMo: this.show.slowMo,
+      viewport: { width: 1100, height: 760 },
+      // For "Copy" in the DM warning.
+      permissions: ["clipboard-read", "clipboard-write"],
       args: [
         `--disable-extensions-except=${EXTENSION_DIST}`,
         `--load-extension=${EXTENSION_DIST}`,
@@ -46,6 +52,20 @@ export class Extension {
   async reopen(): Promise<void> {
     await this.close();
     await this.open();
+  }
+
+  /**
+   * Opens an Instagram address, but the page comes from `html` and not from Instagram. Chrome
+   * still sees instagram.com, so it runs the scanner in it, exactly like on the real site.
+   */
+  async openInstagram(path: string, html: string): Promise<Page> {
+    if (!this.context) throw new Error("The browser is not open");
+    const page = await this.context.newPage();
+    await page.route("https://www.instagram.com/**", (route) =>
+      route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: html }),
+    );
+    await page.goto(`https://www.instagram.com${path}`);
+    return page;
   }
 
   /** The popup's page, in a tab. Playwright cannot press the icon in the browser's toolbar. */
@@ -103,9 +123,9 @@ export const test = base.extend<{ language: string; server: FakeServer; extensio
   },
 
   // Depends on the server so that it already listens when the browser opens.
-  extension: async ({ language, server: _server }, use) => {
+  extension: async ({ language, server: _server, headless, launchOptions }, use) => {
     const profile = await mkdtemp(path.join(os.tmpdir(), "warnly-e2e-"));
-    const extension = new Extension(profile, language);
+    const extension = new Extension(profile, language, { headless, slowMo: launchOptions.slowMo });
     try {
       await extension.open();
       await use(extension);
