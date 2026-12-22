@@ -1,10 +1,12 @@
-# BeSafe extension: UI kit (T13)
+# BeSafe extension (Warnly)
 
-The Warnly UI kit for the Chrome extension: severity badge, explanation popover with reporting,
+The Chrome extension: the scanner that runs in Instagram (T11, `src/content/`), the service
+worker (T12, `src/background/`), and the UI kit (T13, `src/ui/`).
+
+The UI kit: severity badge, explanation popover with reporting,
 DM composer warning with safer alternatives, and the self-harm support card. Everything renders
 inside its own Shadow DOM, so Instagram's CSS cannot reach it and it never edits Instagram's text
-or layout. The folder also holds the Playground that renders the kit, and the Instagram selectors
-of T10. The content script (T11) and the service worker (T12) are not part of this folder yet.
+or layout. The folder also holds the Playground that renders the kit.
 
 ## Setup (clean checkout)
 
@@ -38,10 +40,13 @@ runner). `jsdom@31` and its dependency `w3c-xmlserializer@6` additionally declar
 | `npm run build` | Typecheck, then builds the Playground into `dist/` |
 | `npm run build:ext` | Typecheck, then builds the extension into `dist-extension/` (T12). Load this folder in `chrome://extensions` |
 | `npm run build:ext:mock` | The same, with answers from `docs/mocks` instead of the backend |
+| `npm run test:e2e` | Browser tests (Playwright): the built extension in Edge, with a fake server, in the background |
+| `npm run test:e2e:show` | The same tests in a window you can watch, slowly (about 1 to 3 minutes). Good for screenshots |
 
-## Extension guides (T12)
+## Extension guides
 
 - [Service worker flow](docs/service-worker-flow.md): the flow between the scanner, the popup, the service worker and the server, and what each file does
+- [How the scanner works](docs/scanner-plan.md): the scanner (T11) step by step, what each file does, and a diagram
 - [Build and test](docs/build-and-test.md): how to build, load and check the extension
 
 ## Folder overview
@@ -57,11 +62,14 @@ src/ui/
   reporting/  snackbar/        report state machine and the page-level message
   popover/  composer/          popover positioning, clipboard copy
   i18n/  support/  styles/  fonts/   he/en strings, ERAN/SAHAR links, design tokens, Rubik
-src/content/                   T10 Instagram selectors (not part of the UI kit)
+src/content/                   the scanner (T11) and the Instagram selectors (T10)
+src/background/                the service worker (T12)
+src/popup/                     the extension popup
+e2e/                           Playwright tests with the built extension and a fake server
 playground/                    dev-only page with a mock Instagram; never imported by src/
 ```
 
-## Integrating the UI (for T11)
+## Using the UI kit
 
 Both functions take the container to render into, the matcher's `MatchResult`, and handlers.
 Choosing the container is the caller's job. Each call appends exactly one `<warnly-ui>` host as
@@ -120,7 +128,11 @@ the mocks or the Playground.
 
 - Verified with the automated tests and by hand in the **Playground** (mock Instagram page,
   simulated report and clipboard results), in Hebrew and English, including keyboard-only use.
-  It has **not** been tested on real Instagram: placement, selectors and scanning belong to T11.
+  The scanner (T11) was checked on real Instagram on 21 December 2026 in Chrome, with the two demo
+  accounts, in Hebrew and English: badges on received DMs, comments and replies, and none on a
+  harmless message; the DM draft bubble with 3 rewrites, also in the small chat window; reports,
+  and "already reported"; the off reminder. The results are in `docs/qa/test-cases.md`.
+  If no badge shows, see "Load it in Chrome" in [build-and-test.md](docs/build-and-test.md).
 - The report snackbar never takes focus. After a failed report, retry with the Report button
   (the snackbar's "Try again" is also reachable with Tab).
 - SAHAR opening hours are not shown (unconfirmed). Persisting reports across page reloads is out

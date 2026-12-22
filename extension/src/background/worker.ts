@@ -2,7 +2,7 @@ import type { EventRequest, ReportRequest } from "@besafe/shared";
 import type { BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
 import { ApiError, type Api } from "./api";
 import { createEventQueue } from "./events";
-import { readSaved, save } from "./storage";
+import { readOffReminderDone, readSaved, save, saveOffReminderDone } from "./storage";
 import { tellInstagramTabs } from "./tabs";
 
 export const REFRESH_ALARM = "refresh-rules";
@@ -11,6 +11,7 @@ const REFRESH_MINUTES = 5;
 /** The logic of the service worker. index.ts connects it to Chrome's events. */
 export function createWorker(api: Api) {
   let refreshing: Promise<void> | null = null;
+  let reminding: Promise<boolean> = Promise.resolve(false);
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
 
   /** Remembers if the server could be reached, for the "offline" notice in the popup. */
@@ -71,9 +72,23 @@ export function createWorker(api: Api) {
     return { enabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
   }
 
+  /** One answer at a time, so two Instagram tabs that open together do not both remind. */
+  function offReminder(): Promise<boolean> {
+    reminding = reminding.then(decideOffReminder, decideOffReminder);
+    return reminding;
+  }
+
+  async function decideOffReminder(): Promise<boolean> {
+    if ((await readSaved()).enabled || (await readOffReminderDone())) return false;
+    await saveOffReminderDone();
+    return true;
+  }
+
   async function setEnabled(enabled: boolean): Promise<void> {
     await save({ enabled });
     if (!enabled) {
+      // She just chose this, so no reminder until the browser closes.
+      await saveOffReminderDone();
       await chrome.alarms.clear(REFRESH_ALARM);
       await events.clear();
       await tellInstagramTabs(await currentRules());
@@ -118,7 +133,7 @@ export function createWorker(api: Api) {
       if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
     },
 
-    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | null> {
+    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | boolean | null> {
       switch (message.type) {
         case "GET_RULES":
           return getRules();
@@ -134,6 +149,8 @@ export function createWorker(api: Api) {
           return matchEvent(message.event);
         case "SEND_REPORT":
           return sendReport(message.report);
+        case "OFF_REMINDER":
+          return offReminder();
       }
     },
   };

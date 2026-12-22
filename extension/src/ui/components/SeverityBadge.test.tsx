@@ -26,7 +26,8 @@ describe("SeverityBadge: severity is not conveyed by color alone", () => {
     for (const [id, severity] of [["low", "low"], ["medium", "medium"], ["high", "high"]] as const) {
       const { unmount } = render(<SeverityBadge view={view(id, language)} />);
       const button = screen.getByRole("button");
-      expect(button).toHaveTextContent(messages.severity[severity].label);
+      // The same text as the chip of the draft warning.
+      expect(button).toHaveTextContent(messages.severity[severity].chip);
       expect(button).toHaveAccessibleName(messages.severity[severity].badgeAria);
       seen.labels.add(button.textContent!);
       seen.shapes.add(shapeOf(button));
@@ -38,14 +39,15 @@ describe("SeverityBadge: severity is not conveyed by color alone", () => {
     expect(seen.arias.size).toBe(3);
   });
 
-  it("uses the exact design labels", () => {
+  // The design's label with the severity, the same text as the chip of the draft warning.
+  it("uses the design labels with the severity, like the draft warning", () => {
     const texts = (["low", "medium", "high"] as const).map((id) => {
       const { unmount } = render(<SeverityBadge view={view(id, "en")} />);
       const text = screen.getByRole("button").textContent;
       unmount();
       return text;
     });
-    expect(texts).toEqual(["Heads-up", "Warning", "Serious warning"]);
+    expect(texts).toEqual(["Heads-up · low", "Warning · medium", "Serious warning · high"]);
   });
 
   it("uses the exact design icons", () => {

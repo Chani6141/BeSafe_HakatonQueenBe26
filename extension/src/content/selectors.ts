@@ -60,6 +60,12 @@ export const SELECTORS = {
   /** A link in Instagram's side menu that is always there. The user's own profile link is next to it. */
   menuLink: 'a[href="/explore/"]',
 
+  /** The element that holds one of our own badges. The scanner adds it, so it is not Instagram's. */
+  ownBadge: '[data-warnly-badge]',
+
+  /** A button. Used to find the row of the DM box, which also holds the emoji and send buttons. */
+  button: 'button, [role="button"]',
+
   /** The box where the user types a DM. */
   dmComposer: '[role="textbox"][contenteditable="true"]',
 } as const;
@@ -133,7 +139,8 @@ export function findCaption(root: Element): FoundText | null {
   // Full page: the caption has no tag of its own. It comes right after the row
   // with the caption's date, which is the only date that is not a link.
   const date = [...root.querySelectorAll('time')].find((time) => !time.closest('a'));
-  const caption = date?.parentElement?.parentElement?.nextElementSibling;
+  let caption = date?.parentElement?.parentElement?.nextElementSibling;
+  if (caption?.matches(SELECTORS.ownBadge)) caption = caption.nextElementSibling;
   return caption ? withText(caption) : null;
 }
 
@@ -208,11 +215,12 @@ function findCommentText(link: Element): Element | null {
 export function findDmMessages(root: ParentNode): FoundDmMessage[] {
   const messages: FoundDmMessage[] = [];
   const myUsername = findMyUsername(root);
+  const chatUsername = findDmUser(root);
   for (const message of root.querySelectorAll(SELECTORS.dmMessage)) {
     // A single big emoji has no bubble, so it does not match dmText.
     const element = message.querySelector(SELECTORS.dmText) ?? message.querySelector('span');
     const found = element && withText(element);
-    if (found) messages.push({ ...found, incoming: isIncoming(message, myUsername) });
+    if (found) messages.push({ ...found, incoming: isIncoming(message, myUsername, chatUsername) });
   }
   return messages;
 }
@@ -232,14 +240,24 @@ export function findMyUsername(root: ParentNode): string | null {
 
 /**
  * The buttons next to a message have labels like "Reply to message from demo_friend".
- * We look only for the username in the label, so this does not depend on the language.
+ * We look only for a username in the labels, so this does not depend on the language.
+ * In English every word looks like a username. So a message is incoming only if we find the
+ * name of the person in the chat, or (in a group) if two labels end with the same name.
  */
-function isIncoming(message: Element, myUsername: string | null): boolean | null {
+function isIncoming(
+  message: Element,
+  myUsername: string | null,
+  chatUsername: string | null,
+): boolean | null {
+  if (!myUsername) return null;
   const icons = message.closest(SELECTORS.dmMessageGroup)?.querySelectorAll(SELECTORS.labeledIcon);
-  const words = [...(icons ?? [])].flatMap(
-    (icon) => icon.getAttribute('aria-label')?.match(/[\w.]+/g) ?? [],
-  );
-  return myUsername && words.length > 0 ? !words.includes(myUsername) : null;
+  const labels = [...(icons ?? [])].map((icon) => icon.getAttribute('aria-label') ?? '');
+  const words = labels.flatMap((label) => label.match(/[\w.]+/g) ?? []);
+  if (words.includes(myUsername)) return false;
+  if (chatUsername && words.includes(chatUsername)) return true;
+
+  const lastWords = labels.flatMap((label) => label.match(/[\w.]+$/) ?? []);
+  return new Set(lastWords).size < lastWords.length ? true : null;
 }
 
 /** "/demo_friend/" gives "demo_friend". */
@@ -259,9 +277,17 @@ export function findDmDraft(root: ParentNode): FoundText | null {
  * does not have the chat id. Use it in the key of a DM message.
  */
 export function findDmUser(root: ParentNode): string | null {
+  // The full chat page has the name twice: in the top bar (a link) and above the first message
+  // (not a link). So we look at every h2 and take the first one that links to a profile.
   let chat = root.querySelector(SELECTORS.dmComposer);
-  while (chat && !chat.querySelector('h2')) chat = chat.parentElement;
-  return readUsername(chat?.querySelector('h2')?.closest('a'));
+  while (chat) {
+    for (const heading of chat.querySelectorAll('h2')) {
+      const username = readUsername(heading.closest('a'));
+      if (username) return username;
+    }
+    chat = chat.parentElement;
+  }
+  return null;
 }
 
 /**
@@ -288,6 +314,45 @@ export function findCommentBadgeSpot(commentText: Element): Element {
   // Popup: the username is an h3. Full page and Reels: the date link is in the username row.
   const usernameRow = commentText.closest('li') ? 'h3' : SELECTORS.commentLink;
   return climbToSiblingOf(usernameRow, commentText);
+}
+
+/**
+ * Badge place for a DM message: on its own line, under the message.
+ * Unlike the functions above, the badge goes right AFTER the returned element:
+ * spot.insertAdjacentElement('afterend', badge)
+ */
+export function findDmBadgeSpot(messageText: Element): Element {
+  return messageText.closest(SELECTORS.dmMessage) ?? messageText;
+}
+
+/**
+ * Below this width the chat is narrow, like Instagram's small chat window (about 300px): a badge
+ * next to a message took the bubble's room, and the text broke into a letter per line (seen on
+ * real Instagram, 21 Dec 2026). The full chat page is much wider.
+ */
+export const NARROW_CHAT_PX = 400;
+
+/** Is the open chat narrow? Measured on the typing row. Unknown (no box, or no layout): no. */
+export function isNarrowChat(root: ParentNode): boolean {
+  const composer = root.querySelector(SELECTORS.dmComposer);
+  if (!composer) return false;
+  const width = findDraftWarningSpot(composer).getBoundingClientRect().width;
+  return width > 0 && width < NARROW_CHAT_PX;
+}
+
+/**
+ * The row where the user types: the box with the emoji and send buttons next to it.
+ * The draft warning is a bubble that rises out of this row (draftBubble.ts). It is not put
+ * inside the row: put there, it pushed the text aside (seen on real Instagram, 21 Dec 2026).
+ */
+export function findDraftWarningSpot(composer: Element): Element {
+  let row = composer.parentElement;
+  // Stop before the messages: there are buttons next to every message too.
+  while (row && !row.querySelector(SELECTORS.dmMessage)) {
+    if (row.querySelector(SELECTORS.button)) return row;
+    row = row.parentElement;
+  }
+  return composer.parentElement ?? composer;
 }
 
 /** Goes up from the text until the next step up also holds the username. */

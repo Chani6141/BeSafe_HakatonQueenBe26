@@ -47,7 +47,9 @@ export function SeverityBadge({
   const support = view.variant === "support";
 
   const Icon = support ? HeartIcon : ICONS[view.severity];
-  const label = support ? messages.support.badgeLabel : messages.severity[view.severity].label;
+  // The same text as the chip of the draft warning ("אזהרה · בינונית"), so a word gets the same
+  // label in a message she received and in a message she is writing (Eden, 21 December 2026).
+  const label = support ? messages.support.badgeLabel : messages.severity[view.severity].chip;
   const ariaLabel = support ? messages.support.badgeAria : messages.severity[view.severity].badgeAria;
   const modifier = support ? "support" : view.severity;
 

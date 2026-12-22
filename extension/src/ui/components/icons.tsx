@@ -98,6 +98,18 @@ export function PhoneIcon({ size = 20, ...props }: IconProps) {
   );
 }
 
+/** Two people: "tell an adult you trust". */
+export function PeopleIcon({ size = 20, ...props }: IconProps) {
+  return (
+    <Icon size={size} strokeWidth={2} {...props}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M16 14.5a5 5 0 0 1 5 5.5" />
+    </Icon>
+  );
+}
+
 /** Speech bubble: the SAHAR row (stroke 2, as in the design). */
 export function ChatIcon({ size = 20, ...props }: IconProps) {
   return (

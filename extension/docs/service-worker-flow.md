@@ -4,14 +4,14 @@ This guide follows the flow between the parts of the extension, and then explain
 To build, load and test it, see [build-and-test.md](build-and-test.md).
 
 **What works today:** the popup, the service worker and the requests are built, and tested with a fake server. The
-scanner is not built yet (T11), so the tests send a ready example report and event from `docs/mocks` in its place.
+browser tests send a ready example report and event from `docs/mocks` in place of the scanner (T11, in `src/content/`).
 Creating a report from Instagram, and reports with the real server (T09), were not tested yet.
 
 ## The parts
 
 | Part | Its role |
 | --- | --- |
-| **Scanner** (content script, T11, not built yet) | Runs inside the Instagram page, checks text and shows the warnings |
+| **Scanner** (content script, T11, `src/content/`) | Runs inside the Instagram page, checks text and shows the warnings |
 | **Popup** (`src/popup/`) | The small window that opens from the Warnly icon: on/off, connection status, privacy text |
 | **Service worker** (`src/background/`) | Runs in the background. The only part that talks to the server |
 
@@ -44,9 +44,22 @@ For example, when the user turns it off:
 
 1. Popup to service worker: `SET_ENABLED`, off.
 2. Service worker to scanner: `RULES_CHANGED`, "protection is off".
-3. The scanner removes its warnings (after T11).
+3. The scanner removes its warnings.
 
 The scanner knows about the change, although the popup never talked to it.
+
+### The reminder when Instagram opens while protection is off
+
+1. Instagram opens and the scanner gets "protection is off" from `GET_RULES`.
+2. It waits 2.5 seconds, so the reminder does not jump out while Instagram builds its page.
+3. If protection is still off, it asks `OFF_REMINDER`.
+4. The service worker says yes only once until the browser closes, for all the tabs together. It answers one tab at
+   a time, so two tabs that open together do not both get a yes.
+5. It says no if the user turned protection off in this browser session: she just chose it.
+6. "Turn on protection" in the reminder sends `SET_ENABLED`, on, like the popup does.
+
+The "already reminded" mark is in `chrome.storage.session`, so a refresh, another tab or a new service worker does
+not bring the reminder back. Closing the browser clears it.
 
 ### 2. The rules stay up to date
 
@@ -82,7 +95,7 @@ through the service worker.
 | "Turn protection on" or "Turn it off" | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
 | "Are there new rules?" Sent by itself when the popup opens and protection is on | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
 
-**Scanner and service worker** (the scanner's side comes in T11)
+**Scanner and service worker** (the scanner's side is in `src/content/contentScript.ts`)
 
 | The scanner asks or tells | Message | The service worker answers |
 | --- | --- | --- |
@@ -90,6 +103,8 @@ through the service worker.
 | "I found a match" | `MATCH_EVENT` with `event`, without text | "Got it" (`null`) |
 | "The user pressed Report" | `SEND_REPORT` with `report` | Did the server get it? (`ReportResult`) |
 | "There are no rules, try again" when the user presses retry in the page | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
+| "Protection is off. May I remind the user?" | `OFF_REMINDER` | Yes once until the browser closes, otherwise no (`boolean`) |
+| "Turn protection on" when the user presses it in the reminder | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
 
 **The other direction:** the service worker tells the scanner "something changed" with `RULES_CHANGED`. The message
 already has the new `state` (a `RulesState`), so the scanner does not need to ask again. There is no answer.
@@ -140,6 +155,7 @@ Send a message with `sendToBackground({ type: "GET_RULES" })`. TypeScript knows 
 | --- | --- | --- |
 | On or off, the rules, and if the server was reached | `chrome.storage.local` | The extension is removed |
 | Events that wait to be sent (no text) | `chrome.storage.session`, in memory only | The browser closes |
+| If the "protection is off" reminder was shown, or the user turned protection off | `chrome.storage.session` | The browser closes |
 | The text of a report | Nowhere | – |
 
 Chrome stops the service worker after about 30 seconds without work and starts it again when needed. That is why

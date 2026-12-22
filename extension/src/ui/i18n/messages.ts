@@ -88,8 +88,12 @@ export interface Messages {
     close: string;
     incoming: { title: string; body: string };
     draft: { title: string; body: string };
-    eran: { name: string; description: string; phone: string };
-    sahar: { name: string; description: string; chatLabel: string };
+    eran: { name: string; description: string; phone: string; action: string };
+    sahar: { name: string; description: string; action: string };
+    /** A row without a link: a person, not a service. */
+    adult: { name: string; description: string };
+    /** The last line. PROPOSED, to confirm with T15 like the other numbers. */
+    emergency: string;
   };
 }
 
@@ -107,21 +111,21 @@ const en: Messages = {
     low: {
       label: "Heads-up",
       name: "low",
-      badgeAria: "Warnly: heads-up, low severity",
+      badgeAria: "Warnly: heads-up · low severity",
       chip: "Heads-up · low",
       composerTitle: "Maybe say it another way",
     },
     medium: {
       label: "Warning",
       name: "medium",
-      badgeAria: "Warnly: warning, medium severity",
+      badgeAria: "Warnly: warning · medium severity",
       chip: "Warning · medium",
       composerTitle: "Before you send 💜",
     },
     high: {
       label: "Serious warning",
       name: "high",
-      badgeAria: "Warnly: serious warning, high severity",
+      badgeAria: "Warnly: serious warning · high severity",
       chip: "Serious warning · high",
       composerTitle: "This message could really hurt",
     },
@@ -181,20 +185,27 @@ const en: Messages = {
       title: "Someone here seems to be going through a hard time",
       body: "If it's someone close to you, you can gently ask how they're feeling and tell an adult you trust. You're allowed to ask for help too.",
     },
+    // PROPOSED (Eden, 21 December 2026): shorter and more personal than design 4.
     draft: {
-      title: "It sounds like things are hard right now",
-      body: "You don't have to deal with this alone. You can talk to someone who listens right now, anonymously and without judgment.",
+      title: "You're not alone in this",
+      body: "It sounds like things are hard right now. It's okay to ask for help.",
     },
     eran: {
       name: "ERAN · 1201",
-      description: "Emotional first aid by phone and chat",
+      description: "Emotional support by phone and chat",
       phone: "1201",
+      action: "Call",
     },
     sahar: {
-      name: "SAHAR · online support",
+      name: "SAHAR",
       description: "Anonymous emotional support chat",
-      chatLabel: "SAHAR chat",
+      action: "Chat",
     },
+    adult: {
+      name: "Tell an adult you trust",
+      description: "A parent, a teacher or a school counselor",
+    },
+    emergency: "In immediate danger: MDA 101",
   },
 };
 
@@ -203,21 +214,21 @@ const he: Messages = {
     low: {
       label: "לתשומת לב",
       name: "נמוכה",
-      badgeAria: "Warnly: לתשומת לב, חומרה נמוכה",
+      badgeAria: "Warnly: לתשומת לב · נמוכה",
       chip: "לתשומת לב · נמוכה",
       composerTitle: "אולי כדאי לנסח אחרת",
     },
     medium: {
       label: "אזהרה",
       name: "בינונית",
-      badgeAria: "Warnly: אזהרה, חומרה בינונית",
+      badgeAria: "Warnly: אזהרה · בינונית",
       chip: "אזהרה · בינונית",
       composerTitle: "רגע לפני ששולחים 💜",
     },
     high: {
       label: "אזהרה חמורה",
       name: "גבוהה",
-      badgeAria: "Warnly: אזהרה חמורה, חומרה גבוהה",
+      badgeAria: "Warnly: אזהרה חמורה · גבוהה",
       chip: "אזהרה חמורה · גבוהה",
       composerTitle: "ההודעה הזו עלולה לפגוע מאוד",
     },
@@ -275,19 +286,25 @@ const he: Messages = {
       body: "אם זה מישהו שקרוב אלייך, אפשר לשאול אותו בעדינות איך הוא מרגיש, ולספר למבוגר שסומכים עליו. גם לך מותר לבקש עזרה.",
     },
     draft: {
-      title: "נשמע שקשה לך עכשיו",
-      body: "לא חייבים להתמודד עם זה לבד. אפשר לדבר עכשיו עם מישהו שמקשיב, בלי שם ובלי שיפוט.",
+      title: "את לא לבד בזה",
+      body: "נשמע שקשה לך עכשיו. זה בסדר לבקש עזרה.",
     },
     eran: {
       name: 'ער"ן · 1201',
-      description: "עזרה ראשונה נפשית בטלפון ובצ'אט",
+      description: "עזרה נפשית בטלפון ובצ'אט",
       phone: "1201",
+      action: "שיחה",
     },
     sahar: {
-      name: 'סה"ר · תמיכה ברשת',
+      name: 'סה"ר',
       description: "צ'אט רגשי אנונימי",
-      chatLabel: `צ'אט סה"ר`,
+      action: "צ'אט",
     },
+    adult: {
+      name: "לספר למבוגר שסומכים עליו",
+      description: "הורה, מורה או יועצת",
+    },
+    emergency: 'בסכנה מיידית: מד"א 101',
   },
 };
 
