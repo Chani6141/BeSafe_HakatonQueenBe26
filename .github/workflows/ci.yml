@@ -1,0 +1,125 @@
+name: BeSafe CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: Test suite or dataset group
+        type: choice
+        default: all
+        options:
+          [
+            all,
+            shared,
+            rule-engine,
+            backend,
+            admin-ui,
+            extension,
+            e2e,
+            dataset,
+            harm,
+            safe,
+            form,
+            red,
+            edge,
+          ]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    if: contains(fromJSON('["all","shared","rule-engine","backend","admin-ui","extension","e2e"]'), inputs.topic || 'all')
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(inputs.topic == 'all' && '["shared","rule-engine","backend","admin-ui","extension","e2e"]' || !inputs.topic && '["backend","admin-ui","extension","e2e"]' || format('["{0}"]', inputs.topic)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix packages/shared
+      - if: matrix.suite == 'backend'
+        run: |
+          npm run build --prefix packages/shared
+          npm ci --prefix packages/rule-engine
+          npm run build --prefix packages/rule-engine
+      - if: matrix.suite == 'shared' || matrix.suite == 'rule-engine'
+        working-directory: packages/${{ matrix.suite }}
+        run: |
+          if test "${{ matrix.suite }}" = rule-engine; then npm ci; fi
+          npm run typecheck
+          npm run build
+          npm test
+      - if: matrix.suite != 'e2e' && matrix.suite != 'shared' && matrix.suite != 'rule-engine'
+        working-directory: ${{ matrix.suite }}
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build --if-present
+          npm test
+      - if: matrix.suite == 'extension'
+        run: npm run build:ext --prefix extension
+      - if: matrix.suite == 'e2e'
+        working-directory: extension
+        env:
+          E2E_CHANNEL: chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          xvfb-run -a npm run test:e2e
+
+  dataset:
+    if: contains(fromJSON('["all","dataset","harm","safe","form","red","edge"]'), inputs.topic || 'all')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      summary: ${{ steps.report.outputs.summary }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm ci --prefix packages/shared
+          npm ci --prefix docs/qa
+          npm run typecheck --prefix docs/qa
+      - name: Verify the 20-row mock hand count
+        if: github.event_name != 'workflow_dispatch' || inputs.topic == 'all' || inputs.topic == 'dataset'
+        run: npm test --prefix docs/qa -- --check20
+      - working-directory: docs/qa
+        env:
+          TOPIC: ${{ inputs.topic == 'dataset' && 'all' || inputs.topic || 'all' }}
+          QA_REPORT: ${{ runner.temp }}/dataset.md
+        run: npm test -- "$TOPIC"
+      - id: report
+        if: always()
+        run: |
+          if ! test -s "$RUNNER_TEMP/dataset.md"; then
+            printf '## T17 dataset\n\nDataset check did not finish. See the Actions log.\n' > "$RUNNER_TEMP/dataset.md"
+          fi
+          echo "summary=$(base64 -w0 "$RUNNER_TEMP/dataset.md")" >> "$GITHUB_OUTPUT"
+
+  comment:
+    needs: dataset
+    if: always() && github.event_name == 'pull_request' && needs.dataset.outputs.summary && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SUMMARY: ${{ needs.dataset.outputs.summary }}
+        run: |
+          echo "$SUMMARY" | base64 -d > report.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("## T17 dataset"))) | .id' | head -1)
+          if test -n "$id"; then
+            gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@report.md
+          else
+            gh api --silent -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@report.md
+          fi

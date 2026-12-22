@@ -123,3 +123,38 @@ We ran the rows once through the real matcher, with the assumed keywords. This c
 **How it is built:** one section for each of the 7 privacy principles, then what is never stored, security, and Instagram's terms of use. Each item says how to check it and has a place for the proof.
 
 **How to use it:** every item starts as `Not checked`. Change it only after a real check, and write who checked, when, and where the proof is.
+
+## Running T17 and CI
+
+Use Node 24. From the repository root, install once and choose a run.
+
+```sh
+npm ci --prefix packages/shared
+npm ci --prefix docs/qa
+npm test --prefix docs/qa
+npm test --prefix docs/qa -- safe edge
+npm test --prefix docs/qa -- harm
+npm test --prefix docs/qa -- --check20
+```
+
+Combine any of harm, safe, form, red and edge. Only selected groups run.
+HARM counts flagged rows (minimum 85%). SAFE counts flagged rows (maximum 10%).
+These gates apply from 21 December 2026 in Israel. Exact matches also check
+language, severity and unordered categories. Other differences are diagnostic.
+RED checks matcher output only. Backend tests cover redaction.
+
+The runner loads `docs/rules/seed-rules.json` (array or rules response).
+Before 21 December 2026, a rate outside the target produces a warning.
+From that date, a missing seed fails the regular run and prints mock results
+for diagnosis. Merge T15 before expecting a passing dataset check.
+The separate 20-row control always uses the mock. Invalid data or a mismatch
+on any individual control row fails the check.
+The --check20 regression uses the mock independently. By hand, only HAR-01
+and HAR-02 match among HARM-HE-HAR and HARM-HE-HAT (2/10), and none of
+SAFE-HE-01 through SAFE-HE-10 match (0/10).
+
+In GitHub Actions, choose BeSafe CI > Run workflow > topic. Choose all, one
+package, e2e, dataset, or a dataset group. Pushes and PRs run all checks,
+including the existing shared and rule-engine workflows. Browser tests use
+Chromium and the fake server. Same-repository PRs get an updated dataset
+comment. Fork and Dependabot PRs can read the job summary.
