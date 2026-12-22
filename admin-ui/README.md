@@ -8,16 +8,19 @@ build uses the real Admin API of the backend (see [Real Admin API](#real-admin-a
 
 - **Sign-in and route guard**: nothing protected renders or loads before sign-in. A 401 from any request
   (including a save) returns to sign-in.
-- **Rules**: list with category, severity, keywords (HE/EN) and a working On/Off switch.
+- **Rules**: list with category, severity, keywords (HE/EN) and a working On/Off switch, 10 rules a page (the page
+  is kept in the address, `?page=3`). Each language shows its first three keywords, with "Show more (+N)" for the rest.
 - **Rule editor** (`/rules/:ruleId`): category, severity, active, keywords, reasons and rewrites, validated with the
   shared schemas (a `self_harm` rule cannot have rewrites). Only changed fields are sent (PATCH); a failed save keeps
   the draft.
 - **Test box**: runs the shared matcher locally on a sample sentence, against the active rules with the edited rule
   replaced by its draft. No network call; the sample is never sent, stored or logged.
 - **Reports** (`/reports`): user reports by default, or all flags; newest first; filters for rule, severity, source and
-  dates; expandable excerpts for reported events only; pagination from the response.
+  dates; expandable excerpts for reported events only; 10 per page (server-side paging).
 - **Statistics** (`/statistics`): total flags, total user reports, top rule and flags by severity, for an optional date
   range, with Refresh.
+- The dark sidebar (navigation, language, sign out) stays in view while a long page scrolls (from 820 px wide; below
+  that it sits above the content).
 - Loading, empty and error-with-retry states on every screen; Hebrew and English with RTL/LTR; layouts for 1024 px
   and 1440 px.
 
@@ -88,7 +91,7 @@ src/
 
 - Every response is validated at runtime with the shared Zod schemas. Mock replies use the official files in
   `docs/mocks` (never modified); demo data lives in `src/api/demoRules.ts` and `src/api/demoReports.ts`.
-- The mock implements `POST/DELETE /admin/session`, `GET /admin/rules`, `PATCH /admin/rules/{ruleId}`,
+- The mock implements `POST/GET/DELETE /admin/session`, `GET /admin/rules`, `PATCH /admin/rules/{ruleId}`,
   `GET /admin/reports` and `GET /admin/stats`; data routes answer 401 without a session.
 - **Matcher**: `matchText()` alone decides match or no match. `normalize()` and `buildPattern()` are used only to name
   the matched keyword.
@@ -113,21 +116,21 @@ letter makes Vitest load twice, and the launcher prevents that.
 - The page is served by the backend under `/app` (see `backend/README.md`), so the router uses the basename `/app`
   (`src/routing.ts`) while API calls stay at `/admin/...`.
 - To try the real API locally, build here and start the backend: it serves `admin-ui/dist` at `/app/`.
-- A reload still returns to the sign-in screen (the UI keeps no session state); the cookie stays valid until it expires.
+- On start (and after a reload) the app asks `GET /admin/session` whether the cookie is still valid, shows a loading
+  state meanwhile, and keeps the current page when it is. If the server cannot be reached it says so with a retry
+  instead of signing you out. The UI keeps this only in memory; the cookie stays valid until it expires.
 
 ## Security notice
 
 > **The dev mode uses mock authentication only. Never deploy a dev build.**
 > The demo password is part of the dev client code and is not a secret; the production build does not contain it.
 > The route guard only controls what the UI renders; real protection is enforced by the server, which checks its signed
-> session cookie on every `/admin` request. The UI stores nothing (no storage, and it never reads the cookie), so a
-> reload shows the sign-in screen even while the cookie is still valid. Never commit real credentials, keys or `.env`
-> files.
+> session cookie on every `/admin` request. The UI stores nothing (no storage, and it never reads the cookie); after a
+> reload it asks the server whether the session is still valid. Never commit real credentials, keys or `.env` files.
 
 ## Known limitations
 
-- Session restoration: after a reload the UI asks for the password again, and a locked-out sign-in (too many wrong
-  attempts) is shown as a wrong password.
+- A locked-out sign-in (too many wrong attempts) is shown as a wrong password.
 - Verified locally against the backend and a local PostgreSQL; not yet verified on the live HTTPS deployment (Render)
   or the shared Supabase database.
 - The test box uses the shared matcher (`@besafe/rule-engine`), but extension integration and end-to-end verification against the real extension are still pending: the extension does not use the matcher yet.

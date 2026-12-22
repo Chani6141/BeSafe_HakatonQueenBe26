@@ -236,53 +236,6 @@
   white-space: pre-wrap;
 }
 
-.reports-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.reports-footer__count {
-  margin: 0;
-  font-size: var(--a-fs-body);
-  color: var(--a-text-secondary);
-}
-.reports-pages {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.reports-pages__button {
-  min-width: 40px;
-  height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--a-border-control);
-  border-radius: 10px;
-  background: var(--a-surface);
-  color: var(--a-primary);
-  font: inherit;
-  font-size: var(--a-fs-body);
-  font-weight: 600;
-  cursor: pointer;
-}
-.reports-pages__button:hover:not(:disabled) {
-  background: var(--a-surface-quiet);
-}
-.reports-pages__button[aria-current="page"] {
-  background: var(--a-primary);
-  border-color: var(--a-primary);
-  color: var(--a-on-primary);
-}
-.reports-pages__button:disabled {
-  color: var(--a-text-placeholder);
-  cursor: default;
-}
-.reports-pages__gap {
-  color: var(--a-text-secondary);
-}
-
 /* Narrow content area (1024px window with the sidebar): tighter cells so no column is cut off. */
 @media (max-width: 1100px) {
   .reports-table th,

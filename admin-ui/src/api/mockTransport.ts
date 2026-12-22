@@ -97,6 +97,12 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       signedIn = true;
       return reply(204);
     }
+    if (method === "GET" && path === "/admin/session") {
+      // The expired-session scenario: the browser's session is gone, as on every other protected route.
+      if (!signedIn || scenario === "unauthorized") return reply(401, error401);
+      if (scenario === "error") return reply(500, error500);
+      return reply(204);
+    }
     if (method === "DELETE" && path === "/admin/session") {
       if (!signedIn) return reply(401, error401);
       signedIn = false;

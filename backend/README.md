@@ -81,7 +81,10 @@ The report handler must mask text before storing excerpts.
   password with `crypto.timingSafeEqual`. Success returns 204 and a signed
   `besafe_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/admin`,
   expires after `SESSION_TTL_HOURS`, default 8). `DELETE /admin/session` needs a
-  valid session and clears the cookie.
+  valid session and clears the cookie. `GET /admin/session` answers 204 when the
+  cookie is valid (the dashboard uses it after a reload) and the usual 401 otherwise;
+  it reads nothing, sets no cookie, does not extend the session and is never counted
+  by the sign-in limiter.
 - **Everything else under `/admin` needs a session.** A gate mounted in
   `src/app.ts` before the JSON body parser answers `401 UNAUTHENTICATED` (with
   `Cache-Control: no-store`) to any `/admin` or `/admin/*` request without a valid,

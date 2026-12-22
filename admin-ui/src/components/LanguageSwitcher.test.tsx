@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import type { Language } from "../i18n/messages";
-import { renderApp } from "../test/renderApp";
+import { renderAppReady } from "../test/renderApp";
 import { signInThroughUi } from "../test/signIn";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
@@ -25,14 +25,14 @@ describe("LanguageSwitcher", () => {
     expect(document.documentElement).toHaveAttribute("dir", "ltr");
   });
 
-  it("is a labelled group with two options, each written in its own language", () => {
+  it("is a labelled group with two options, each written in its own language", async () => {
     renderSwitcher("en");
     expect(screen.getByRole("group", { name: "Language" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "עברית" })).toHaveAttribute("lang", "he");
     expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("lang", "en");
   });
 
-  it("marks the current language as pressed and the other one as not", () => {
+  it("marks the current language as pressed and the other one as not", async () => {
     renderSwitcher("he");
     expect(screen.getByRole("group", { name: "שפה" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "עברית" })).toHaveAttribute("aria-pressed", "true");
@@ -64,7 +64,7 @@ describe("LanguageSwitcher", () => {
 
   it("appears on the sign-in screen and on the dashboard", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     expect(screen.getByRole("group", { name: "Language" })).toBeInTheDocument();
     await signInThroughUi(user);
     await screen.findByRole("heading", { level: 1, name: "Rules" });

@@ -81,7 +81,8 @@ describe("the dashboard under /app with the real transport", () => {
     expect(window.location.pathname).toBe("/app/statistics");
 
     // The API calls are plain, same-origin, un-prefixed paths: the /app prefix is only for pages.
-    expect(seen[0]).toBe("POST /admin/session");
+    // On start the app asks whether a session exists (none yet), then signs in.
+    expect(seen.slice(0, 2)).toEqual(["GET /admin/session", "POST /admin/session"]);
     expect(seen.some((line) => line.startsWith("GET /admin/rules"))).toBe(true);
     expect(seen.some((line) => line.startsWith("GET /admin/reports?"))).toBe(true);
     expect(seen.some((line) => line.startsWith("GET /admin/stats"))).toBe(true);

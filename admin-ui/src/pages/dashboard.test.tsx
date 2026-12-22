@@ -146,7 +146,7 @@ describe("rules list (official mock, the default)", () => {
     expect(en).toHaveAttribute("dir", "ltr");
   });
 
-  it("lists every pattern of a rule with many keywords (they wrap, nothing is cut)", async () => {
+  it("a rule with many keywords starts compact (three per language) and can show every one of them", async () => {
     const base = createMockApiClient({ latencyMs: 0 });
     const many = officialRules.items[0] as AdminRule;
     const he = Array.from({ length: 12 }, (_, n) => `מילה${n + 1}`);
@@ -155,9 +155,13 @@ describe("rules list (official mock, the default)", () => {
       ...base,
       listRules: async () => ({ items: [{ ...many, patternsByLanguage: { he, en } }] }),
     };
-    await openDashboard({ client });
-    expect(await screen.findByText(he.join(", "))).toBeInTheDocument();
+    const { user } = await openDashboard({ client });
+    expect(await screen.findByText(he.slice(0, 3).join(", "))).toBeInTheDocument();
+    expect(screen.getByText(en.slice(0, 3).join(", "))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Show more \(\+9\), English keywords/ }));
     expect(screen.getByText(en.join(", "))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Show more \(\+9\), Hebrew keywords/ }));
+    expect(screen.getByText(he.join(", "))).toBeInTheDocument();
   });
 
   it("demo scenario: eight rules, seven on, one off, matching the design", async () => {

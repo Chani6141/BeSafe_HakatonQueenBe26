@@ -40,7 +40,18 @@ export type Messages = {
     title: string;
     /** "8 rules · 7 on" */
     count: (total: number, active: number) => string;
+    /** "Showing 1–10 of 44 rules" */
+    showing: (from: number, to: number, total: number) => string;
     tableLabel: string;
+    /** The "Show more (+2)" / "Show less" control under a long keyword list (one per language). */
+    keywordsToggle: {
+      showMore: (hidden: number) => string;
+      showLess: string;
+      /** Accessible names: they begin with the visible text and say which language they open. */
+      showMoreLabel: (hidden: number, language: string) => string;
+      showLessLabel: (language: string) => string;
+      languageName: Record<"he" | "en", string>;
+    };
     columns: { rule: string; category: string; severity: string; keywords: string; status: string; actions: string };
     /** The Edit button of a row, and its accessible name. */
     edit: string;
@@ -89,10 +100,6 @@ export type Messages = {
     hideExcerpt: (when: string) => string;
     excerptCaption: Segment[];
     showing: (from: number, to: number, total: number) => string;
-    pagesLabel: string;
-    previous: string;
-    next: string;
-    page: (number: number) => string;
     emptyTitle: string;
     emptyHint: string;
   };
@@ -177,6 +184,13 @@ export type Messages = {
       other: string;
     };
   };
+  /** The page controls shared by the Rules and Reports screens. */
+  pagination: {
+    pagesLabel: string;
+    previous: string;
+    next: string;
+    page: (number: number) => string;
+  };
   states: {
     loading: string;
     emptyTitle: string;
@@ -222,7 +236,15 @@ export const messages: Record<Language, Messages> = {
     rules: {
       title: "Rules",
       count: (total, active) => `${total} ${total === 1 ? "rule" : "rules"} · ${active} on`,
+      showing: (from, to, total) => `Showing ${from}–${to} of ${total} ${total === 1 ? "rule" : "rules"}`,
       tableLabel: "Detection rules",
+      keywordsToggle: {
+        showMore: (hidden) => `Show more (+${hidden})`,
+        showLess: "Show less",
+        showMoreLabel: (hidden, language) => `Show more (+${hidden}), ${language} keywords`,
+        showLessLabel: (language) => `Show less, ${language} keywords`,
+        languageName: { he: "Hebrew", en: "English" },
+      },
       columns: { rule: "Rule", category: "Category", severity: "Severity", keywords: "Keywords (HE / EN)", status: "Status", actions: "Actions" },
       edit: "Edit",
       editLabel: (ruleId) => `Edit ${ruleId}`,
@@ -281,10 +303,6 @@ export const messages: Record<Language, Messages> = {
       hideExcerpt: (when) => `Hide excerpt, ${when}`,
       excerptCaption: ["Reported excerpt (identifying details replaced with ", { ltr: "[REDACTED]" }, ", up to 200 characters)"],
       showing: (from, to, total) => `Showing ${from}–${to} of ${total}`,
-      pagesLabel: "Pages",
-      previous: "Previous",
-      next: "Next",
-      page: (number) => `Page ${number}`,
       emptyTitle: "No reports to show",
       emptyHint: "No events match the selected view and filters.",
     },
@@ -401,6 +419,7 @@ export const messages: Record<Language, Messages> = {
         other: "The rule is not valid.",
       },
     },
+    pagination: { pagesLabel: "Pages", previous: "Previous", next: "Next", page: (number) => `Page ${number}` },
     // Shared loading / empty / error copy (not in the designs: proposed wording).
     states: {
       loading: "Loading…",
@@ -445,7 +464,15 @@ export const messages: Record<Language, Messages> = {
       title: "כללים",
       count: (total, active) =>
         `${total === 1 ? "כלל אחד" : `${total} כללים`} · ${active === 1 ? "פעיל אחד" : `${active} פעילים`}`,
+      showing: (from, to, total) => `מציג ${from}–${to} מתוך ${total === 1 ? "כלל אחד" : `${total} כללים`}`,
       tableLabel: "כללי זיהוי",
+      keywordsToggle: {
+        showMore: (hidden) => `הצג עוד (+${hidden})`,
+        showLess: "הצג פחות",
+        showMoreLabel: (hidden, language) => `הצג עוד (+${hidden}), מילות מפתח ב${language}`,
+        showLessLabel: (language) => `הצג פחות, מילות מפתח ב${language}`,
+        languageName: { he: "עברית", en: "אנגלית" },
+      },
       columns: { rule: "כלל", category: "קטגוריה", severity: "חומרה", keywords: "מילות מפתח (עב׳ / EN)", status: "מצב", actions: "פעולות" },
       edit: "עריכה",
       editLabel: (ruleId) => `עריכת ${ruleId}`,
@@ -504,10 +531,6 @@ export const messages: Record<Language, Messages> = {
       hideExcerpt: (when) => `הסתרת קטע, ${when}`,
       excerptCaption: ["קטע מדווח (פרטים מזהים הוחלפו ב־", { ltr: "[REDACTED]" }, ", עד 200 תווים)"],
       showing: (from, to, total) => `מציג ${from}–${to} מתוך ${total}`,
-      pagesLabel: "דפדוף",
-      previous: "הקודם",
-      next: "הבא",
-      page: (number) => `עמוד ${number}`,
       emptyTitle: "אין דיווחים להצגה",
       emptyHint: "לא נמצאו אירועים שתואמים לתצוגה ולמסננים שנבחרו.",
     },
@@ -624,6 +647,7 @@ export const messages: Record<Language, Messages> = {
         other: "הכלל אינו תקין.",
       },
     },
+    pagination: { pagesLabel: "דפדוף", previous: "הקודם", next: "הבא", page: (number) => `עמוד ${number}` },
     states: {
       loading: "טוען…",
       emptyTitle: "אין כאן עדיין כלום.",

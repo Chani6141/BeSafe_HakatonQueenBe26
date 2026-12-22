@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { AdminRuleUpdateSchema, CategorySchema, type AdminRule, type Language } from "@besafe/shared";
 import { useApiClient } from "../api";
 import { PageHeader } from "../components/dashboard/PageHeader";
@@ -17,6 +17,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { Messages } from "../i18n/messages";
+import { rulesListPath, rulesPageFromState } from "../pagination";
 import "../components/editor/editor.css";
 
 /**
@@ -27,6 +28,7 @@ import "../components/editor/editor.css";
 export function RuleEditorPage() {
   const { t } = useLanguage();
   const { ruleId = "" } = useParams();
+  const location = useLocation();
   const client = useApiClient();
   const load = useCallback(() => client.listRules(), [client]);
   const resource = useApiResource(load);
@@ -34,7 +36,7 @@ export function RuleEditorPage() {
 
   return (
     <div className="editor-shell">
-      <Link to="/rules" className="back-link">
+      <Link to={rulesListPath(rulesPageFromState(location.state))} className="back-link">
         {t.editor.back}
       </Link>
       {!rule && <EditorHeader ruleId={ruleId} />}
@@ -96,6 +98,8 @@ function describeIssue(t: Messages, issue: DraftIssue): string {
 function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[] }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  // The Rules page this editor was opened from, so Save and Cancel go back to the same page of the list.
+  const listPath = rulesListPath(rulesPageFromState(useLocation().state));
   const id = useId();
   const client = useApiClient();
   const { expireSession } = useAuth();
@@ -143,7 +147,7 @@ function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[]
     }
     // Stored. Leave the editor locked (nothing more to send) and go to the list, which loads fresh
     // rules and shows the "saved" notice; if that load fails it says the rule WAS saved.
-    navigate("/rules", { state: { savedRuleId: rule.ruleId } });
+    navigate(listPath, { state: { savedRuleId: rule.ruleId } });
   }
   const selfHarmConflict = issues.some((issue) => issue.kind === "selfHarmRewrites");
 
@@ -269,7 +273,7 @@ function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[]
             <button ref={saveButton} type="button" className="ed-button ed-button--primary" disabled={!canSave} aria-busy={saving} onClick={() => void save()}>
               {saving ? t.editor.saving : t.editor.save}
             </button>
-            <button type="button" className="ed-button ed-button--secondary" disabled={saving} onClick={() => navigate("/rules")}>
+            <button type="button" className="ed-button ed-button--secondary" disabled={saving} onClick={() => navigate(listPath)}>
               {t.editor.cancel}
             </button>
           </div>

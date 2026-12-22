@@ -19,6 +19,12 @@ import { ApiError } from "./errors";
 export interface ApiClient {
   /** POST /admin/session. Resolves on success; throws ApiError (401 = wrong password). */
   login(password: string): Promise<void>;
+  /**
+   * GET /admin/session. Resolves true for a valid session and false for a missing or expired one (401).
+   * Anything else (the server is unreachable, or it answers 5xx) throws ApiError, so the caller can tell
+   * "not signed in" from "could not find out".
+   */
+  checkSession(): Promise<boolean>;
   /** DELETE /admin/session. Ends the server session; throws ApiError (401 = no session). */
   logout(): Promise<void>;
   /** GET /admin/rules. Resolves with a response validated against the official schema. */
@@ -103,6 +109,13 @@ export function createApiClient(transport: Transport): ApiClient {
       const body: AdminLoginRequest = { password };
       const response = await send(transport, { method: "POST", path: "/admin/session", body });
       if (response.status !== 204) throw toApiError(response);
+    },
+
+    async checkSession() {
+      const response = await send(transport, { method: "GET", path: "/admin/session" });
+      if (response.status === 204) return true;
+      if (response.status === 401) return false;
+      throw toApiError(response);
     },
 
     async logout() {

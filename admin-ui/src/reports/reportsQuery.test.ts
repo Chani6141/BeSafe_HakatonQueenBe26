@@ -61,7 +61,7 @@ describe("buildQuery", () => {
 
   it("includes only the chosen filters and the page offset", () => {
     const query = buildQuery({ view: "user", ruleId: "rule_01", severity: "high", source: "comment", from: "", to: "" }, 2);
-    expect(query).toEqual({ reportedOnly: true, limit: 20, offset: 40, ruleId: "rule_01", severity: "high", source: "comment" });
+    expect(query).toEqual({ reportedOnly: true, limit: 10, offset: 20, ruleId: "rule_01", severity: "high", source: "comment" });
   });
 
   it("is null while the dates are wrong, so nothing is requested", () => {
@@ -73,9 +73,10 @@ describe("pagination helpers (from the real total)", () => {
   it("counts pages from the total", () => {
     expect(pageCount(0)).toBe(0);
     expect(pageCount(1)).toBe(1);
-    expect(pageCount(20)).toBe(1);
-    expect(pageCount(21)).toBe(2);
-    expect(pageCount(47)).toBe(3);
+    expect(pageCount(10)).toBe(1);
+    expect(pageCount(11)).toBe(2);
+    expect(pageCount(44)).toBe(5);
+    expect(pageCount(47)).toBe(5);
   });
 
   it("shows every page when there are few, and gaps when there are many", () => {

@@ -144,3 +144,13 @@
 .rules-notice svg {
   flex: none;
 }
+
+/* The table card and its footer, one block (the footer is components/Pagination). */
+.rules-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rules-results:focus {
+  outline: none;
+}

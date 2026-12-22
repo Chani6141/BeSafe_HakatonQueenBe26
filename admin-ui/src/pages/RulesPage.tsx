@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { AdminRule } from "@besafe/shared";
 import { useApiClient } from "../api";
 import { PageHeader } from "../components/dashboard/PageHeader";
 import { Keywords } from "../components/Keywords";
+import { Pagination } from "../components/Pagination";
 import { CheckIcon } from "../components/icons";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { SeverityPill } from "../components/SeverityPill";
@@ -12,6 +13,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { failureKind, isSessionExpired, type FailureKind } from "../editor/saveFailure";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
+import { clampPage, pageFromSearch, pageItems, pageRange } from "../pagination";
 import "./RulesPage.css";
 
 /** How long the "saved" notice stays, and how long its fade-out takes (see RulesPage.css). */
@@ -52,8 +54,8 @@ export function RulesPage() {
   // cleared, so reloading or coming back to this page later does not show it again.
   const [savedRuleId] = useState(() => (location.state as { savedRuleId?: string } | null)?.savedRuleId);
   useEffect(() => {
-    if (savedRuleId) navigate(location.pathname, { replace: true, state: null });
-  }, [savedRuleId, navigate, location.pathname]);
+    if (savedRuleId) navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [savedRuleId, navigate, location.pathname, location.search]);
   const load = useCallback(() => client.listRules(), [client]);
   const resource = useApiResource(load);
 
@@ -131,6 +133,30 @@ export function RulesPage() {
     }
   }
 
+  // The page lives in the address (?page=3): the list is cut after the server's own order, and a status
+  // change or a refresh never touches it. If fewer rules remain than the page needs, the last page is shown.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPage = pageFromSearch(searchParams.toString());
+  const page = clampPage(requestedPage, items.length);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const focusResults = useRef(false);
+  useEffect(() => {
+    if (base && page !== requestedPage && requestedPage > 0) {
+      setSearchParams(page > 0 ? { page: String(page + 1) } : {}, { replace: true });
+    }
+  }, [base, page, requestedPage, setSearchParams]);
+  // After Next/Previous the pressed button may have just been disabled (the last page): focus moves to the list.
+  useEffect(() => {
+    if (focusResults.current) {
+      focusResults.current = false;
+      resultsRef.current?.focus();
+    }
+  }, [page]);
+  function goToPage(next: number) {
+    focusResults.current = true;
+    setSearchParams(next > 0 ? { page: String(next + 1) } : {});
+  }
+
   const subtitle = base && items.length > 0 ? t.rules.count(items.length, items.filter((rule) => rule.active).length) : undefined;
 
   return (
@@ -162,7 +188,16 @@ export function RulesPage() {
         emptyTitle={t.rules.emptyTitle}
         emptyDescription={t.rules.emptyHint}
       >
-        {() => <RulesTable rules={items} pending={pending} failures={failures} onToggle={(rule) => void toggle(rule)} />}
+        {() => {
+          const shown = pageItems(items, page);
+          const { from, to } = pageRange(page, shown.length);
+          return (
+            <div ref={resultsRef} className="rules-results" tabIndex={-1}>
+              <RulesTable rules={shown} page={page} pending={pending} failures={failures} onToggle={(rule) => void toggle(rule)} />
+              <Pagination page={page} total={items.length} summary={t.rules.showing(from, to, items.length)} onPage={goToPage} />
+            </div>
+          );
+        }}
       </AsyncView>
       )}
     </>
@@ -171,11 +206,14 @@ export function RulesPage() {
 
 function RulesTable({
   rules,
+  page,
   pending,
   failures,
   onToggle,
 }: {
   rules: AdminRule[];
+  /** The page this table shows (0-based); the Edit links hand it to the editor so it can come back here. */
+  page: number;
   pending: ReadonlySet<string>;
   failures: Readonly<Record<string, FailureKind>>;
   onToggle: (rule: AdminRule) => void;
@@ -231,7 +269,7 @@ function RulesTable({
                 )}
               </td>
               <td className="rules-table__actions">
-                <Link to={`/rules/${encodeURIComponent(rule.ruleId)}`} className="rules-table__edit" aria-label={t.rules.editLabel(rule.ruleId)}>
+                <Link to={`/rules/${encodeURIComponent(rule.ruleId)}`} state={{ rulesPage: page }} className="rules-table__edit" aria-label={t.rules.editLabel(rule.ruleId)}>
                   {t.rules.edit}
                 </Link>
               </td>

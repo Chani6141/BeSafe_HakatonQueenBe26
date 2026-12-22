@@ -103,3 +103,18 @@
   gap: 26px;
   padding: 36px;
 }
+
+/* Wide windows: the sidebar stays in view while the page scrolls (the page itself scrolls normally).
+   It is as tall as the window and scrolls inside itself when the window is too short for its content.
+   Below 820px the sidebar wraps above the page (see flex-wrap on .dash), so it stays in the flow there. */
+@media (min-width: 820px) {
+  .dash__nav {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}
