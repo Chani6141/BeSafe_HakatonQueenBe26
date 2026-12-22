@@ -25,6 +25,8 @@ export class Extension {
     this.context = await chromium.launchPersistentContext(this.profile, {
       channel: BROWSER_CHANNEL,
       headless: true,
+      // Linux Chromium also reads the process locale for chrome.i18n.getUILanguage().
+      env: process.platform === "linux" ? { ...process.env, LANGUAGE: this.language } : undefined,
       args: [
         `--disable-extensions-except=${EXTENSION_DIST}`,
         `--load-extension=${EXTENSION_DIST}`,
