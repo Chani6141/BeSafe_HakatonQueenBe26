@@ -102,6 +102,18 @@ src/
 not fail spuriously. Use `npm test` rather than bare `npx vitest`: on Windows a Node started with a lowercase drive
 letter makes Vitest load twice, and the launcher prevents that.
 
+## Real Admin API (production build)
+
+- `npm run dev` and the tests use the in-memory mock. `npm run build` (which builds with base `/app/`) always uses the
+  real Admin API: `src/api/fetchTransport.ts` sends relative same-origin requests (`/admin/...`) with
+  `credentials: "same-origin"`, so the browser carries the server's HttpOnly session cookie. The code never reads or
+  stores the cookie or the password. `import.meta.env.DEV` is false in a build, so the mock and its demo password
+  are not in the bundle (checked by searching `dist`).
+- The page is served by the backend under `/app` (see `backend/README.md`), so the router uses the basename `/app`
+  (`src/routing.ts`) while API calls stay at `/admin/...`.
+- To try the real API locally, build here and start the backend: it serves `admin-ui/dist` at `/app/`.
+- A reload still returns to the sign-in screen (the UI keeps no session state); the cookie stays valid until it expires.
+
 ## Security notice
 
 > **Mock authentication only. Do not deploy this build as a live admin application.**
