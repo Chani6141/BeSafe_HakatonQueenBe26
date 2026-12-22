@@ -96,6 +96,7 @@ export type Messages = {
     reportedAt: (time: string) => string;
     automatic: string;
     metadataOnly: string;
+    sourceHelp: { button: string; title: string; items: Record<Source, string> };
     showExcerpt: (when: string) => string;
     hideExcerpt: (when: string) => string;
     excerptCaption: Segment[];
@@ -299,6 +300,16 @@ export const messages: Record<Language, Messages> = {
       reportedAt: (time) => `Reported · ${time}`,
       automatic: "Automatic flag",
       metadataOnly: "Metadata only, no text",
+      sourceHelp: {
+        button: "What each source means",
+        title: "Where the detection came from",
+        items: {
+          post: "The caption of a post the user saw",
+          comment: "Someone else's comment the user saw among the comments on a post or reel",
+          dm_incoming: "A DM the user received",
+          dm_draft: "Text the user typed in a message, a comment or a post caption, before sending. Only the detection is saved, without the text",
+        },
+      },
       showExcerpt: (when) => `Show excerpt, ${when}`,
       hideExcerpt: (when) => `Hide excerpt, ${when}`,
       excerptCaption: ["Reported excerpt (identifying details replaced with ", { ltr: "[REDACTED]" }, ", up to 200 characters)"],
@@ -527,6 +538,16 @@ export const messages: Record<Language, Messages> = {
       reportedAt: (time) => `דווח · ${time}`,
       automatic: "סימון אוטומטי",
       metadataOnly: "מטא־דאטה בלבד, ללא טקסט",
+      sourceHelp: {
+        button: "מה פירוש כל מקור",
+        title: "מאיפה הגיע הזיהוי",
+        items: {
+          post: "כיתוב של פוסט שהמשתמשת ראתה",
+          comment: "תגובה של מישהו אחר, שהמשתמשת ראתה כחלק מתגובות לפוסט או רילס",
+          dm_incoming: "הודעת DM שהמשתמשת קיבלה",
+          dm_draft: "טקסט שהמשתמשת הקלידה בהודעה, בתגובה או בכיתוב של פוסט, לפני ששלחה. נשמר רק שהיה זיהוי, בלי הטקסט",
+        },
+      },
       showExcerpt: (when) => `הצגת קטע, ${when}`,
       hideExcerpt: (when) => `הסתרת קטע, ${when}`,
       excerptCaption: ["קטע מדווח (פרטים מזהים הוחלפו ב־", { ltr: "[REDACTED]" }, ", עד 200 תווים)"],

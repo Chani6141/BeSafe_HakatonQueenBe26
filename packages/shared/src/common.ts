@@ -5,6 +5,12 @@ export const LanguageSchema = z.enum([
     'en'
 ]);
 
+/**
+ * Where a detection came from. 'dm_draft' means "written by the user": text she typed and did
+ * not send yet, in a DM, a comment, or the caption of her post. The name stays from when it was only DMs, so
+ * the database and the API do not change. It can never be reported, so its text never reaches
+ * the server. The dashboard shows it as "DM draft" and explains this next to the "Source" column.
+ */
 export const SourceSchema = z.enum([
     'post',
     'comment',

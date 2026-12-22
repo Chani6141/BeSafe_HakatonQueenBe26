@@ -3,7 +3,7 @@
 The scanner is the part that runs inside the Instagram page. It finds texts, checks them in the browser, shows the
 warnings, and tells the service worker (T12) what to count or report.
 
-**In scope:** the feed, posts (popup and full page), comments, DM messages and the DM draft, with Instagram in Hebrew
+**In scope:** the feed, posts (popup and full page), comments, DM messages, and what the user writes before sending (a DM or a comment on a post), with Instagram in Hebrew
 and in English.
 **Not now:** the Reels tab, and text inside images or videos.
 
@@ -33,8 +33,8 @@ All the files are in `src/content/`. Each one has a test file next to it, and th
 | `selectors.ts` | Everything that depends on Instagram's HTML (T10). If Instagram changes its layout, this is the only file to fix |
 | `resultMemory.ts` | Remembers the result of each text in the page's memory, so a text that comes back is not checked or counted again |
 | `reports.ts` | The Report button. The only time a text leaves the page, and only after a click. A retry sends the same `submissionId` |
-| `draftChecker.ts` | The DM draft. Checks the typing box half a second after typing stops, and removes the warning at once when the text is fixed. It never writes in the box or blocks sending |
-| `draftBubble.ts` | Shows the draft warning as a floating bubble above the typing row. In the small chat window it comes out of the emoji side, outside the window |
+| `draftChecker.ts` | What the user writes before sending: a DM, a comment on a post, or the caption of her own post. Checks the box she types in half a second after typing stops, and removes the warning at once when the text is fixed. It never writes in the box or blocks sending. All are counted as `dm_draft`, shown in the dashboard as "טיוטת הודעה" (DM draft), with an explanation next to the "Source" column |
+| `draftBubble.ts` | Shows the draft warning as a floating bubble above the typing row. In the small chat window it comes out of the emoji side, outside the window, up to 390px wide when the screen has room (Eden, 22 December 2026). On a comment it sits at the start side (right in Hebrew), as wide as on a DM (360px), and its tail rises out of the user's profile picture; a comment row never comes out like the small chat window. With no room above the row (the caption editor) it opens below it |
 | `rulesNotice.ts` | The two notices in the page: no rules (with "Try again"), and protection is off (with "Turn on protection") |
 | `noticeTexts.ts` | The texts of those notices, in Hebrew and English |
 
@@ -56,6 +56,8 @@ All the files are in `src/content/`. Each one has a test file next to it, and th
 | 8 | **Browser tests** (Playwright) on a made-up page, in Hebrew and in English | `test:e2e` passes | Done |
 | 9 | **Real Instagram,** with the demo accounts, in Hebrew and in English | The EXT test cases in `docs/qa/test-cases.md` are filled in | Done |
 | 10 | **Guide:** this file becomes the guide of the scanner's flow | One guide, no separate plan | Done |
+| 11 | **Comment draft:** the same warning on the comment box of a post, in the feed, a popup and a full page (Eden, 22 December 2026). The box is a `textarea`: its text is in `value` and not in the page, so the checker listens to the `input` event, not only to page changes. With many boxes on the page it follows the one she is in. The @username of a reply is taken out. The bubble (and the support card, which is drawn in it) sits at the start side, as wide as on a DM, with the tail on the profile picture next to the box (Eden, 22 December 2026). Amit's notes on the DM bubble hold here too, with tests: X removes the whole bubble, and an undo or an emptied box does not count the comment again. Counted as `dm_draft` (in the dashboard "טיוטת הודעה", explained next to the "Source" column), so it gets the same privacy and the same rewrites as a DM draft, and the database does not change | Unit tests pass. On real Instagram: the bubble rises out of the comment row in the feed, a popup and a full page | In testing |
+| 12 | **Caption draft:** the same warning when she edits the caption of her own post (Eden, 22 December 2026). The caption editor is built like the DM box (a contenteditable textbox), so it is told apart by the dialog it is in ("Edit info"): the DM box is never in a dialog, also not in the small chat window. Its bubble is at the start side like a comment bubble, and always opens downward from the row under the caption, the tail coming out of the emoji button (Eden, 22 December 2026). It is scaled to 88% and keeps 24px from the bottom of the screen, so it does not touch the edge. Comment bubbles open below their row only when there is no room above it, with the tail pointing up. With no room on either side it moves so it stays whole on the screen. The editor opens with the caption that is already published: its words are never checked, only the words she adds, because it is not something she is about to send, and it was counted as a post when she saw it. So a bad word she adds and deletes removes the warning, even when the old caption has one too (Amit's note, found by Eden on 22 December 2026) | Unit tests pass. On real Instagram the bubble comes out of the emoji button, whole on the screen, in the Edit info window (Eden confirmed, 22 December 2026) | Done |
 
 Steps 1 to 8 do not need Instagram. Step 9 is where we learn if the English page is really built like the Hebrew one.
 
@@ -87,7 +89,7 @@ flowchart TB
         F["Feed captions"]
         PC["Post caption<br/>and comments"]
         DM["DM messages"]
-        DR["DM draft<br/>(the typing box)"]
+        DR["What she writes<br/>(DM or comment box)"]
     end
 
     subgraph CS["2 · Scanner (content script)"]

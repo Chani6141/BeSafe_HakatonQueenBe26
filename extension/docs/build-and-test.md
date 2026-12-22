@@ -58,12 +58,19 @@ After every build, press the reload button on the extension's card.
 Then check that the extension may use its sites. Chrome sometimes turns them off after a reload:
 
 4. On the extension's card, press "Details".
-5. Under "Site access", turn on both sites: `https://www.instagram.com/*` and `http://localhost:3000/*`.
+5. Under "Site access", turn on both sites: `https://www.instagram.com/*` and the server's address
+   (`http://localhost:3000/*`, or the server on Render).
 6. Refresh every Instagram tab with Ctrl+Shift+R. The scanner only runs in pages loaded after this.
    A tab that was open before the reload keeps the old script: it still shows badges, but reports fail.
 
 If no badge shows on real Instagram, check these two switches first. With the Instagram switch off
 the scanner does not run at all, and nothing on the page says so.
+
+**After a build for another server** (for example from `localhost` to Render with `VITE_BACKEND_URL`), the reload
+button is not enough: Chrome does not give the extension the new address, and the popup says "offline". Under
+"Errors" on the card it says `blocked by CORS policy ... No 'Access-Control-Allow-Origin'`. Press "Remove" and
+"Load unpacked" again from the same folder. The extension keeps its ID, because Chrome makes it from the folder's
+path (seen on 22 December 2026).
 
 ## Unit tests
 
