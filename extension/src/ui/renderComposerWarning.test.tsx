@@ -68,21 +68,21 @@ describe("renderComposerWarning", () => {
     expect(shadow().querySelector(".composer--high")).toBeInTheDocument();
   });
 
-  it("sets lang and dir from the result's language, and a language change gets a fresh host", () => {
+  it("sets lang and dir from the result's language, and a language change gets a fresh host", async () => {
     render(fixtureFor("medium", "en"));
     const root = () => shadow().querySelector<HTMLElement>(".warnly-root")!;
     expect(root().dir).toBe("ltr");
     expect(root().lang).toBe("en");
-    act(() => handle!.update(fixtureFor("medium", "he")));
+    await act(async () => handle!.update(fixtureFor("medium", "he")));
     expect(hosts()).toHaveLength(1);
     expect(root().dir).toBe("rtl");
     expect(root().lang).toBe("he");
     expect(shadow().textContent).toContain(getMessages("he").composer.otherWays);
   });
 
-  it("a result without a match removes the warning; a later match brings it back", () => {
+  it("a result without a match removes the warning; a later match brings it back", async () => {
     render();
-    act(() => handle!.update(fixtureFor("noMatch", "en")));
+    await act(async () => handle!.update(fixtureFor("noMatch", "en")));
     expect(hosts()).toHaveLength(0);
     act(() => handle!.update(fixtureFor("medium", "en")));
     expect(hosts()).toHaveLength(1);
@@ -283,25 +283,25 @@ describe("renderComposerWarning", () => {
     const typed = box.value;
     render(fixtureFor("low", "en"));
     const user = userEvent.setup();
-    await user.click(buttons("See suggestions")[0]);
-    await user.click(buttons("Copy")[0]);
-    await user.click(shadow().querySelector<HTMLButtonElement>(".composer__close")!);
+    await act(async () => user.click(buttons("See suggestions")[0]));
+    await act(async () => user.click(buttons("Copy")[0]));
+    await act(async () => user.click(shadow().querySelector<HTMLButtonElement>(".composer__close")!));
     expect(box.value).toBe(typed);
     expect(events).toEqual([]);
     expect(document.activeElement).not.toBe(box);
     expect(box.querySelector("warnly-ui")).toBeNull();
   });
 
-  it("unmount removes the host and is safe to call twice; later updates do nothing", () => {
+  it("unmount removes the host and is safe to call twice; later updates do nothing", async () => {
     const h = render();
-    act(() => h.unmount());
+    await act(async () => h.unmount());
     expect(hosts()).toHaveLength(0);
     expect(() => act(() => h.unmount())).not.toThrow();
     act(() => h.update(fixtureFor("high", "en")));
     expect(hosts()).toHaveLength(0);
   });
 
-  it("two containers get two independent warnings", () => {
+  it("two containers get two independent warnings", async () => {
     const other = document.createElement("div");
     document.body.append(other);
     render();
@@ -311,7 +311,7 @@ describe("renderComposerWarning", () => {
     });
     expect(hosts()).toHaveLength(1);
     expect(hosts(other)).toHaveLength(1);
-    act(() => second.unmount());
+    await act(async () => second.unmount());
     expect(hosts()).toHaveLength(1);
     other.remove();
   });

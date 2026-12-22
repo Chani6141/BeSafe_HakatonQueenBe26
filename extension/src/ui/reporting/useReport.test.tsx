@@ -15,8 +15,8 @@ function deferred() {
 }
 
 beforeEach(() => resetSnackbarForTests());
-afterEach(() => {
-  disposeSnackbarHost();
+afterEach(async () => {
+  await act(async () => disposeSnackbarHost());
   resetSnackbarForTests();
 });
 

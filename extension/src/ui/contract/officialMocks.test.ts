@@ -83,13 +83,15 @@ describe("simulated report answers with the official bodies", () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    setSimMode("success");
-    resetSimCalls();
+    act(() => {
+      setSimMode("success");
+      resetSimCalls();
+    });
   });
 
   it("success resolves and records report.confirmation.json", async () => {
     const { result } = renderHook(() => useSimState());
-    setSimMode("success");
+    act(() => setSimMode("success"));
     let pending!: Promise<void>;
     act(() => {
       pending = simulateReport();
@@ -103,7 +105,7 @@ describe("simulated report answers with the official bodies", () => {
 
   it("failure rejects with the INTERNAL_ERROR code of error-500.json", async () => {
     const { result } = renderHook(() => useSimState());
-    setSimMode("failure");
+    act(() => setSimMode("failure"));
     let assertion!: Promise<void>;
     act(() => {
       assertion = expect(simulateReport()).rejects.toThrow(internalError.error.code);
