@@ -344,8 +344,8 @@ schemas to enforce field limits, including the 5,000-character report limit.
 
 ## Deployment (provider-neutral)
 
-No hosting provider is chosen yet; picking one and deploying belong to the
-integration task. The backend does not depend on the provider, only on these points.
+The team plans to host on Render Free (see below); nothing is deployed yet. The
+backend does not depend on the provider, only on these points.
 
 - **Same origin over HTTPS (required by the API contract).** Serve the dashboard and
   `/admin/*` from one origin. `SameSite=Lax` does not provide this: `SameSite` is
@@ -369,8 +369,8 @@ integration task. The backend does not depend on the provider, only on these poi
 - **Dashboard path.** The dashboard cannot sit at `/`, `/rules` or `/reports`: those
   paths belong to the extension API (`GET /rules`, `POST /reports`). A prefix such
   as `/app` avoids this. API calls stay at `/admin/...`, and the cookie
-  (`Path=/admin`) does not depend on the page path. Nothing in the server serves
-  `/app`, so it answers 404 until a proxy or a later change does.
+  (`Path=/admin`) does not depend on the page path. The server serves the built
+  dashboard under `/app` (see below).
 - **One server instance.** The rules cache and the sign-in limiter live in memory.
 - **Secrets.** Changing `SESSION_SECRET` ends every session. `ADMIN_PASSWORD` and
   `SESSION_SECRET` are read at startup, so restart after changing them.
@@ -386,7 +386,10 @@ repository root.
   `admin-ui`, and fails if `admin-ui/dist/index.html` is missing).
 - Start Command: `npm start --prefix backend` (`tsx src/server.ts`; `tsx` is a dev
   dependency, so the install must include dev dependencies).
-- Health Check Path: `/health`. Set `NODE_VERSION` to 22.18 or newer (`admin-ui` requires it).
+- Health Check Path: `/health`. Set `NODE_VERSION` to 22.22.2 or newer on 22.x, or to 24.15
+  or newer. `admin-ui` needs Node 22.18 or newer, and its test dependency `jsdom` needs
+  `^22.22.2 || ^24.15.0 || >=26`; an older Node only prints an `EBADENGINE` warning
+  during install.
 - `src/dashboard.ts` serves `admin-ui/dist` under `/app` only when that build exists.
   Browser routes (`/app/rules`) get the page, so a reload works; a missing file with an
   extension, or anything under `/app/assets`, is a 404, never the page. The API paths
@@ -395,18 +398,21 @@ repository root.
   `DIRECT_URL` is not needed to run the server. Do not run migrations or the seed from the build.
 - Free instances sleep after 15 minutes without traffic and need about a minute to wake,
   longer than the extension's 8-second timeout: open `/health` before a demo.
-- The dashboard in `admin-ui` still uses the mock API and the `/` base path, so it does
-  not work under `/app` until the dashboard is connected to this API (separate step).
+- The production build of `admin-ui` uses this API (relative `/admin/...` calls, router
+  basename `/app`); the in-memory mock is only for `npm run dev` and tests.
 - The right `TRUST_PROXY` for Render is not verified. Test it after the first deployment
   (see `TRUST_PROXY` above) before relying on the sign-in limit.
 
 ### Still to check
 
-- Integration (pending, not done here): hosting and deployment, the real HTTP
-  transport in the dashboard (the current build is a mock with a visible demo
-  password and must not be deployed), the `/app` prefix in the dashboard router and
-  build, who serves `/app`, HTTPS redirect and HSTS, the real `TRUST_PROXY` value,
-  the Supabase `DATABASE_URL`, and an end-to-end run with the extension.
+- Verified locally (production build served by this server on a local PostgreSQL, with
+  curl and a browser): sign-in and sign-out, the session cookie, rule edits with the
+  version and ETag, reports, statistics, `/app` routing and reload, and Hebrew and
+  English layouts.
+- Pending, needs the live deployment: the Render service itself, the session cookie over
+  real HTTPS, HTTPS redirect and HSTS, the real `TRUST_PROXY` value, the Supabase
+  `DATABASE_URL` (Session Pooler), the cold start against the extension's 8-second
+  timeout, and an end-to-end run with the extension.
 - On a real PostgreSQL (the tests use PGlite): that `PATCH /admin/rules` locks the
   row under concurrent edits (`SELECT ... FOR UPDATE`), and that `COLLATE "C"` orders
   ties by ASCII when the database collation is not `C`.

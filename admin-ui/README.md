@@ -1,8 +1,8 @@
 # Warnly Admin UI
 
 React + Vite admin dashboard for BeSafe (UI brand: "Warnly"). The team uses it to manage detection rules, review
-anonymous reports and follow statistics. It currently runs entirely on an **in-memory mock Admin API**; there is no
-backend connection yet.
+anonymous reports and follow statistics. `npm run dev` and the tests use an **in-memory mock Admin API**; the production
+build uses the real Admin API of the backend (see [Real Admin API](#real-admin-api-production-build)).
 
 ## Features
 
@@ -39,9 +39,9 @@ cd ../../admin-ui && npm ci
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Typecheck, then production build into `dist/` |
-| `npm run preview` | Serve the production build locally |
+| `npm run dev` | Vite dev server (mock API) |
+| `npm run build` | Typecheck, then production build into `dist/` with base `/app/` (real API) |
+| `npm run preview` | Serve the production build locally. It has no backend, so sign-in fails; to try the real API, start the backend, which serves `dist/` at `/app/` |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Run the whole suite once (Vitest, through `scripts/run-vitest.mjs`) |
 | `npm run test:watch` | Vitest in watch mode |
@@ -71,7 +71,8 @@ Reports and statistics are computed from the same events, so they always agree.
 
 ```
 src/
-  api/          ApiClient, Transport seam, mock Admin API, scenarios, demo data
+  api/          ApiClient, Transport seam, real fetch transport, mock Admin API, scenarios, demo data
+  routing.ts    Router basename from the Vite base path
   auth/         AuthProvider (in-memory), RequireAuth (route guard)
   components/   shared states, dashboard layout, severity pill, switch, editor/ parts, icons
   editor/       draft model, validation, PATCH payload, save failure kinds
@@ -116,16 +117,18 @@ letter makes Vitest load twice, and the launcher prevents that.
 
 ## Security notice
 
-> **Mock authentication only. Do not deploy this build as a live admin application.**
-> The demo password is part of the client code and is not a secret. The route guard only controls what the UI
-> renders; real protection must be enforced by the server. Nothing is persisted (no storage or cookies), so a reload
-> signs you out. Never commit real credentials, keys or `.env` files.
+> **The dev mode uses mock authentication only. Never deploy a dev build.**
+> The demo password is part of the dev client code and is not a secret; the production build does not contain it.
+> The route guard only controls what the UI renders; real protection is enforced by the server, which checks its signed
+> session cookie on every `/admin` request. The UI stores nothing (no storage, and it never reads the cookie), so a
+> reload shows the sign-in screen even while the cookie is still valid. Never commit real credentials, keys or `.env`
+> files.
 
 ## Known limitations
 
-- Real authentication and session restoration.
-- Persistent changes: saves exist only in the mock's memory.
-- A real HTTP transport behind the `Transport` seam in `src/api/client.ts`, and removal of the bundled mock data.
-- The SPA route `/rules` collides with the extension's public `GET /rules` when both are hosted together.
+- Session restoration: after a reload the UI asks for the password again, and a locked-out sign-in (too many wrong
+  attempts) is shown as a wrong password.
+- Verified locally against the backend and a local PostgreSQL; not yet verified on the live HTTPS deployment (Render)
+  or the shared Supabase database.
 - The test box uses the shared matcher (`@besafe/rule-engine`), but extension integration and end-to-end verification against the real extension are still pending: the extension does not use the matcher yet.
 - There is no CI workflow for `admin-ui`, and `npm audit` reports a Zod 3.25 advisory in `packages/shared`.
