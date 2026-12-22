@@ -71,6 +71,15 @@ describe('feed', () => {
     ]);
   });
 
+  it('a post opened in a popup over the feed: the popup caption gets the badge, not the one behind it', () => {
+    const doc = load('feed');
+    doc.body.insertAdjacentHTML('beforeend', load('post-popup').body.innerHTML);
+    const captions = readPage(doc, '/p/DEMOPOST1/').filter(({ key }) => key === 'caption:DEMOPOST1');
+    assert.equal(captions.length, 1);
+    assert.equal(captions[0]!.text, 'Demo caption line one\nline two');
+    assert.ok(captions[0]!.element.closest('[role="dialog"]'));
+  });
+
   it('puts the badge between the username and the caption', () => {
     for (const { badgeSpot, badgePosition } of readPage(load('feed'), '/')) {
       assert.equal(badgePosition, 'beforebegin');

@@ -51,7 +51,7 @@ async function startEmpty() {
   await act(async () => checker.setRules(RULES));
 }
 
-it("checks one second after typing stops, not before", async () => {
+it("checks half a second after typing stops, not before", async () => {
   await startEmpty();
   await type("you idiot");
   await wait(TYPING_PAUSE_MS - 1);
@@ -97,6 +97,32 @@ it("removes the warning at once when the bad word is deleted, without waiting fo
   expect(warnings()).toHaveLength(0);
   await type("you i hope you are ok");
   expect(warnings()).toHaveLength(0);
+});
+
+it("closing the warning with X removes the whole bubble, and it stays closed until the text changes", async () => {
+  await startEmpty();
+  await type("you idiot");
+  await wait(TYPING_PAUSE_MS);
+  const close = warnings()[0]!.querySelector("warnly-ui")!.shadowRoot!.querySelector<HTMLButtonElement>(".composer__close")!;
+  await act(async () => close.click());
+  expect(warnings()).toHaveLength(0);
+  await wait(TYPING_PAUSE_MS);
+  expect(warnings()).toHaveLength(0);
+  await type("you idiot, really");
+  await wait(TYPING_PAUSE_MS);
+  expect(warnings()).toHaveLength(1);
+});
+
+it("an undo within the pause brings the warning back, without a second event", async () => {
+  await startEmpty();
+  await type("you idiot");
+  await wait(TYPING_PAUSE_MS);
+  await type("you idio");
+  expect(warnings()).toHaveLength(0);
+  await type("you idiot");
+  await wait(TYPING_PAUSE_MS);
+  expect(warnings()).toHaveLength(1);
+  expect(events).toHaveLength(1);
 });
 
 it("a new warning still waits for the pause, so it does not flash while typing", async () => {

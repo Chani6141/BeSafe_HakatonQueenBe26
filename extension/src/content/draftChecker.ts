@@ -90,7 +90,12 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
     } else if (result.matched) {
       removeWarning();
       const bubble = createDraftBubble(doc, findDraftWarningSpot(found.element));
-      draft.warning = { bubble, handle: renderComposerWarning(bubble.card, result, { onCopy: () => {} }) };
+      // X removes the whole bubble, tail and listeners too, not only the card inside it (Amit's
+      // review). It stays closed until the text changes, because checkedText still matches.
+      draft.warning = {
+        bubble,
+        handle: renderComposerWarning(bubble.card, result, { onCopy: () => {}, onDismiss: removeWarning }),
+      };
     }
   }
 
@@ -102,7 +107,13 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
   function removeWarningIfFixed(): void {
     if (!draft?.warning || !compiled) return;
     const found = findDmDraft(doc);
-    if (!found?.text || !matchText(found.text, compiled, "dm_draft").matched) removeWarning();
+    if (found?.text && matchText(found.text, compiled, "dm_draft").matched) return;
+    removeWarning();
+    // Check the next text again, even if it is the one checked before: an undo within the pause
+    // brings the bad word back, and the warning must come back too (Amit's review). No second
+    // event: eventIds still knows this group of rules. An empty box is a new draft, as in check().
+    draft.checkedText = "";
+    if (!found?.text) draft.eventIds.clear();
   }
 
   function removeWarning(): void {

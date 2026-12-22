@@ -59,16 +59,9 @@ export function readPage(doc: Document, path: string): PageText[] {
     badgePosition: "beforebegin" as const,
   });
 
-  for (const caption of findFeedCaptions(doc)) {
-    texts.push({
-      ...before(caption.element, findCaptionBadgeSpot(caption.element)),
-      text: withoutMentions(caption.text),
-      source: "post",
-      key: captionKey(caption.postCode, caption.text),
-    });
-  }
-
-  // A post that is open, in a popup or in a full page.
+  // A post that is open, in a popup or in a full page. Before the feed: a popup opened from the
+  // feed has the same key as its caption in the feed behind it, and only the first one is kept.
+  // The visible caption must win (Amit's review).
   const root = findPostRoot(doc);
   const isOpenPost = root.matches(SELECTORS.popupPost) || readPostCode(path) !== null;
   const caption = isOpenPost ? findCaption(root) : null;
@@ -78,6 +71,15 @@ export function readPage(doc: Document, path: string): PageText[] {
       text: withoutMentions(caption.text),
       source: "post",
       key: captionKey(readPostCode(path), caption.text),
+    });
+  }
+
+  for (const caption of findFeedCaptions(doc)) {
+    texts.push({
+      ...before(caption.element, findCaptionBadgeSpot(caption.element)),
+      text: withoutMentions(caption.text),
+      source: "post",
+      key: captionKey(caption.postCode, caption.text),
     });
   }
 
