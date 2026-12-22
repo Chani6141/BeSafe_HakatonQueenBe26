@@ -5,6 +5,7 @@
   "scripts": {
     "test": "tsx run-dataset.ts",
     "typecheck": "tsc",
+    "test:render": "tsx --test render.test.ts",
     "test:metrics": "tsx --test metrics.test.ts"
   },
   "devDependencies": {
