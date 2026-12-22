@@ -1,0 +1,16 @@
+{
+  "name": "besafe-qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx run-dataset.ts",
+    "typecheck": "tsc",
+    "test:metrics": "tsx --test metrics.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "csv-parse": "^7.0.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

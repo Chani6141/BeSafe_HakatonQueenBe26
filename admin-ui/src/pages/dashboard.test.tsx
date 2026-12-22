@@ -1,5 +1,5 @@
 import type { AdminRule } from "@besafe/shared";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import officialRules from "../../../docs/mocks/admin.rules.response.json";
@@ -256,9 +256,9 @@ describe("rules list states (all mock scenarios)", () => {
       renderApp({ route: "/login", mock: { scenario: "slow", latencyMs: 2500 } });
       await signInThroughUi(user);
       // login itself waits for the same simulated delay
-      await vi.advanceTimersByTimeAsync(2600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
       expect(await screen.findByRole("status")).toHaveTextContent("Loading…");
-      await vi.advanceTimersByTimeAsync(2600);
+      await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
       expect(await screen.findByText("rule_12")).toBeInTheDocument();
     } finally {
       vi.useRealTimers();

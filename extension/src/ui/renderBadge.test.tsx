@@ -54,7 +54,7 @@ describe("renderBadge", () => {
     expect(row.className).toBe("ig-meta");
   });
 
-  it("renders every variant: low, medium, high and self_harm support", () => {
+  it("renders every variant: low, medium, high and self_harm support", async () => {
     const expected = [
       ["low", "Heads-up", "badge--low"],
       ["medium", "Warning", "badge--medium"],
@@ -71,7 +71,7 @@ describe("renderBadge", () => {
       const b = el.querySelector("warnly-ui")!.shadowRoot!.querySelector("button")!;
       expect(b).toHaveTextContent(label);
       expect(b).toHaveClass(cls);
-      act(() => h.unmount());
+      await act(async () => h.unmount());
       el.remove();
     }
   });
@@ -100,16 +100,16 @@ describe("renderBadge", () => {
     expect(button()).toHaveTextContent("Serious warning");
   });
 
-  it("update() with another language swaps the host so lang/dir are right", () => {
+  it("update() with another language swaps the host so lang/dir are right", async () => {
     const h = render(fixtureFor("medium", "en"));
-    act(() => h.update(fixtureFor("medium", "he")));
+    await act(async () => h.update(fixtureFor("medium", "he")));
     expect(hosts()).toHaveLength(1);
     expect(hosts()[0].shadowRoot!.querySelector(".warnly-root")).toHaveAttribute("dir", "rtl");
   });
 
-  it("a result without a match removes the stale badge, and a later match brings it back", () => {
+  it("a result without a match removes the stale badge, and a later match brings it back", async () => {
     const h = render();
-    act(() => h.update(fixtureFor("noMatch", "en")));
+    await act(async () => h.update(fixtureFor("noMatch", "en")));
     expect(hosts()).toHaveLength(0);
     act(() => h.update(fixtureFor("high", "en")));
     expect(hosts()).toHaveLength(1);
@@ -128,7 +128,7 @@ describe("renderBadge", () => {
     expect(button()).toHaveTextContent("Serious warning");
   });
 
-  it("two different elements get independent badges", () => {
+  it("two different elements get independent badges", async () => {
     const other = document.createElement("div");
     document.body.append(other);
     render(fixtureFor("low", "en"));
@@ -138,7 +138,7 @@ describe("renderBadge", () => {
     });
     expect(hosts(row)).toHaveLength(1);
     expect(hosts(other)).toHaveLength(1);
-    act(() => h2.unmount());
+    await act(async () => h2.unmount());
     expect(hosts(row)).toHaveLength(1);
     other.remove();
   });
@@ -171,9 +171,9 @@ describe("renderBadge", () => {
     // browser through the Playground. Here the button is focused directly.
     button().focus();
     expect(hosts()[0].shadowRoot!.activeElement).toBe(button());
-    await user.keyboard("{Enter}");
-    await user.keyboard(" ");
-    await user.click(button());
+    await act(async () => user.keyboard("{Enter}"));
+    await act(async () => user.keyboard(" "));
+    await act(async () => user.click(button()));
     expect(pageClick).not.toHaveBeenCalled();
     expect(pageKey).not.toHaveBeenCalled();
   });
@@ -218,7 +218,7 @@ describe("renderBadge: popover across the Shadow DOM boundary", () => {
     expect(dialogIn()).not.toBeNull(); // composedPath() still found our dialog
   });
 
-  it("a press on ANOTHER Warnly badge closes this one", () => {
+  it("a press on ANOTHER Warnly badge closes this one", async () => {
     const other = document.createElement("div");
     document.body.append(other);
     let h2!: BadgeHandle;
@@ -234,14 +234,14 @@ describe("renderBadge: popover across the Shadow DOM boundary", () => {
       );
     });
     expect(dialogIn()).toBeNull();
-    act(() => h2.unmount());
+    await act(async () => h2.unmount());
     other.remove();
   });
 
-  it("language change while open leaves a clean, closed badge", () => {
+  it("language change while open leaves a clean, closed badge", async () => {
     const h = render(fixtureFor("medium", "en"));
     act(() => button().click());
-    act(() => h.update(fixtureFor("medium", "he")));
+    await act(async () => h.update(fixtureFor("medium", "he")));
     expect(hosts()).toHaveLength(1);
     expect(dialogIn()).toBeNull();
   });
