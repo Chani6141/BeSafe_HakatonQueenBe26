@@ -26,6 +26,8 @@ export class Extension {
   async open(): Promise<void> {
     this.context = await chromium.launchPersistentContext(this.profile, {
       channel: BROWSER_CHANNEL,
+      // Linux Chromium also reads the process locale for chrome.i18n.getUILanguage().
+      env: process.platform === "linux" ? { ...process.env, LANGUAGE: this.language } : undefined,
       headless: this.show.headless,
       slowMo: this.show.slowMo,
       viewport: { width: 1100, height: 760 },

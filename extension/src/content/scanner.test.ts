@@ -43,8 +43,8 @@ function open(name: string, at: string) {
   });
 }
 
-const start = (rules: typeof RULES | null = RULES) => act(() => scanner.setRules(rules));
-const scan = () => act(() => scanner.scan());
+const start = (rules: typeof RULES | null = RULES) => act(async () => scanner.setRules(rules));
+const scan = () => act(async () => scanner.scan());
 const badges = () => document.querySelectorAll("[data-warnly-badge]");
 const commentText = (id: string) =>
   document.querySelector(`a[href*="/c/${id}/"]`)!.closest("li")!.querySelector('span[dir="auto"]')!;
@@ -146,7 +146,7 @@ describe("comments", () => {
     await scan();
 
     const shadow = badges()[0]!.querySelector("warnly-ui")!.shadowRoot!;
-    await userEvent.click(shadow.querySelector("button")!);
+    await act(async () => userEvent.click(shadow.querySelector("button")!));
     const texts = [...shadow.querySelectorAll("button")].map((button) => button.textContent);
     expect(texts).toContain(getMessages("en").report.alreadyReported);
     expect(sendReport).toHaveBeenCalledTimes(1);
@@ -157,9 +157,9 @@ describe("comments", () => {
 async function pressReport() {
   const shadow = badges()[0]!.querySelector("warnly-ui")!.shadowRoot!;
   const buttons = () => [...shadow.querySelectorAll("button")];
-  await userEvent.click(buttons()[0]!);
+  await act(async () => userEvent.click(buttons()[0]!));
   const reportButton = buttons().find((button) => button.textContent === getMessages("en").report.default);
-  await userEvent.click(reportButton!);
+  await act(async () => userEvent.click(reportButton!));
   expect(sendReport).toHaveBeenCalledTimes(1);
 }
 

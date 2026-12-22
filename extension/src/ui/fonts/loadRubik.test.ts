@@ -1,3 +1,4 @@
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // jsdom has no FontFace: these tests install a fake one and re-import the module each time,
@@ -120,11 +121,11 @@ describe("loadRubik failure protection", () => {
     const parent = document.createElement("div");
     document.body.append(parent);
     let mount: ReturnType<typeof mountInShadow> | undefined;
-    expect(() => {
+    await act(async () => {
       mount = mountInShadow(parent, null, { language: "en" });
-    }).not.toThrow();
+    });
     expect(parent.querySelectorAll("warnly-ui")).toHaveLength(1);
-    mount!.unmount();
+    await act(async () => mount!.unmount());
     parent.remove();
   });
 });
