@@ -116,7 +116,7 @@ const en: Messages = {
       name: "medium",
       badgeAria: "Warnly: warning, medium severity",
       chip: "Warning · medium",
-      composerTitle: "Before you send",
+      composerTitle: "Before you send 💜",
     },
     high: {
       label: "Serious warning",
@@ -212,7 +212,7 @@ const he: Messages = {
       name: "בינונית",
       badgeAria: "Warnly: אזהרה, חומרה בינונית",
       chip: "אזהרה · בינונית",
-      composerTitle: "רגע לפני ששולחים",
+      composerTitle: "רגע לפני ששולחים 💜",
     },
     high: {
       label: "אזהרה חמורה",
