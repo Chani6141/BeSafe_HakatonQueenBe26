@@ -155,6 +155,10 @@ SAFE-HE-01 through SAFE-HE-10 match (0/10).
 
 In GitHub Actions, choose BeSafe CI > Run workflow > topic. Choose all, one
 package, e2e, dataset, or a dataset group. Pushes and PRs run all checks,
-including the existing shared and rule-engine workflows. Browser tests use
+with shared and rule-engine triggered independently on Node 22. Manual runs
+reuse those same workflows. The remaining jobs use Node 24. Backend builds
+both local packages and generates Prisma Client before typechecking. The
+admin and extension builds include typechecking. The extension job also
+checks selectors against the mock Instagram pages. Browser tests use
 Chromium and the fake server. Same-repository PRs get an updated dataset
 comment. Fork and Dependabot PRs can read the job summary.

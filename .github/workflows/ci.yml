@@ -29,12 +29,21 @@ permissions:
   contents: read
 
 jobs:
+  # Push and PR already trigger these workflows directly.
+  shared:
+    if: github.event_name == 'workflow_dispatch' && (inputs.topic == 'all' || inputs.topic == 'shared')
+    uses: ./.github/workflows/api-contract.yml
+
+  rule-engine:
+    if: github.event_name == 'workflow_dispatch' && (inputs.topic == 'all' || inputs.topic == 'rule-engine')
+    uses: ./.github/workflows/rule-engine.yml
+
   tests:
-    if: contains(fromJSON('["all","shared","rule-engine","backend","admin-ui","extension","e2e"]'), inputs.topic || 'all')
+    if: contains(fromJSON('["all","backend","admin-ui","extension","e2e"]'), inputs.topic || 'all')
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.topic == 'all' && '["shared","rule-engine","backend","admin-ui","extension","e2e"]' || !inputs.topic && '["backend","admin-ui","extension","e2e"]' || format('["{0}"]', inputs.topic)) }}
+        suite: ${{ fromJSON((!inputs.topic || inputs.topic == 'all') && '["backend","admin-ui","extension","e2e"]' || format('["{0}"]', inputs.topic)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,22 +57,26 @@ jobs:
           npm run build --prefix packages/shared
           npm ci --prefix packages/rule-engine
           npm run build --prefix packages/rule-engine
-      - if: matrix.suite == 'shared' || matrix.suite == 'rule-engine'
-        working-directory: packages/${{ matrix.suite }}
+      - name: Install and test backend
+        if: matrix.suite == 'backend'
+        working-directory: backend
         run: |
-          if test "${{ matrix.suite }}" = rule-engine; then npm ci; fi
+          npm ci
+          npx prisma generate
           npm run typecheck
-          npm run build
           npm test
-      - if: matrix.suite != 'e2e' && matrix.suite != 'shared' && matrix.suite != 'rule-engine'
+      - name: Build and test UI (build includes typecheck)
+        if: matrix.suite == 'admin-ui' || matrix.suite == 'extension'
         working-directory: ${{ matrix.suite }}
         run: |
           npm ci
-          npm run typecheck
-          npm run build --if-present
+          npm run build
           npm test
-      - if: matrix.suite == 'extension'
-        run: npm run build:ext --prefix extension
+      - name: Build Chrome extension and check selectors against mock pages
+        if: matrix.suite == 'extension'
+        run: |
+          npm run build:ext --prefix extension
+          node --test mock-instagram/check-selectors.test.mjs
       - if: matrix.suite == 'e2e'
         working-directory: extension
         env:
