@@ -47,21 +47,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: npm ci --prefix packages/shared
+      - run: npm ci --ignore-scripts --prefix packages/shared
       - if: matrix.suite == 'backend'
         run: |
           npm run build --prefix packages/shared
-          npm ci --prefix packages/rule-engine
+          npm ci --ignore-scripts --prefix packages/rule-engine
           npm run build --prefix packages/rule-engine
       - name: Install and test backend
         if: matrix.suite == 'backend'
         working-directory: backend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npx prisma generate
           npm run typecheck
           npm test
@@ -69,7 +69,7 @@ jobs:
         if: matrix.suite == 'admin-ui' || matrix.suite == 'extension'
         working-directory: ${{ matrix.suite }}
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run build
           npm test
       - name: Build Chrome extension and check selectors against mock pages
@@ -82,7 +82,7 @@ jobs:
         env:
           E2E_CHANNEL: chromium
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npx playwright install --with-deps chromium
           xvfb-run -a npm run test:e2e
 
@@ -93,13 +93,13 @@ jobs:
     outputs:
       summary: ${{ steps.report.outputs.summary }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: |
-          npm ci --prefix packages/shared
-          npm ci --prefix docs/qa
+          npm ci --ignore-scripts --prefix packages/shared
+          npm ci --ignore-scripts --prefix docs/qa
           npm run typecheck --prefix docs/qa
           npm run test:metrics --prefix docs/qa
       - name: Verify the 20-row mock hand count

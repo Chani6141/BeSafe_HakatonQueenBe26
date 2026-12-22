@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -30,11 +30,11 @@ jobs:
       # The contract check reads the shared API types, so shared needs its tools too.
       - name: Install shared dependencies
         working-directory: packages/shared
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Install rule-engine dependencies
         working-directory: packages/rule-engine
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: TypeScript type check (includes the shared contract check)
         working-directory: packages/rule-engine
