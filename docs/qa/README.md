@@ -131,6 +131,7 @@ Use Node 24. From the repository root, install once and choose a run.
 ```sh
 npm ci --prefix packages/shared
 npm ci --prefix docs/qa
+npm run test:metrics --prefix docs/qa
 npm test --prefix docs/qa
 npm test --prefix docs/qa -- safe edge
 npm test --prefix docs/qa -- harm
@@ -141,6 +142,12 @@ Combine any of harm, safe, form, red and edge. Only selected groups run.
 HARM counts flagged rows (minimum 85%). SAFE counts flagged rows (maximum 10%).
 These gates apply from 21 December 2026 in Israel. Exact matches also check
 language, severity and unordered categories. Other differences are diagnostic.
+When both HARM and SAFE are selected, the report counts true positives (TP)
+and false negatives (FN) on HARM, true negatives (TN) and false positives
+(FP) on SAFE. Precision is TP / (TP + FP), or N/A without positive predictions.
+Recall is TP / (TP + FN), the HARM catch rate. Extra categories reduce exact
+matches without changing a correct flag. FORM, RED and EDGE stay separate
+from these rates. The report lists differences by category and ID.
 RED checks matcher output only. Backend tests cover redaction.
 
 The runner loads `docs/rules/seed-rules.json` (array or rules response).

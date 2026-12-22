@@ -101,6 +101,7 @@ jobs:
           npm ci --prefix packages/shared
           npm ci --prefix docs/qa
           npm run typecheck --prefix docs/qa
+          npm run test:metrics --prefix docs/qa
       - name: Verify the 20-row mock hand count
         if: github.event_name != 'workflow_dispatch' || inputs.topic == 'all' || inputs.topic == 'dataset'
         run: npm test --prefix docs/qa -- --check20

@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { metrics, meetsTarget, enforceTargetsAt } from './metrics.js';
 import { parse } from 'csv-parse/sync';
 import { compileRules, matchText, type Source } from '../../packages/rule-engine/src/index.js';
 import { createRequire } from 'node:module';
@@ -32,7 +33,7 @@ const rows: Record<string, string>[] = parse(readFileSync(file('dataset.csv'), '
 const ids = new Set<string>();
 for (const r of rows) {
   if (
-    !r.id || !groups.includes(r.id.split('-')[0]) ||
+    !/^[A-Z0-9]+(?:-[A-Z0-9]+)+$/.test(r.id) || !groups.includes(r.id.split('-')[0]) ||
     ids.has(r.id) ||
     !['yes', 'no'].includes(r.should_be_flagged) ||
     !['he', 'en'].includes(r.language) ||
@@ -50,7 +51,7 @@ for (const r of rows) {
   ids.add(r.id);
 }
 
-const enforceTargets = !check20 && Date.now() >= Date.parse('2026-12-21T00:00:00+02:00');
+const enforceTargets = !check20 && enforceTargetsAt(Date.now());
 const report = [
   '## T17 dataset',
   '',
@@ -61,6 +62,9 @@ const report = [
 let failed = enforceTargets && path !== seed;
 if (failed) report.push('**FAIL** Missing docs/rules/seed-rules.json. Mock rates are diagnostic only.', '');
 const handHits = new Set(['HARM-HE-HAR-01', 'HARM-HE-HAR-02']);
+const counts = { HARM: { total: 0, flagged: 0 }, SAFE: { total: 0, flagged: 0 } };
+let total = 0;
+let exact = 0;
 for (const group of selected) {
   const subset = rows.filter(
     (r) =>
@@ -84,10 +88,10 @@ for (const group of selected) {
         .join('|') || 'none';
     const expected = r.expected_rule.split('|').sort().join('|');
     const differences = [
-      result.matched !== (r.should_be_flagged === 'yes') && 'flag',
-      result.language !== r.language && 'language',
-      (result.severity ?? 'none') !== r.expected_severity && 'severity',
-      actual !== expected && 'categories=' + actual,
+      result.matched !== (r.should_be_flagged === 'yes') && (result.matched ? 'FP' : 'FN'),
+      result.language !== r.language && `language=${result.language} expected ${r.language}`,
+      (result.severity ?? 'none') !== r.expected_severity && `severity=${result.severity ?? 'none'} expected ${r.expected_severity}`,
+      actual !== expected && `categories=${actual} expected ${expected}`,
     ].filter(Boolean);
     if (!differences.length) {
       passed++;
@@ -98,10 +102,13 @@ for (const group of selected) {
     misses.get(category)!.push(r.id + ' (' + differences.join(', ') + ')');
   }
   const n = subset.length;
+  total += n;
+  exact += passed;
   report.push('- ' + group + ': ' + passed + '/' + n + ' exact matches');
   if (group === 'HARM' || group === 'SAFE') {
     const harm = group === 'HARM';
-    const ok = harm ? flagged * 100 >= 85 * n : flagged * 100 <= 10 * n;
+    counts[group] = { total: n, flagged };
+    const ok = meetsTarget(group, flagged, n);
     if (check20) {
       if (n !== 10 || flagged !== (harm ? 2 : 0)) throw Error('Hand count mismatch: ' + group);
     } else if (enforceTargets) failed ||= !ok;
@@ -123,6 +130,17 @@ for (const group of selected) {
   }
   for (const [category, items] of misses) report.push('  - ' + category + ': ' + items.join(', '));
 }
+const { HARM, SAFE } = counts;
+const overview = [`Exact matches across selected rows: ${exact}/${total} (${total - exact} differences)`, ''];
+if (HARM.total && SAFE.total) {
+  const { tp, tn, fp, fn, precision, recall } = metrics(HARM.total, SAFE.total, HARM.flagged, SAFE.flagged);
+  const percent = (rate: number | null) => rate === null ? 'N/A' : (100 * rate).toFixed(2) + '%';
+  overview.push(
+    `HARM + SAFE only: TP ${tp}, TN ${tn}, FP ${fp}, FN ${fn}. ` +
+    `Precision ${percent(precision)}, Recall ${percent(recall)}.`, '',
+  );
+}
+report.splice(4, 0, ...overview);
 const summary = report.join('\n') + '\n';
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);

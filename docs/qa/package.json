@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "tsx run-dataset.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test:metrics": "tsx --test metrics.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
