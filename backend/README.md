@@ -376,6 +376,30 @@ integration task. The backend does not depend on the provider, only on these poi
   `SESSION_SECRET` are read at startup, so restart after changing them.
 - Use `GET /health` for the provider's health check.
 
+### Render Free Web Service (prepared, not deployed)
+
+One service runs the API and serves the dashboard under `/app`. Root Directory is the
+repository root.
+
+- Build Command: `bash backend/scripts/render-build.sh` (installs with dev
+  dependencies, builds `packages/shared`, `packages/rule-engine`, the Prisma Client and
+  `admin-ui`, and fails if `admin-ui/dist/index.html` is missing).
+- Start Command: `npm start --prefix backend` (`tsx src/server.ts`; `tsx` is a dev
+  dependency, so the install must include dev dependencies).
+- Health Check Path: `/health`. Set `NODE_VERSION` to 22.18 or newer (`admin-ui` requires it).
+- `src/dashboard.ts` serves `admin-ui/dist` under `/app` only when that build exists.
+  Browser routes (`/app/rules`) get the page, so a reload works; a missing file with an
+  extension, or anything under `/app/assets`, is a 404, never the page. The API paths
+  are not affected.
+- Use the Supabase Session Pooler for `DATABASE_URL` (Render connects over IPv4).
+  `DIRECT_URL` is not needed to run the server. Do not run migrations or the seed from the build.
+- Free instances sleep after 15 minutes without traffic and need about a minute to wake,
+  longer than the extension's 8-second timeout: open `/health` before a demo.
+- The dashboard in `admin-ui` still uses the mock API and the `/` base path, so it does
+  not work under `/app` until the dashboard is connected to this API (separate step).
+- The right `TRUST_PROXY` for Render is not verified. Test it after the first deployment
+  (see `TRUST_PROXY` above) before relying on the sign-in limit.
+
 ### Still to check
 
 - Integration (pending, not done here): hosting and deployment, the real HTTP

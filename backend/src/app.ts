@@ -4,6 +4,7 @@ import { config } from './config';
 import { checkDatabase, prisma } from './db';
 import { registerExtensionRoutes } from './extension';
 import { registerReports } from './reports';
+import { registerDashboard } from './dashboard';
 import { createAdminApi } from './admin/routes';
 import { ApiError, errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
@@ -64,6 +65,9 @@ registerReports(app, work => prisma.$transaction(tx =>
 ));
 
 admin.routes(app);
+
+// The built dashboard under /app (only when admin-ui/dist exists). Nothing above it changes.
+registerDashboard(app);
 
 app.use((req, res, next) => {
     next(new ApiError(404));

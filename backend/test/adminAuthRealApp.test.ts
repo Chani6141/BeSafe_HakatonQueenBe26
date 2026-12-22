@@ -1,5 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Express } from 'express';
 import request from 'supertest';
 import { adminSettings, testPassword } from './helpers/adminSettings';
@@ -86,4 +88,19 @@ test('A refused admin request is still answered with the dashboard CORS headers 
 
 test('The health check and the CORS rules of public routes do not need a session', async () => {
     await request(app).get('/health').expect(200, { status: 'ok' });
+});
+
+test('The real app serves the dashboard under /app only when a build exists, and nothing else changes', async () => {
+    const built = existsSync(resolve(__dirname, '../../admin-ui/dist/index.html'));
+    const page = await request(app).get('/app/rules');
+    if (built) {
+        assert.equal(page.status, 200);
+        assert.match(page.headers['content-type'], /text\/html/);
+    } else {
+        assert.equal(page.status, 404);
+    }
+    // Either way /admin stays behind the gate and other methods on /app are not the page.
+    assert.deepEqual((await request(app).get('/admin/rules').expect(401)).body, unauthenticated);
+    assert.deepEqual((await request(app).get('/admin/app/rules').expect(401)).body, unauthenticated);
+    assert.equal((await request(app).post('/app/rules').send({})).status, 404);
 });
