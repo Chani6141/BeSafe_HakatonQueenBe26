@@ -69,3 +69,16 @@
     animation: none;
   }
 }
+
+/* The whole page while the app checks for an existing session (see auth/SessionGate.tsx). */
+.session-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--a-page);
+}
+.session-gate .state {
+  min-width: min(360px, 100%);
+}

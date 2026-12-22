@@ -1,7 +1,8 @@
 import type { AdminReportsQuery, Severity, Source } from "@besafe/shared";
+import { PAGE_SIZE } from "../pagination";
 
-/** Rows per page. The contract allows 1-100 and defaults to 20; the screen always asks for this many. */
-export const PAGE_SIZE = 20;
+// Rows per page: the contract allows 1-100 and defaults to 20; the screen always asks for PAGE_SIZE (10).
+export { PAGE_SIZE, pageCount, pageWindow } from "../pagination";
 
 /** What the person chose on the screen. Dates are the plain "YYYY-MM-DD" text of the date inputs. */
 export type ReportsForm = {
@@ -82,21 +83,4 @@ export function buildQuery(form: ReportsForm, page: number): AdminReportsQuery |
   if (range.from) query.from = range.from;
   if (range.to) query.to = range.to;
   return query;
-}
-
-/** How many pages the server's own `total` makes. Zero results is zero pages. */
-export function pageCount(total: number): number {
-  return Math.ceil(total / PAGE_SIZE);
-}
-
-/** The page numbers (0-based) to show as buttons: the ends and a few around the current page; `null` is a gap. */
-export function pageWindow(current: number, pages: number): (number | null)[] {
-  const wanted = new Set([0, pages - 1, current - 1, current, current + 1]);
-  const shown = [...wanted].filter((page) => page >= 0 && page < pages).sort((a, b) => a - b);
-  const result: (number | null)[] = [];
-  shown.forEach((page, index) => {
-    if (index > 0 && page - shown[index - 1]! > 1) result.push(null);
-    result.push(page);
-  });
-  return result;
 }

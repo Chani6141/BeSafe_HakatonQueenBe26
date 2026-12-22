@@ -4,21 +4,14 @@ import { useApiClient } from "../api";
 import { PageHeader } from "../components/dashboard/PageHeader";
 import { Segments } from "../components/editor/Segments";
 import { ChevronDownIcon, ReportsIcon } from "../components/icons";
+import { Pagination } from "../components/Pagination";
 import { SeverityPill } from "../components/SeverityPill";
 import { AsyncView } from "../components/states/AsyncView";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { Language } from "../i18n/messages";
-import {
-  EMPTY_FILTERS,
-  INITIAL_FORM,
-  PAGE_SIZE,
-  buildQuery,
-  dateProblem,
-  pageCount,
-  pageWindow,
-  type ReportsForm,
-} from "../reports/reportsQuery";
+import { pageCount, pageRange } from "../pagination";
+import { EMPTY_FILTERS, INITIAL_FORM, buildQuery, dateProblem, type ReportsForm } from "../reports/reportsQuery";
 import "./ReportsPage.css";
 
 const SEVERITIES: Severity[] = ["low", "medium", "high"];
@@ -234,45 +227,11 @@ function Results({
     }
   }, []);
 
-  const pages = pageCount(data.total);
-  const first = page * PAGE_SIZE + 1;
-  const last = page * PAGE_SIZE + data.items.length;
+  const { from, to } = pageRange(page, data.items.length);
   return (
     <div ref={ref} className="reports-results" tabIndex={-1}>
       <ReportsTable items={data.items} />
-      <div className="reports-footer">
-        <p className="reports-footer__count" aria-live="polite">
-          {t.reports.showing(first, last, data.total)}
-        </p>
-        {pages > 1 && (
-          <nav className="reports-pages" aria-label={t.reports.pagesLabel}>
-            <button type="button" className="reports-pages__button" disabled={page === 0} onClick={() => onPage(page - 1)}>
-              {t.reports.previous}
-            </button>
-            {pageWindow(page, pages).map((entry, index) =>
-              entry === null ? (
-                <span key={`gap-${index}`} className="reports-pages__gap" aria-hidden="true">
-                  …
-                </span>
-              ) : (
-                <button
-                  key={entry}
-                  type="button"
-                  className="reports-pages__button reports-pages__button--number"
-                  aria-label={t.reports.page(entry + 1)}
-                  aria-current={entry === page ? "page" : undefined}
-                  onClick={() => onPage(entry)}
-                >
-                  {entry + 1}
-                </button>
-              ),
-            )}
-            <button type="button" className="reports-pages__button" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>
-              {t.reports.next}
-            </button>
-          </nav>
-        )}
-      </div>
+      <Pagination page={page} total={data.total} summary={t.reports.showing(from, to, data.total)} onPage={onPage} />
     </div>
   );
 }

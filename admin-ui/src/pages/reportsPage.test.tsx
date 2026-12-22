@@ -53,7 +53,7 @@ describe("Reports: the default view", () => {
     await openReports(client);
     await screen.findByRole("table", { name: "Reported events" });
     expect(listReports).toHaveBeenCalledTimes(1);
-    expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 20, offset: 0 });
+    expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 10, offset: 0 });
     expect(screen.getByText("User reports · newest first")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "User reports" })).toHaveAttribute("aria-pressed", "true");
 
@@ -90,14 +90,15 @@ describe("Reports: all flags", () => {
     await screen.findByRole("table");
     await user.click(screen.getByRole("button", { name: "All flags" }));
     await waitFor(() => expect(lastQuery(listReports).reportedOnly).toBe(false));
-    await screen.findByText(`Showing 1–${demoEvents.length} of ${demoEvents.length}`);
+    await screen.findByText(`Showing 1–10 of ${demoEvents.length}`);
     expect(screen.getByText("All flags · newest first")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All flags" })).toHaveAttribute("aria-pressed", "true");
 
     const rows = bodyRows();
-    expect(rows).toHaveLength(demoEvents.length);
+    // The demo set has 12 flags: the first page holds the ten newest.
+    expect(rows).toHaveLength(10);
     const automatic = rows.filter((row) => within(row).queryByText("Automatic flag"));
-    expect(automatic).toHaveLength(demoEvents.length - reportedEvents.length);
+    expect(automatic.length).toBeGreaterThan(0);
     for (const row of automatic) {
       expect(within(row).getByText("Metadata only, no text")).toBeInTheDocument();
       expect(within(row).queryByRole("button")).not.toBeInTheDocument(); // nothing to expand
@@ -110,7 +111,7 @@ describe("Reports: all flags", () => {
     const { user } = await openReports(client);
     await screen.findByRole("table");
     await user.click(screen.getByRole("button", { name: "All flags" }));
-    await screen.findByText(`Showing 1–${demoEvents.length} of ${demoEvents.length}`);
+    await screen.findByText(`Showing 1–10 of ${demoEvents.length}`);
     await user.click(screen.getByRole("button", { name: "User reports" }));
     await waitFor(() => expect(lastQuery(listReports).reportedOnly).toBe(true));
     await screen.findByText(`Showing 1–${reportedEvents.length} of ${reportedEvents.length}`);
@@ -166,7 +167,7 @@ describe("Reports: filters", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Severity" }), "High");
     await waitFor(() => expect(lastQuery(listReports).severity).toBe("high"));
     await user.selectOptions(screen.getByRole("combobox", { name: "Source" }), "Incoming DM");
-    await waitFor(() => expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 20, offset: 0, ruleId: "rule_01", severity: "high", source: "dm_incoming" }));
+    await waitFor(() => expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 10, offset: 0, ruleId: "rule_01", severity: "high", source: "dm_incoming" }));
   });
 
   it("the rule list comes from the real rules", async () => {
@@ -237,7 +238,7 @@ describe("Reports: filters", () => {
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-12-01" } });
     await screen.findByRole("alert");
     await user.click(screen.getAllByRole("button", { name: "Clear filters" })[0]!);
-    await waitFor(() => expect(lastQuery(listReports)).toEqual({ reportedOnly: false, limit: 20, offset: 0 }));
+    await waitFor(() => expect(lastQuery(listReports)).toEqual({ reportedOnly: false, limit: 10, offset: 0 }));
     expect(screen.getByRole("combobox", { name: "Rule" })).toHaveValue("");
     expect(screen.getByLabelText("From")).toHaveValue("");
     expect(screen.getByLabelText("To")).toHaveValue("");
@@ -250,46 +251,46 @@ describe("Reports: pagination follows the response", () => {
   it("shows the range, total and page buttons from the response, and asks for the right offset", async () => {
     const { client, listReports } = watched("demo", paged(47));
     const { user } = await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     const pages = screen.getByRole("navigation", { name: "Pages" });
-    expect(within(pages).getAllByRole("button").map((button) => button.textContent)).toEqual(["Previous", "1", "2", "3", "Next"]);
+    expect(within(pages).getAllByRole("button").map((button) => button.textContent)).toEqual(["Previous", "1", "2", "3", "4", "5", "Next"]);
     expect(within(pages).getByRole("button", { name: "Previous" })).toBeDisabled();
     expect(within(pages).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
 
     await user.click(within(pages).getByRole("button", { name: "Next" }));
-    await screen.findByText("Showing 21–40 of 47");
-    expect(lastQuery(listReports).offset).toBe(20);
-    await user.click(screen.getByRole("button", { name: "Page 3" }));
+    await screen.findByText("Showing 11–20 of 47");
+    expect(lastQuery(listReports).offset).toBe(10);
+    await user.click(screen.getByRole("button", { name: "Page 5" }));
     await screen.findByText("Showing 41–47 of 47");
     expect(lastQuery(listReports).offset).toBe(40);
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     expect(bodyRows()).toHaveLength(7);
     await user.click(screen.getByRole("button", { name: "Previous" }));
-    await screen.findByText("Showing 21–40 of 47");
+    await screen.findByText("Showing 31–40 of 47");
   });
 
   it("moves focus to the results after changing page, and resets to page 1 when a filter changes", async () => {
     const { client, listReports } = watched("demo", paged(47));
     const { user } = await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Showing 21–40 of 47");
+    await screen.findByText("Showing 11–20 of 47");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("table").closest(".reports-results")));
     await user.selectOptions(await screen.findByRole("combobox", { name: "Severity" }), "High");
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     expect(lastQuery(listReports)).toMatchObject({ offset: 0, severity: "high" });
   });
 
   it("page focus is used up once: a later filter change leaves focus on the control the person used", async () => {
     const { client } = watched("demo", paged(47));
     const { user } = await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByText("Showing 21–40 of 47");
+    await screen.findByText("Showing 11–20 of 47");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("table").closest(".reports-results")));
     const severity = await screen.findByRole("combobox", { name: "Severity" });
     await user.selectOptions(severity, "High");
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     expect(document.activeElement).not.toBe(screen.getByRole("table").closest(".reports-results"));
     expect(document.activeElement).toBe(severity);
   });
@@ -297,7 +298,7 @@ describe("Reports: pagination follows the response", () => {
   it("the first results do not take focus on their own", async () => {
     const { client } = watched("demo", paged(47));
     await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     expect(document.activeElement).not.toBe(screen.getByRole("table").closest(".reports-results"));
   });
 
@@ -306,20 +307,20 @@ describe("Reports: pagination follows the response", () => {
     const replace: ApiClient["listReports"] = (query) => paged(total)(query);
     const { client } = watched("demo", replace);
     const { user } = await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
-    await user.click(screen.getByRole("button", { name: "Page 3" }));
+    await screen.findByText("Showing 1–10 of 47");
+    await user.click(screen.getByRole("button", { name: "Page 5" }));
     await screen.findByText("Showing 41–47 of 47");
     total = 25; // data shrank; the next page change asks for an offset beyond the end
-    await user.click(screen.getByRole("button", { name: "Page 2" }));
+    await user.click(screen.getByRole("button", { name: "Page 4" }));
     await screen.findByText("Showing 21–25 of 25");
   });
 
   it("many pages collapse into a window with gaps", async () => {
     const { client } = watched("demo", paged(400));
     await openReports(client);
-    await screen.findByText("Showing 1–20 of 400");
+    await screen.findByText("Showing 1–10 of 400");
     const pages = screen.getByRole("navigation", { name: "Pages" });
-    expect(within(pages).getAllByRole("button").map((button) => button.textContent)).toEqual(["Previous", "1", "2", "20", "Next"]);
+    expect(within(pages).getAllByRole("button").map((button) => button.textContent)).toEqual(["Previous", "1", "2", "40", "Next"]);
   });
 });
 
@@ -360,17 +361,17 @@ describe("Reports: stale responses", () => {
     };
     const { client } = watched("demo", replace);
     const { user } = await openReports(client);
-    await screen.findByText("Showing 1–20 of 47");
+    await screen.findByText("Showing 1–10 of 47");
     await user.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() => expect(gates).toHaveLength(1));
     await user.click(screen.getByRole("button", { name: "All flags" }));
     await waitFor(() => expect(gates).toHaveLength(2));
     gates[1]!.resolve({ total: 0, items: [] });
     await screen.findByText("No reports to show");
-    gates[0]!.resolve(await first({ offset: 20, limit: 20 }));
+    gates[0]!.resolve(await first({ offset: 10, limit: 10 }));
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(screen.getByText("No reports to show")).toBeInTheDocument();
-    expect(screen.queryByText(/Showing 21/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Showing 11/)).not.toBeInTheDocument();
   });
 });
 
@@ -393,7 +394,7 @@ describe("Reports: loading, empty, error, session", () => {
     const buttons = screen.getAllByRole("button", { name: "Clear filters" });
     await user.click(buttons[buttons.length - 1]!);
     await screen.findByRole("table");
-    expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 20, offset: 0 });
+    expect(lastQuery(listReports)).toEqual({ reportedOnly: true, limit: 10, offset: 0 });
   });
 
   it("empty scenario: no reports at all", async () => {

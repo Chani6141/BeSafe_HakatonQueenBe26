@@ -16,6 +16,7 @@ Paths are relative to the configured backend origin. v1 is the document version.
 | Extension | POST /reports | 200 | Report incoming content to BeSafe |
 | Dashboard | POST /admin/session | 204 | Sign in |
 | Dashboard | DELETE /admin/session | 204 | Sign out |
+| Dashboard | GET /admin/session | 204 | Check that the session is still valid |
 | Dashboard | GET /admin/reports | 200 | Browse reports or all flags |
 | Dashboard | GET /admin/rules | 200 | Read all seeded rules |
 | Dashboard | PATCH /admin/rules/{ruleId} | 200 | Edit a seeded rule |
@@ -109,6 +110,10 @@ Sign in with the following body using a nonblank password. The example is a plac
 ```
 
 Rate-limit attempts and slow repeated failures. Compare fixed-length digests in constant time. On success return 204 and set a signed, expiring cookie with HttpOnly, Secure, SameSite=Lax and Path=/admin. On DELETE verify the session, expire that cookie with the same path and return 204. Wrong credentials return 401.
+
+### GET /admin/session
+
+Lets the dashboard learn, for example after a page reload, whether the browser still holds a valid session cookie. It needs no body or query. Return 204 with no body for a valid session and 401 with the standard error for a missing, altered or expired one. It is never cached, never sets or renews a cookie and is not a sign-in attempt.
 
 ### GET /admin/reports · ADM-3
 

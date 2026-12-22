@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError, createMockApiClient, MOCK_PASSWORD, type ApiClient } from "../api";
-import { renderApp } from "../test/renderApp";
+import { renderAppReady } from "../test/renderApp";
 
 const passwordField = (name = /password|סיסמה/i) => screen.getByLabelText(name, { selector: "input" });
 
@@ -26,8 +26,8 @@ function deferredLoginClient() {
 }
 
 describe("login screen", () => {
-  it("shows the sign-in form with an accessible password field", () => {
-    renderApp({ route: "/login" });
+  it("shows the sign-in form with an accessible password field", async () => {
+    await renderAppReady({ route: "/login" });
     expect(screen.getByRole("heading", { name: "Team sign-in" })).toBeInTheDocument();
     expect(passwordField()).toHaveAttribute("type", "password");
     expect(passwordField()).toHaveAttribute("autocomplete", "current-password");
@@ -36,7 +36,7 @@ describe("login screen", () => {
 
   it("signs in with the mock password and shows the protected screen", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await signIn(user, MOCK_PASSWORD);
     expect(await screen.findByRole("heading", { name: "Rules" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Team sign-in" })).not.toBeInTheDocument();
@@ -44,7 +44,7 @@ describe("login screen", () => {
 
   it("shows a wrong password as an inline error and stays on the sign-in screen", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await signIn(user, "wrongpass1");
 
     const alert = await screen.findByRole("alert");
@@ -60,7 +60,7 @@ describe("login screen", () => {
 
   it("clears the error when the user edits the password, and can then sign in", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await signIn(user, "nope");
     await screen.findByRole("alert");
     await user.clear(passwordField());
@@ -72,7 +72,7 @@ describe("login screen", () => {
   it("disables the button and the field while submitting, then re-enables them", async () => {
     const user = userEvent.setup();
     const { client, login, release } = deferredLoginClient();
-    renderApp({ route: "/login", client });
+    await renderAppReady({ route: "/login", client });
     await user.type(passwordField(), "secret");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -93,7 +93,7 @@ describe("login screen", () => {
     const user = userEvent.setup();
     const login = vi.fn();
     const client: ApiClient = { ...createMockApiClient({ latencyMs: 0 }), login };
-    renderApp({ route: "/login", client });
+    await renderAppReady({ route: "/login", client });
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Enter the password.");
     expect(login).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ describe("login screen", () => {
     const user = userEvent.setup();
     const login = vi.fn().mockRejectedValue(new ApiError(500, "INTERNAL_ERROR", "Internal server error."));
     const client: ApiClient = { ...createMockApiClient({ latencyMs: 0 }), login };
-    renderApp({ route: "/login", client });
+    await renderAppReady({ route: "/login", client });
     await signIn(user, "x");
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong. Please try again.");
     expect(screen.getByRole("heading", { name: "Team sign-in" })).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe("login screen", () => {
 
   it("toggles password visibility without losing the value", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await user.type(passwordField(), "abc");
     await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(passwordField()).toHaveAttribute("type", "text");
@@ -120,8 +120,8 @@ describe("login screen", () => {
     expect(passwordField()).toHaveAttribute("type", "password");
   });
 
-  it("never renders the annotation text that belongs to the design boards", () => {
-    renderApp({ route: "/login" });
+  it("never renders the annotation text that belongs to the design boards", async () => {
+    await renderAppReady({ route: "/login" });
     expect(screen.queryByText(/ADM-1|BE-10|Default state|Error state/)).not.toBeInTheDocument();
   });
 });
@@ -132,7 +132,7 @@ describe("route guard", () => {
     async (route) => {
       const listRules = vi.fn();
       const client: ApiClient = { ...createMockApiClient({ latencyMs: 0 }), listRules };
-      renderApp({ route, client });
+      await renderAppReady({ route, client });
       expect(await screen.findByRole("heading", { name: "Team sign-in" })).toBeInTheDocument();
       expect(screen.queryByRole("heading", { name: "Rules" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
@@ -142,14 +142,14 @@ describe("route guard", () => {
 
   it("sends a signed-in user from /login to the Rules page", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await signIn(user, MOCK_PASSWORD);
     await screen.findByRole("heading", { name: "Rules" });
   });
 
   it("returns to the page the user asked for after signing in", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/rules" });
+    await renderAppReady({ route: "/rules" });
     await screen.findByRole("heading", { name: "Team sign-in" });
     await signIn(user, MOCK_PASSWORD);
     expect(await screen.findByRole("heading", { name: "Rules" })).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe("route guard", () => {
 describe("sign out", () => {
   it("clears the auth state AND the mock session", async () => {
     const user = userEvent.setup();
-    const { api } = renderApp({ route: "/login" });
+    const { api } = await renderAppReady({ route: "/login" });
     await signIn(user, MOCK_PASSWORD);
     await screen.findByRole("heading", { name: "Rules" });
     await expect(api.listRules()).resolves.toBeDefined(); // session is valid
@@ -172,7 +172,7 @@ describe("sign out", () => {
 
   it("does not let the user back into protected content after signing out", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login" });
+    await renderAppReady({ route: "/login" });
     await signIn(user, MOCK_PASSWORD);
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
     await screen.findByRole("heading", { name: "Team sign-in" });
@@ -188,7 +188,7 @@ describe("sign out", () => {
       ...base,
       logout: vi.fn().mockRejectedValue(new ApiError(0, "NETWORK", "The server could not be reached.")),
     };
-    renderApp({ route: "/login", client });
+    await renderAppReady({ route: "/login", client });
     await signIn(user, MOCK_PASSWORD);
     await user.click(await screen.findByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Team sign-in" })).toBeInTheDocument());

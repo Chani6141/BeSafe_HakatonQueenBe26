@@ -187,6 +187,8 @@ describe("logout and routing", () => {
     const unknown = await transport({ method: "GET", path: "/admin/unknown" });
     expect(unknown.status).toBe(404);
     expect(unknown.body).toEqual(error404);
-    expect((await transport({ method: "GET", path: "/admin/session" })).status).toBe(404);
+    // Reading the session needs one (401 here), and the other methods are not part of the API.
+    expect((await transport({ method: "GET", path: "/admin/session" })).status).toBe(401);
+    expect((await transport({ method: "PUT" as never, path: "/admin/session" })).status).toBe(404);
   });
 });

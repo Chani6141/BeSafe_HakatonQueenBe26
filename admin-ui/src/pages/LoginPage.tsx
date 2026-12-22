@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Navigate, useLocation } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
+import { SessionGate, isSessionUndecided } from "../auth/SessionGate";
 import { AlertCircleIcon, ChevronIcon, EyeIcon, EyeOffIcon, InfoIcon, LockIcon, ReportsIcon, RulesIcon, StatsIcon } from "../components/icons";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ShieldPattern } from "../components/ShieldPattern";
@@ -23,6 +24,9 @@ export function LoginPage() {
   useEffect(() => {
     if (error && !submitting) inputRef.current?.focus();
   }, [error, submitting]);
+
+  // Not decided yet: no sign-in form (it would flash and then vanish for someone who is already signed in).
+  if (isSessionUndecided(status)) return <SessionGate />;
 
   if (status === "signedIn") {
     const from = (location.state as { from?: string } | null)?.from;

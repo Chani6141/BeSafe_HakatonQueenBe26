@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { expect } from "vitest";
+import { render, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { App } from "../App";
 import { ApiClientProvider, createMockApiClient, type ApiClient, type MockOptions } from "../api";
@@ -31,4 +32,19 @@ export function renderApp({
     </MemoryRouter>,
   );
   return { ...view, api };
+}
+
+/**
+ * Like renderApp, but resolves once the app has decided whether there is a session to restore (the
+ * full-page checking state is gone and the next screen is showing), so the sign-in screen or the dashboard
+ * can be queried at once.
+ */
+export async function renderAppReady(options: Parameters<typeof renderApp>[0] = {}) {
+  const view = renderApp(options);
+  // Gone from the gate, and a screen is on the page (a redirect to /login renders nothing for a moment).
+  await waitFor(() => {
+    expect(document.querySelector(".session-gate")).toBeNull();
+    expect(document.body.textContent?.trim()).not.toBe("");
+  });
+  return view;
 }

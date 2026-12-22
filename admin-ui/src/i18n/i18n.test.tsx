@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MOCK_PASSWORD } from "../api";
-import { renderApp } from "../test/renderApp";
+import { renderAppReady } from "../test/renderApp";
 import { detectLanguage, directionOf, messages } from "./messages";
 import { LanguageProvider } from "./LanguageProvider";
 import { render } from "@testing-library/react";
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("detectLanguage / directionOf", () => {
-  it("maps Hebrew locales to he and everything else to en", () => {
+  it("maps Hebrew locales to he and everything else to en", async () => {
     expect(detectLanguage("he")).toBe("he");
     expect(detectLanguage("he-IL")).toBe("he");
     expect(detectLanguage("iw")).toBe("he");
@@ -24,14 +24,14 @@ describe("detectLanguage / directionOf", () => {
     expect(detectLanguage(undefined)).toBe("en");
   });
 
-  it("is RTL only for Hebrew", () => {
+  it("is RTL only for Hebrew", async () => {
     expect(directionOf("he")).toBe("rtl");
     expect(directionOf("en")).toBe("ltr");
   });
 });
 
 describe("messages", () => {
-  it("has the same keys in Hebrew and English", () => {
+  it("has the same keys in Hebrew and English", async () => {
     const keys = (value: unknown): string[] =>
       Object.entries(value as Record<string, unknown>).flatMap(([key, inner]) =>
         typeof inner === "object" && !Array.isArray(inner) ? keys(inner).map((k) => `${key}.${k}`) : [key],
@@ -41,7 +41,7 @@ describe("messages", () => {
 });
 
 describe("language provider", () => {
-  it("defaults to the browser language", () => {
+  it("defaults to the browser language", async () => {
     vi.spyOn(navigator, "language", "get").mockReturnValue("he-IL");
     render(
       <LanguageProvider>
@@ -54,8 +54,8 @@ describe("language provider", () => {
 });
 
 describe("Hebrew sign-in (RTL)", () => {
-  it("renders the Hebrew design copy with dir=rtl on the page and the screen", () => {
-    renderApp({ route: "/login", language: "he" });
+  it("renders the Hebrew design copy with dir=rtl on the page and the screen", async () => {
+    await renderAppReady({ route: "/login", language: "he" });
     expect(document.documentElement).toHaveAttribute("lang", "he");
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
     expect(screen.getByRole("heading", { name: "כניסה לצוות" })).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe("Hebrew sign-in (RTL)", () => {
 
   it("shows the wrong-password error in Hebrew, inline", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login", language: "he" });
+    await renderAppReady({ route: "/login", language: "he" });
     await user.type(screen.getByLabelText("סיסמה", { selector: "input" }), "שגוי");
     await user.click(screen.getByRole("button", { name: "כניסה" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("הסיסמה לא נכונה. אפשר לנסות שוב.");
@@ -74,7 +74,7 @@ describe("Hebrew sign-in (RTL)", () => {
 
   it("switches language on the login screen and keeps the typed password", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login", language: "en" });
+    await renderAppReady({ route: "/login", language: "en" });
     await user.type(screen.getByLabelText("Password", { selector: "input" }), "keepme");
     await user.click(screen.getByRole("button", { name: "עברית" }));
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
@@ -87,7 +87,7 @@ describe("Hebrew sign-in (RTL)", () => {
 
   it("offers the language switcher on the dashboard screen too, and keeps it after sign-in", async () => {
     const user = userEvent.setup();
-    renderApp({ route: "/login", language: "he" });
+    await renderAppReady({ route: "/login", language: "he" });
     await user.type(screen.getByLabelText("סיסמה", { selector: "input" }), MOCK_PASSWORD);
     await user.click(screen.getByRole("button", { name: "כניסה" }));
     expect(await screen.findByRole("heading", { name: "כללים" })).toBeInTheDocument();

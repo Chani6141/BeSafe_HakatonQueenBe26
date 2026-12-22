@@ -69,6 +69,12 @@ export function createAdminApi(deps: AdminDeps) {
             res.set('Set-Cookie', sessions.issue()).status(204).end();
         });
 
+        // Is the browser still signed in? The gate has already checked the cookie, so reaching this
+        // point means yes. It reads nothing and sets nothing: the session is neither created nor renewed.
+        app.get('/admin/session', (_req, res) => {
+            res.status(204).end();
+        });
+
         // Sign out. The gate has already checked the session; the browser is told to drop the cookie.
         app.delete('/admin/session', (req, res) => {
             res.set('Set-Cookie', sessions.clear()).status(204).end();
