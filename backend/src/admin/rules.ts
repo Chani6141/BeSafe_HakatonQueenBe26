@@ -14,7 +14,7 @@ import type { AdminDeps } from './types';
 
 // Only static SQL reaches the database; every request value is a separate parameter.
 const columns = `"ruleId", category, severity, active, "patternsByLanguage",
-    "explanationsByLanguage", "alternativesByLanguage"`;
+    "explanationsByLanguage", COALESCE("readerExplanationsByLanguage", "explanationsByLanguage") AS "readerExplanationsByLanguage", "alternativesByLanguage"`;
 
 // All rules, active or not, in the same order GET /rules uses: sortOrder, then ASCII ruleId.
 const listRules = `SELECT ${columns} FROM rules ORDER BY "sortOrder", "ruleId" COLLATE "C"`;
@@ -27,7 +27,7 @@ const lockRule = `SELECT ${columns} FROM rules WHERE "ruleId" = $1 FOR UPDATE`;
 // so the version is never touched from here. updatedAt is not maintained by the database.
 const saveRule = `UPDATE rules SET category = $2::"Category", severity = $3::"Severity", active = $4::boolean,
     "patternsByLanguage" = $5::jsonb, "explanationsByLanguage" = $6::jsonb,
-    "alternativesByLanguage" = $7::jsonb, "updatedAt" = now()
+    "alternativesByLanguage" = $7::jsonb, "readerExplanationsByLanguage" = $8::jsonb, "updatedAt" = now()
     WHERE "ruleId" = $1 RETURNING ${columns}`;
 
 // The database refuses a write that would leave more than 50 active rules with SQLSTATE 23514.
@@ -77,7 +77,8 @@ export function registerAdminRules(app: Express, deps: AdminDeps) {
                     ruleId, rule.category, rule.severity, rule.active,
                     JSON.stringify(rule.patternsByLanguage),
                     JSON.stringify(rule.explanationsByLanguage),
-                    JSON.stringify(rule.alternativesByLanguage)
+                    JSON.stringify(rule.alternativesByLanguage),
+                    JSON.stringify(rule.readerExplanationsByLanguage ?? rule.explanationsByLanguage)
                 ]);
 
                 return { rule: AdminRuleSchema.parse(saved), changed: true };

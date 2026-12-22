@@ -10,7 +10,7 @@ const REFRESH_MINUTES = 5;
 
 /** The logic of the service worker. index.ts connects it to Chrome's events. */
 export function createWorker(api: Api) {
-  let refreshing: Promise<void> | null = null;
+  let refreshing: Promise<boolean> | null = null;
   let reminding: Promise<boolean> = Promise.resolve(false);
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
 
@@ -27,16 +27,16 @@ export function createWorker(api: Api) {
   }
 
   /** Asks the server for newer rules. When that fails, the saved copy stays. */
-  function refreshRules(): Promise<void> {
+  function refreshRules(): Promise<boolean> {
     refreshing ??= downloadRules().finally(() => {
       refreshing = null;
     });
     return refreshing;
   }
 
-  async function downloadRules(): Promise<void> {
+  async function downloadRules(): Promise<boolean> {
     const { enabled, rules } = await readSaved();
-    if (!enabled) return;
+    if (!enabled) return false;
     try {
       const answer = await rememberOnline(api.getRules(rules?.rulesVersion ?? null));
       const checkedAt = Date.now();
@@ -45,12 +45,13 @@ export function createWorker(api: Api) {
         if (answer.response.rulesVersion !== rules?.rulesVersion) await tellInstagramTabs(await currentRules());
       } else if (rules) {
         await save({ rules: { ...rules, checkedAt } });
-      }
+      } else return false;
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      return;
+      return false;
     }
     inBackground(events.sendAll());
+    return true;
   }
 
   async function currentRules(): Promise<RulesState> {

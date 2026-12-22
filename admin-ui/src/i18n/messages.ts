@@ -34,6 +34,9 @@ export type Messages = {
     reports: string;
     statistics: string;
     team: string;
+    localDashboard: string;
+    renderDashboard: string;
+    demoDashboard: string;
     signOut: string;
   };
   rules: {
@@ -138,6 +141,8 @@ export type Messages = {
     removeKeyword: (keyword: string) => string;
     keywordNotes: { he: Segment[][]; en: Segment[][]; both: Segment[] };
     keywordProblem: Record<"empty" | "tooLong" | "duplicate" | "full", string>;
+    readerReason: string;
+    readerLabel: (language: Language) => string;
     reason: string;
     reasonLabel: (language: Language) => string;
     characters: (used: number, max: number) => string;
@@ -231,6 +236,9 @@ export const messages: Record<Language, Messages> = {
       reports: "Reports",
       statistics: "Statistics",
       team: "Warnly team",
+      localDashboard: "Dashboard · Local",
+      renderDashboard: "Dashboard · Render",
+      demoDashboard: "Dashboard · Demo",
       signOut: "Sign out",
     },
     rules: {
@@ -368,7 +376,9 @@ export const messages: Record<Language, Messages> = {
         duplicate: "This keyword is already in the list.",
         full: "A language can have up to 50 keywords.",
       },
-      reason: "Reason (shown in the explanation popover)",
+      reason: "Writer explanation (message drafts)",
+      readerReason: "Reader explanation (posts, comments and messages)",
+      readerLabel: (language) => language === "he" ? "Hebrew reader explanation" : "English reader explanation",
       reasonLabel: (language) => (language === "he" ? "Hebrew" : "English"),
       characters: (used, max) => `${used} / ${max}`,
       rewrites: "Rewrites (outgoing DMs only, up to 5)",
@@ -458,6 +468,9 @@ export const messages: Record<Language, Messages> = {
       reports: "דיווחים",
       statistics: "סטטיסטיקה",
       team: "צוות Warnly",
+      localDashboard: "דשבורד מקומי",
+      renderDashboard: "דשבורד משותף · Render",
+      demoDashboard: "דשבורד הדגמה",
       signOut: "יציאה",
     },
     rules: {
@@ -596,7 +609,9 @@ export const messages: Record<Language, Messages> = {
         duplicate: "המילה הזאת כבר ברשימה.",
         full: "בשפה אחת אפשר עד 50 מילות מפתח.",
       },
-      reason: "סיבה (מוצגת בחלונית ההסבר)",
+      reason: "הסבר לכותבים (טיוטות של הודעות)",
+      readerReason: "הסבר לקוראים (פוסטים, תגובות והודעות)",
+      readerLabel: (language) => language === "he" ? "הסבר לקוראים בעברית" : "הסבר לקוראים באנגלית",
       reasonLabel: (language) => (language === "he" ? "עברית" : "אנגלית"),
       characters: (used, max) => `${used} / ${max}`,
       rewrites: "ניסוחים חלופיים (רק להודעות DM יוצאות, עד 5)",

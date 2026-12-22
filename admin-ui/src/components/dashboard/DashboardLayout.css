@@ -63,6 +63,35 @@
 .dash__spacer {
   flex: 1;
 }
+.dash__environment {
+  position: relative;
+  align-self: flex-start;
+  border: 1px solid #bda0df;
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: #fff;
+  font-size: var(--a-fs-label);
+  overflow-wrap: anywhere;
+}
+.dash__connection {
+  position: relative;
+  margin: 2px 0 6px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  font-size: var(--a-fs-label);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dash__connection button {
+  margin-top: 6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+}
+.dash__mismatch { color: #ffda96; }
 .dash__lang {
   position: relative;
   display: flex;

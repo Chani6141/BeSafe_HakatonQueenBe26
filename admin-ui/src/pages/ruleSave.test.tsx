@@ -68,10 +68,24 @@ describe("saving: what is sent", () => {
     expect(updateRule).toHaveBeenCalledWith("rule_01", { category: "scam", severity: "high", active: false });
   });
 
+  it("saves the reader explanation without changing the writer explanation", async () => {
+    const { client, updateRule } = watched();
+    const { user } = await openEditor(client);
+    const field = screen.getByRole("textbox", { name: "English reader explanation" });
+    await user.clear(field);
+    expect(saveButton()).toBeDisabled();
+    await user.type(field, "This may hurt.");
+    await user.click(saveButton());
+    await screen.findByText(SAVED);
+    expect(updateRule).toHaveBeenCalledWith("rule_01", {
+      readerExplanationsByLanguage: { he: "התגובה כוללת עלבון אישי.", en: "This may hurt." },
+    });
+  });
+
   it("sends only the reasons when only a reason changed", async () => {
     const { client, updateRule } = watched();
     const { user } = await openEditor(client);
-    const field = screen.getByDisplayValue("This contains a personal insult.");
+    const field = screen.getByRole("textbox", { name: "English" });
     await user.type(field, " More.");
     await user.click(saveButton());
     await screen.findByText(SAVED);
@@ -83,7 +97,7 @@ describe("saving: what is sent", () => {
   it("does not send an invalid draft (Save stays disabled)", async () => {
     const { client, updateRule } = watched();
     const { user } = await openEditor(client);
-    await user.clear(screen.getByDisplayValue("This contains a personal insult."));
+    await user.clear(screen.getByRole("textbox", { name: "English" }));
     expect(saveButton()).toBeDisabled();
     await user.click(saveButton());
     expect(updateRule).not.toHaveBeenCalled();
@@ -179,7 +193,7 @@ describe("saving: the editor is locked while the request is pending", () => {
     expect(screen.getByRole("textbox", { name: "Add an English keyword" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "Add a Hebrew keyword" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove jerk" })).toBeDisabled();
-    expect(screen.getByDisplayValue("This contains a personal insult.")).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "English" })).toBeDisabled();
     expect(screen.getByRole("textbox", { name: "English rewrite 1" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove English rewrite 1" })).toBeDisabled();
     for (const add of screen.getAllByRole("button", { name: "Add rewrite" })) expect(add).toBeDisabled();
@@ -208,7 +222,7 @@ describe("saving: the editor is locked while the request is pending", () => {
     const { user } = await openEditor(client);
     await addEnglishKeyword(user, "jerk");
     await user.click(screen.getByRole("radio", { name: "High" }));
-    await user.type(screen.getByDisplayValue("This contains a personal insult."), " More.");
+    await user.type(screen.getByRole("textbox", { name: "English" }), " More.");
     await user.click(saveButton());
     expect(screen.getByRole("combobox", { name: "Category" })).toBeDisabled();
     release("fail");

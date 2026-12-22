@@ -78,6 +78,10 @@ function describeIssue(t: Messages, issue: DraftIssue): string {
       return e.issues.keywordEmpty(e.languageName[issue.language], issue.index + 1);
     case "keywordTooLong":
       return e.issues.keywordTooLong(e.languageName[issue.language], issue.index + 1, LIMITS.keywordLength);
+    case "readerEmpty":
+      return e.readerLabel(issue.language) + " — " + e.issues.reasonEmpty(e.languageName[issue.language]);
+    case "readerTooLong":
+      return e.readerLabel(issue.language) + " — " + e.issues.reasonTooLong(e.languageName[issue.language], LIMITS.reasonLength);
     case "reasonEmpty":
       return e.issues.reasonEmpty(e.languageName[issue.language]);
     case "reasonTooLong":
@@ -111,7 +115,7 @@ function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[]
   const [draft, setDraft] = useState<RuleDraft>(() => draftFromRule(rule));
   const issues = useMemo(() => validateDraft(rule.ruleId, draft), [rule.ruleId, draft]);
   const patch = (changes: Partial<RuleDraft>) => setDraft((current) => ({ ...current, ...changes }));
-  const setLanguage = <K extends "keywords" | "reasons" | "rewrites">(key: K, language: Language, value: RuleDraft[K][Language]) =>
+  const setLanguage = <K extends "keywords" | "reasons" | "readerReasons" | "rewrites">(key: K, language: Language, value: RuleDraft[K][Language]) =>
     setDraft((current) => ({ ...current, [key]: { ...current[key], [language]: value } }));
   const issueFor = (kind: DraftIssue["kind"], language: Language) => {
     const found = issues.find((issue) => issue.kind === kind && "language" in issue && issue.language === language);
@@ -206,40 +210,47 @@ function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[]
           </p>
         </section>
 
-        <section className="ed-card" aria-labelledby={`${id}-reason`}>
-          <h2 className="ed-card__title" id={`${id}-reason`}>
-            {t.editor.reason}
-          </h2>
-          <div className="ed-columns">
-            {LANGUAGES.map((language) => {
-              const error = issueFor("reasonEmpty", language) ?? issueFor("reasonTooLong", language);
-              const used = textLength(draft.reasons[language]);
-              return (
-                <div className="ed-field" key={language}>
-                  <label className="ed-label" htmlFor={`${id}-reason-${language}`}>
-                    {t.editor.reasonLabel(language)}
-                  </label>
-                  <textarea
-                    id={`${id}-reason-${language}`}
-                    className="ed-input ed-textarea"
-                    dir={language === "he" ? "rtl" : "ltr"}
-                    lang={language}
-                    value={draft.reasons[language]}
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? `${id}-reason-${language}-error` : undefined}
-                    onChange={(event) => setLanguage("reasons", language, event.target.value)}
-                  />
-                  <p className={`ed-count${used > LIMITS.reasonLength ? " ed-count--over" : ""}`}><bdi dir="ltr">{t.editor.characters(used, LIMITS.reasonLength)}</bdi></p>
-                  {error && (
-                    <p className="ed-error" id={`${id}-reason-${language}-error`}>
-                      {error}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        {(["reasons", "readerReasons"] as const).map((key) => {
+          const reader = key === "readerReasons";
+          return (
+            <section key={key} className="ed-card" aria-labelledby={`${id}-${key}`}>
+              <h2 className="ed-card__title" id={`${id}-${key}`}>
+                {reader ? t.editor.readerReason : t.editor.reason}
+              </h2>
+              <div className="ed-columns">
+                {LANGUAGES.map((language) => {
+                  const error = reader
+                    ? issueFor("readerEmpty", language) ?? issueFor("readerTooLong", language)
+                    : issueFor("reasonEmpty", language) ?? issueFor("reasonTooLong", language);
+                  const used = textLength(draft[key][language]);
+                  return (
+                    <div className="ed-field" key={language}>
+                      <label className="ed-label" htmlFor={`${id}-${key}-${language}`}>
+                        {reader ? t.editor.readerLabel(language) : t.editor.reasonLabel(language)}
+                      </label>
+                      <textarea
+                        id={`${id}-${key}-${language}`}
+                        className="ed-input ed-textarea"
+                        dir={language === "he" ? "rtl" : "ltr"}
+                        lang={language}
+                        value={draft[key][language]}
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? `${id}-${key}-${language}-error` : undefined}
+                        onChange={(event) => setLanguage(key, language, event.target.value)}
+                      />
+                      <p className={`ed-count${used > LIMITS.reasonLength ? " ed-count--over" : ""}`}><bdi dir="ltr">{t.editor.characters(used, LIMITS.reasonLength)}</bdi></p>
+                      {error && (
+                        <p className="ed-error" id={`${id}-${key}-${language}-error`}>
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
 
         <section className="ed-card" aria-labelledby={`${id}-rewrites`}>
           <h2 className="ed-card__title" id={`${id}-rewrites`}>

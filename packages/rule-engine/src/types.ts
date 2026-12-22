@@ -20,6 +20,7 @@ export interface Rule {
   severity: Severity;
   patternsByLanguage: Record<Language, string[]>;
   explanationsByLanguage: Record<Language, string>;
+  readerExplanationsByLanguage?: Record<Language, string>;
   alternativesByLanguage: Record<Language, string[]>;
 }
 
@@ -41,6 +42,7 @@ export interface CompiledRule {
   category: Category;
   severity: Severity;
   explanations: Partial<Record<Language, string>>;
+  readerExplanations?: Partial<Record<Language, string>>;
   alternatives: Partial<Record<Language, string[]>>;
   order: number;
   patterns: RegExp[];

@@ -21,6 +21,7 @@ export type RuleDraft = {
   active: boolean;
   keywords: Record<Language, string[]>;
   reasons: Record<Language, string>;
+  readerReasons: Record<Language, string>;
   rewrites: Record<Language, string[]>;
 };
 
@@ -30,6 +31,7 @@ export function draftFromRule(rule: AdminRule): RuleDraft {
     severity: rule.severity,
     active: rule.active,
     keywords: { he: [...rule.patternsByLanguage.he], en: [...rule.patternsByLanguage.en] },
+    readerReasons: { ...(rule.readerExplanationsByLanguage ?? rule.explanationsByLanguage) },
     reasons: { he: rule.explanationsByLanguage.he, en: rule.explanationsByLanguage.en },
     rewrites: { he: [...rule.alternativesByLanguage.he], en: [...rule.alternativesByLanguage.en] },
   };
@@ -43,6 +45,7 @@ export function draftToRule(ruleId: string, draft: RuleDraft): AdminRule {
     severity: draft.severity,
     active: draft.active,
     patternsByLanguage: { he: [...draft.keywords.he], en: [...draft.keywords.en] },
+    readerExplanationsByLanguage: { ...draft.readerReasons },
     explanationsByLanguage: { he: draft.reasons.he, en: draft.reasons.en },
     alternativesByLanguage: { he: [...draft.rewrites.he], en: [...draft.rewrites.en] },
   };
@@ -62,6 +65,9 @@ export function draftToUpdate(saved: AdminRule, draft: RuleDraft): AdminRuleUpda
   if (next.active !== saved.active) update.active = next.active;
   if (!same(next.patternsByLanguage, saved.patternsByLanguage)) update.patternsByLanguage = next.patternsByLanguage;
   if (!same(next.explanationsByLanguage, saved.explanationsByLanguage)) update.explanationsByLanguage = next.explanationsByLanguage;
+  if (!same(next.readerExplanationsByLanguage, saved.readerExplanationsByLanguage ?? saved.explanationsByLanguage)) {
+    update.readerExplanationsByLanguage = next.readerExplanationsByLanguage;
+  }
   if (!same(next.alternativesByLanguage, saved.alternativesByLanguage)) update.alternativesByLanguage = next.alternativesByLanguage;
   return update;
 }
@@ -76,6 +82,8 @@ export type DraftIssue =
   | { kind: "keywordsMax"; language: Language }
   | { kind: "keywordEmpty"; language: Language; index: number }
   | { kind: "keywordTooLong"; language: Language; index: number }
+  | { kind: "readerEmpty"; language: Language }
+  | { kind: "readerTooLong"; language: Language }
   | { kind: "reasonEmpty"; language: Language }
   | { kind: "reasonTooLong"; language: Language }
   | { kind: "rewritesMax"; language: Language }
@@ -106,6 +114,8 @@ export function validateDraft(ruleId: string, draft: RuleDraft): DraftIssue[] {
       if (section === "patternsByLanguage" && language) {
         if (index === undefined) add({ kind: tooBig ? "keywordsMax" : "keywordsMin", language });
         else add({ kind: draft.keywords[language][index]?.trim() === "" ? "keywordEmpty" : "keywordTooLong", language, index });
+      } else if (section === "readerExplanationsByLanguage" && language) {
+        add({ kind: draft.readerReasons[language].trim() === "" ? "readerEmpty" : "readerTooLong", language });
       } else if (section === "explanationsByLanguage" && language) {
         add({ kind: draft.reasons[language].trim() === "" ? "reasonEmpty" : "reasonTooLong", language });
       } else if (section === "alternativesByLanguage" && language) {

@@ -33,16 +33,17 @@ export async function seed(run: Run, path = resolve(__dirname, '../../docs/rules
   }
   for (const [index, rule] of items.entries()) {
     await run(`INSERT INTO rules ("ruleId", category, severity, "patternsByLanguage",
-      "explanationsByLanguage", "alternativesByLanguage", "sortOrder")
-      SELECT $1,$2::"Category",$3::"Severity",$4::jsonb,$5::jsonb,$6::jsonb,$7::int
+      "explanationsByLanguage", "alternativesByLanguage", "sortOrder", "readerExplanationsByLanguage")
+      SELECT $1,$2::"Category",$3::"Severity",$4::jsonb,$5::jsonb,$6::jsonb,$7::int,$10::jsonb
       WHERE $8::boolean OR NOT EXISTS (SELECT 1 FROM rules WHERE "ruleId" <> ALL($9::text[]))
       ON CONFLICT ("ruleId") DO NOTHING`,
       [rule.ruleId, rule.category, rule.severity, JSON.stringify(rule.patternsByLanguage),
-       JSON.stringify(rule.explanationsByLanguage), JSON.stringify(rule.alternativesByLanguage), index, real, demos]);
+       JSON.stringify(rule.explanationsByLanguage), JSON.stringify(rule.alternativesByLanguage), index, real, demos,
+       JSON.stringify(rule.readerExplanationsByLanguage ?? rule.explanationsByLanguage)]);
   }
 }
 
 export const cleanup = `DELETE FROM flag_events WHERE "createdAt" < NOW() - INTERVAL '720 hours'`;
 export const activeRules = `SELECT "ruleId", category, severity, "patternsByLanguage",
-  "explanationsByLanguage", "alternativesByLanguage" FROM rules
+  "explanationsByLanguage", COALESCE("readerExplanationsByLanguage", "explanationsByLanguage") AS "readerExplanationsByLanguage", "alternativesByLanguage" FROM rules
   WHERE active ORDER BY "sortOrder", "ruleId" COLLATE "C"`;

@@ -37,6 +37,7 @@ function isRule(value: unknown): boolean {
     isKeyOf(SEVERITIES, value.severity) &&
     inBothLanguages(value.patternsByLanguage, (patterns) => isTextList(patterns) && patterns.length > 0) &&
     inBothLanguages(value.explanationsByLanguage, isText) &&
+    (value.readerExplanationsByLanguage === undefined || inBothLanguages(value.readerExplanationsByLanguage, isText)) &&
     inBothLanguages(value.alternativesByLanguage, isTextList)
   );
 }

@@ -22,7 +22,7 @@ const { reloadRules } = registerExtensionRoutes(app, async (sql, params) => {
 app.use(errorHandler);
 
 before(async () => {
-    for (const migration of ['20261217000100_initial', '20261217000200_harden_events']) {
+    for (const migration of ['20261217000100_initial', '20261217000200_harden_events', '20261222000100_reader_explanations']) {
         await db.exec(readFileSync(resolve(__dirname, '../prisma/migrations', migration, 'migration.sql'), 'utf8'));
     }
     await seed((sql, params) => db.query(sql, params), 'missing-fixture.json');
@@ -129,6 +129,7 @@ test('link insertion failure rolls the whole event back', async () => {
 test('GET /rules serves the T01 fixture with the database version', async () => {
     const path = resolve(__dirname, '../../docs/mocks/rules.response.json');
     const fixture = JSON.parse(readFileSync(path, 'utf8'));
+    for (const rule of fixture.items) rule.readerExplanationsByLanguage ??= rule.explanationsByLanguage;
     await seed((sql, params) => db.query(sql, params), path);
     const { rows } = await db.query<{ rulesVersion: number }>('SELECT "rulesVersion" FROM rules_version');
     await reloadRules();

@@ -52,6 +52,7 @@ const original = {
     ruleId: 'demo_z', category: 'harassment', severity: 'medium', active: true,
     patternsByLanguage: { he: ['טיפש'], en: ['dumb'] },
     explanationsByLanguage: { he: 'עלבון אישי', en: 'Personal insult' },
+    readerExplanationsByLanguage: { he: 'עלבון אישי', en: 'Personal insult' },
     alternativesByLanguage: { he: [], en: [] }
 };
 
@@ -76,7 +77,7 @@ test('GET lists every rule, active and inactive, in sortOrder then ASCII ruleId 
 test('GET exposes only the contract fields (no sortOrder, updatedAt or version)', async () => {
     const [first] = (await get().expect(200)).body.items;
     assert.deepEqual(Object.keys(first).sort(), [
-        'active', 'alternativesByLanguage', 'category', 'explanationsByLanguage', 'patternsByLanguage', 'ruleId', 'severity'
+        'active', 'alternativesByLanguage', 'category', 'explanationsByLanguage', 'patternsByLanguage', 'readerExplanationsByLanguage', 'ruleId', 'severity'
     ]);
 });
 
@@ -134,6 +135,18 @@ test('Switching a rule off returns the complete rule, writes once and raises the
     await patch('demo_a', { active: true }).expect(200);
 });
 
+test('Reader-only edits reach the extension without changing draft advice', async () => {
+    const reader = { he: 'לקוראים', en: 'For readers' };
+    await patch('demo_z', { readerExplanationsByLanguage: { en: 'Missing Hebrew' } }).expect(400);
+    const before = await version();
+    const response = await patch('demo_z', { readerExplanationsByLanguage: reader }).expect(200);
+    assert.deepEqual(response.body, { ...original, readerExplanationsByLanguage: reader });
+    assert.equal(await version(), before + 1);
+    const rules = await request(t.app).get('/rules').expect(200);
+    assert.deepEqual(rules.body.items[0].readerExplanationsByLanguage, reader);
+    await patch('demo_z', { readerExplanationsByLanguage: original.readerExplanationsByLanguage }).expect(200);
+});
+
 test('A partial update changes only the supplied fields and leaves the rest and other rules alone', async () => {
     const otherBefore = await stored('demo_support');
     const response = await patch('demo_z', { severity: 'high' }).expect(200);
@@ -152,6 +165,7 @@ test('Every editable field can be changed, and a supplied map replaces the store
     }).expect(200);
     assert.deepEqual(response.body, {
         ruleId: 'demo_z', category: 'threats', severity: 'low', active: false,
+        readerExplanationsByLanguage: original.readerExplanationsByLanguage,
         patternsByLanguage: { he: ['אחת', 'שתיים'], en: ['one'] },
         explanationsByLanguage: { he: 'חדש', en: 'New' },
         alternativesByLanguage: { he: ['א', 'ב'], en: ['a'] }

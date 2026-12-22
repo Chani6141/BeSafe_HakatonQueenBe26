@@ -25,7 +25,7 @@ const textbox = (name: string) => screen.getByRole("textbox", { name });
 describe("rule editor: loading the rule into a draft", () => {
   it("shows every editable field of the selected rule", async () => {
     await openEditor("rule_01");
-    expect(await screen.findByDisplayValue("התגובה כוללת עלבון אישי.")).toBeInTheDocument();
+    expect(await screen.findByRole("textbox", { name: "Hebrew" })).toHaveValue("התגובה כוללת עלבון אישי.");
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveValue("harassment");
     expect(screen.getByRole("radio", { name: "Medium" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Low" })).not.toBeChecked();
@@ -33,7 +33,7 @@ describe("rule editor: loading the rule into a draft", () => {
     expect(screen.getByText("rule_01")).toBeInTheDocument();
     expect(screen.getByText("מטומטם").closest("li")).toHaveAttribute("lang", "he");
     expect(screen.getByText("loser").closest("li")).toHaveAttribute("lang", "en");
-    expect(screen.getByDisplayValue("This contains a personal insult.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "English" })).toBeInTheDocument();
     expect(textbox("Hebrew rewrite 1")).toHaveValue("אני לא מסכימה עם מה שכתבת.");
     expect(textbox("English rewrite 1")).toHaveValue("I disagree with what you wrote.");
     expect(screen.queryByText(/ADM-2|BE-8|D4/)).not.toBeInTheDocument();
@@ -102,15 +102,15 @@ describe("rule editor: editing the draft", () => {
 
   it("requires both reasons and counts characters", async () => {
     const { user } = await openEditor();
-    expect(screen.getByText("32 / 500")).toBeInTheDocument();
-    await user.clear(screen.getByDisplayValue("This contains a personal insult."));
+    expect(screen.getAllByText("32 / 500")).toHaveLength(2);
+    await user.clear(screen.getByRole("textbox", { name: "English" }));
     expect(screen.getAllByText("Required: the English reason is missing.").length).toBeGreaterThan(0);
     expect(screen.getByText("0 / 500")).toBeInTheDocument();
   });
 
   it("flags a reason over 500 characters instead of cutting it", async () => {
     const { user } = await openEditor();
-    const field = screen.getByDisplayValue("This contains a personal insult.");
+    const field = screen.getByRole("textbox", { name: "English" });
     await user.clear(field);
     await user.click(field);
     await user.paste("x".repeat(501));
@@ -193,7 +193,7 @@ describe("rule editor: layout", () => {
   it("lists the sections in one column in the design's order, ending with Test box and Save", async () => {
     await openEditor();
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual(["Rule details", "Keywords", "Reason (shown in the explanation popover)", "Rewrites (outgoing DMs only, up to 5)", "Test box"]);
+    expect(headings).toEqual(["Rule details", "Keywords", "Writer explanation (message drafts)", "Reader explanation (posts, comments and messages)", "Rewrites (outgoing DMs only, up to 5)", "Test box"]);
     const testBox = screen.getByRole("heading", { name: "Test box" });
     const save = screen.getByRole("button", { name: "Save" });
     expect(testBox.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -335,7 +335,7 @@ describe("rule editor: local Test box", () => {
 
   it("does not test an invalid draft, and tests again once it is fixed", async () => {
     const { user } = await openEditor();
-    await user.clear(screen.getByDisplayValue("This contains a personal insult."));
+    await user.clear(screen.getByRole("textbox", { name: "English" }));
     await run(user, "you loser");
     expect(result().getByText(/Fix the problems listed below before testing/)).toBeInTheDocument();
     expect(result().queryByText("Match")).not.toBeInTheDocument();
@@ -481,7 +481,9 @@ describe("rule editor in Hebrew", () => {
     expect(screen.getByRole("button", { name: "ביטול" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "תיבת בדיקה" })).toBeInTheDocument();
     expect(document.documentElement.dir).toBe("rtl");
-    expect(screen.getByText("24 / 500").closest("bdi")).toHaveAttribute("dir", "ltr");
+    const counters = screen.getAllByText("24 / 500");
+    expect(counters).toHaveLength(2);
+    for (const counter of counters) expect(counter.closest("bdi")).toHaveAttribute("dir", "ltr");
   });
 
   it("tests in Hebrew: labels, Match with Hebrew keyword, and No match", async () => {

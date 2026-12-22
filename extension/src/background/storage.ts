@@ -1,4 +1,5 @@
 import type { EventRequest, Rule } from "@besafe/shared";
+import { LOCAL_DASHBOARD } from "../config";
 
 export interface SavedRules {
   rulesVersion: number;
@@ -17,24 +18,39 @@ interface Saved {
 // Off until the user turns the extension on.
 const DEFAULTS: Saved = { enabled: false, online: null, rules: null };
 
-export function readSaved(): Promise<Saved> {
+export async function readSaved(): Promise<Saved> {
+  if (LOCAL_DASHBOARD) {
+    const { enabled, localOnline, localRules } = await chrome.storage.local.get<{
+      enabled: boolean; localOnline: Saved["online"]; localRules: Saved["rules"];
+    }>({ enabled: false, localOnline: null, localRules: null });
+    return { enabled, online: localOnline, rules: localRules };
+  }
   return chrome.storage.local.get<Saved>({ ...DEFAULTS });
 }
 
 export function save(values: Partial<Saved>): Promise<void> {
+  if (LOCAL_DASHBOARD) {
+    return chrome.storage.local.set({
+      ...("enabled" in values && { enabled: values.enabled }),
+      ...("online" in values && { localOnline: values.online }),
+      ...("rules" in values && { localRules: values.rules }),
+    });
+  }
   return chrome.storage.local.set(values);
 }
 
 // Events that were not sent yet. storage.session is in memory only: it outlives the service
 // worker, which Chrome stops after about 30 seconds, but is gone when the browser closes.
 
+const queueKey = LOCAL_DASHBOARD ? "localUnsentEvents" : "unsentEvents";
+
 export async function readUnsentEvents(): Promise<EventRequest[]> {
-  const { unsentEvents } = await chrome.storage.session.get<{ unsentEvents: EventRequest[] }>({ unsentEvents: [] });
-  return unsentEvents;
+  const saved = await chrome.storage.session.get<Record<string, EventRequest[]>>({ [queueKey]: [] });
+  return saved[queueKey] ?? [];
 }
 
 export function saveUnsentEvents(unsentEvents: EventRequest[]): Promise<void> {
-  return chrome.storage.session.set({ unsentEvents });
+  return chrome.storage.session.set({ [queueKey]: unsentEvents });
 }
 
 // The "protection is off" reminder in Instagram: shown, or not needed, until the browser closes.

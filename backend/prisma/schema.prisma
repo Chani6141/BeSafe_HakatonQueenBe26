@@ -44,6 +44,7 @@ model Rule {
   active                 Boolean         @default(true)
   patternsByLanguage     Json
   explanationsByLanguage Json
+  readerExplanationsByLanguage Json?
   alternativesByLanguage Json
   sortOrder              Int             @default(0)
   updatedAt              DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
