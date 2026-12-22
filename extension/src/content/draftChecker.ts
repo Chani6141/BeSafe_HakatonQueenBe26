@@ -28,8 +28,12 @@ export interface DraftCheckerOptions {
 interface Draft {
   composer: Element;
   chatUser: string | null;
-  /** The text we checked last, so the same text is not checked twice. */
-  checkedText: string;
+  /**
+   * The text we checked last, so the same text is not checked twice. Null: check the next text in
+   * any case, even an empty box. "" would not do: an empty box is a text too, and check() must
+   * see it to start a new draft after a message was sent.
+   */
+  checkedText: string | null;
   /** The eventId of each group of rules that matched in this draft. */
   eventIds: Map<string, string>;
   warning: { bubble: DraftBubble; handle: ComposerWarningHandle } | null;
@@ -61,7 +65,7 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
     if (draft && (found?.element !== draft.composer || chatUser !== draft.chatUser)) forget();
     if (!found) return;
 
-    draft ??= { composer: found.element, chatUser, checkedText: "", eventIds: new Map(), warning: null };
+    draft ??= { composer: found.element, chatUser, checkedText: null, eventIds: new Map(), warning: null };
     if (found.text === draft.checkedText) return;
     draft.checkedText = found.text;
 
@@ -110,10 +114,10 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
     if (found?.text && matchText(found.text, compiled, "dm_draft").matched) return;
     removeWarning();
     // Check the next text again, even if it is the one checked before: an undo within the pause
-    // brings the bad word back, and the warning must come back too (Amit's review). No second
-    // event: eventIds still knows this group of rules. An empty box is a new draft, as in check().
-    draft.checkedText = "";
-    if (!found?.text) draft.eventIds.clear();
+    // brings the bad word back, and the warning must come back too (Amit's review).
+    // eventIds stays, so the same draft is not counted twice. Only check() forgets it, when the
+    // box stayed empty for a whole pause: then the message was really sent or deleted.
+    draft.checkedText = null;
   }
 
   function removeWarning(): void {
@@ -142,7 +146,7 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
       compiled = compileRules(next.items);
       observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
       // New rules: check the text that is in the box now again.
-      if (draft) draft.checkedText = "";
+      if (draft) draft.checkedText = null;
       check();
     },
     /** Checks now, without waiting for a pause. */

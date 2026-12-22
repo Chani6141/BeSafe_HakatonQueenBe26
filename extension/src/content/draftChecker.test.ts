@@ -125,6 +125,18 @@ it("an undo within the pause brings the warning back, without a second event", a
   expect(events).toHaveLength(1);
 });
 
+it("emptying the box and an undo within the pause count the draft once", async () => {
+  await startEmpty();
+  await type("you idiot");
+  await wait(TYPING_PAUSE_MS);
+  await type("");
+  expect(warnings()).toHaveLength(0);
+  await type("you idiot");
+  await wait(TYPING_PAUSE_MS);
+  expect(warnings()).toHaveLength(1);
+  expect(events).toHaveLength(1);
+});
+
 it("a new warning still waits for the pause, so it does not flash while typing", async () => {
   await startEmpty();
   await type("you idiot");
