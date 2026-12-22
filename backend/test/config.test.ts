@@ -5,7 +5,9 @@ const valid = {
     DATABASE_URL: 'postgresql://db.example.test/besafe',
     DASHBOARD_ORIGIN: 'https://dashboard.example.test',
     PORT: '4100',
-    EXTENSION_ID: 'abcdefghijklmnopabcdefghijklmnop'
+    EXTENSION_ID: 'abcdefghijklmnopabcdefghijklmnop',
+    ADMIN_PASSWORD: 'synthetic-team-password',
+    SESSION_SECRET: 's'.repeat(32)
 };
 
 function loadConfig(overrides: NodeJS.ProcessEnv = {}) {
@@ -40,7 +42,7 @@ function expectInvalid(field: keyof typeof valid, value: string | undefined) {
 }
 
 test('Valid configuration loads and converts the port to a number', () => {
-    assert.deepEqual(loadConfig(), { ...valid, PORT: 4100 });
+    assert.deepEqual(loadConfig(), { ...valid, PORT: 4100, SESSION_TTL_HOURS: 8, TRUST_PROXY: 0 });
 });
 
 test('A missing database URL stops configuration loading', () => {
@@ -93,4 +95,47 @@ test('Configuration errors identify invalid fields without exposing any values',
         PORT: 'invalid-port',
         UNRELATED_SECRET: 'synthetic-private-value'
     }), { message: 'Missing or invalid environment variables: DATABASE_URL, PORT' });
+});
+
+test('The admin password and session secret are required, and the password cannot be blank', () => {
+    expectInvalid('ADMIN_PASSWORD', undefined);
+    expectInvalid('ADMIN_PASSWORD', '');
+    expectInvalid('ADMIN_PASSWORD', '   ');
+    expectInvalid('SESSION_SECRET', undefined);
+});
+
+test('The session secret must have at least 32 characters', () => {
+    assert.equal(loadConfig({ SESSION_SECRET: 'x'.repeat(32) }).SESSION_SECRET, 'x'.repeat(32));
+    expectInvalid('SESSION_SECRET', 'x'.repeat(31));
+});
+
+test('The session length defaults to 8 hours and accepts whole hours from 1 to 72', () => {
+    assert.equal(loadConfig().SESSION_TTL_HOURS, 8);
+    for (const hours of ['1', '24', '72']) {
+        assert.equal(loadConfig({ SESSION_TTL_HOURS: hours }).SESSION_TTL_HOURS, Number(hours));
+    }
+    for (const hours of ['0', '73', '1.5', '-2', 'abc']) {
+        assert.throws(() => loadConfig({ SESSION_TTL_HOURS: hours }), {
+            message: 'Missing or invalid environment variables: SESSION_TTL_HOURS'
+        });
+    }
+});
+
+test('The trusted proxy count defaults to 0 and accepts 0 to 10', () => {
+    assert.equal(loadConfig().TRUST_PROXY, 0);
+    for (const hops of ['0', '1', '10']) {
+        assert.equal(loadConfig({ TRUST_PROXY: hops }).TRUST_PROXY, Number(hops));
+    }
+    for (const hops of ['-1', '11', '1.5', 'yes']) {
+        assert.throws(() => loadConfig({ TRUST_PROXY: hops }), {
+            message: 'Missing or invalid environment variables: TRUST_PROXY'
+        });
+    }
+});
+
+test('A configuration error never shows the password or the secret', () => {
+    assert.throws(() => loadConfig({ ADMIN_PASSWORD: '   ', SESSION_SECRET: 'short-synthetic-secret' }), error => {
+        assert.equal((error as Error).message, 'Missing or invalid environment variables: ADMIN_PASSWORD, SESSION_SECRET');
+        return true;
+    });
 });
