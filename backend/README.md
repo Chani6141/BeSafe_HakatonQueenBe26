@@ -15,19 +15,20 @@ the separate `POST /scan` prototype outside API v1.
 `POST /analyze` accepts the [T20 request](../docs/mocks/analyze.request.json) and
 returns the [shared verdict](../packages/shared/src/moderation.ts). The route
 reads the same active rules as `GET /rules` and performs no database writes.
-An existing key alone never sends text to OpenAI. The only external model
-used by this route is [omni-moderation-latest](https://developers.openai.com/api/docs/models/omni-moderation-latest).
+An existing key alone never sends text to OpenAI. AI_MODEL selects omni-moderation-latest (default) or gpt-6-luna.
 
 | AI_ENABLED | LOCAL_MODEL_ENABLED | Mode |
 | --- | --- | --- |
 | false | true (default) | Bilingual in-process classifier, no network calls to a model provider |
 | false | false | Literal rules, confidence zero |
-| true | true | Local classification and OpenAI Moderation in parallel, requires OPENAI_API_KEY |
-| true | false | Invalid configuration. Moderation needs a local rule match. |
+| true | true | Local classification and the selected OpenAI model in parallel, requires OPENAI_API_KEY |
+| true | false | Invalid configuration. Moderation requires the local classifier. |
 
 ### How the two results combine
 
-On a cache miss, start one `POST /v1/moderations` request alongside the first
+With AI_ENABLED=true, AI_MODEL=gpt-6-luna selects paid Responses API classification of one masked message with store=false. Only validated labels are accepted. Run node --import tsx scripts/evaluate-luna.ts --send-redacted from backend to evaluate the 32 synthetic examples using the configured API key.
+
+With the default AI_MODEL=omni-moderation-latest, on a cache miss start one `POST /v1/moderations` request alongside the first
 local pass. Only the model name and masked text go into the request body.
 There is no chat completion, free-form model output or prompt containing the
 rule catalog. A clean Moderation result cannot veto a local detection.
@@ -40,13 +41,12 @@ rule catalog. A clean Moderation result cannot veto a local detection.
 | sexual, sexual/minors | sexual_content |
 | self-harm, self-harm/intent, self-harm/instructions | self_harm |
 
-An external category needs both a flag and a score of at least 0.75. If no
-literal rule matched, this can support the best local candidate in that same
-category at a detailed similarity of at least 0.58 with a margin of 0.12 over
-benign examples. These are provisional thresholds. If a strong mapped flag
-remains unmatched after local review, the result has no detection and
-confidence 0.5. An external score alone cannot select a rule or set the
-severe flag. Only local evidence can match
+A mapped flag can trigger a detection without a local text match. The detailed
+pass first looks for a specific local candidate. If none qualifies, the service
+uses the first active rule by support priority, severity and catalog order in
+the flagged categories for routing. Its ID does not establish a subtype.
+This path returns generic copy, confidence 0.5 and no severe flag or rewrite.
+Provider scores are validated but do not override the flags. Only local evidence can match
 personal information requests, scams and grooming. Rules and templates
 supply the user-facing text. Self-harm takes priority and has no suggested reply.
 
@@ -588,3 +588,4 @@ repository root.
 | `GET /health` returns 500 | Check the network connection, Supabase availability and database URL privately. |
 | Browser reports a CORS error | Compare the browser origin with the configured dashboard origin or extension ID. Restart after changing settings. |
 | Only `POST /scan` works | Stop the legacy prototype and run `npm run dev` from `backend/`. |
+For the original 284 valid rows, run `node --import tsx scripts/evaluate-luna.ts --send-redacted --original`. Without --original the script keeps the 32-example Hebrew benchmark. Both modes send masked text to Luna and reuse its labels for the combined comparison.

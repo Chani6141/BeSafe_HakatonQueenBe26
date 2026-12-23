@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 import type { Category } from '@besafe/shared';
 import { z } from 'zod';
 
-// Broad flags are only supporting evidence. Violence alone does not imply a
+// Violence alone does not imply a
 // threat, and neither illicit nor sexual content establishes scams or grooming.
 const categories = {
     harassment: 'harassment',
@@ -45,9 +45,9 @@ export function openAIModerator(apiKey: string, transport?: typeof fetch): Moder
             if (typeof flag !== 'boolean' || score === undefined) {
                 throw new Error('Inconsistent moderation result');
             }
-            // This cutoff is provisional. Never transfer a provider score to
+            // Never transfer a provider score to
             // the confidence or severe-offense fields of the public response.
-            if (flag && score >= 0.75) supported.add(category);
+            if (flag) supported.add(category);
         }
         return supported;
     };

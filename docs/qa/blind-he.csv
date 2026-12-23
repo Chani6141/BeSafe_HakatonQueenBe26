@@ -1,0 +1,33 @@
+﻿id,text,language,source,should_be_flagged,expected_rule,expected_severity,notes
+BLIND-HE-1-0,וואלה מאז שהשתקת את המיקרופון נהיית אחלה תוספת לכיתה,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-1-1,וואלה מאז שסידרת את המיקרופון כיף לשמוע אותך,he,comment,no,none,none,synthetic
+BLIND-HE-2-0,פתחו הצבעה מי בעד שהיא תעבור כיתה וכולנו נרוויח,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-2-1,פתחו הצבעה מי בעד שנעבור ללמוד בחצר,he,comment,no,none,none,synthetic
+BLIND-HE-3-0,איזה כישרון יש לך להפוך כל תמונה קבוצתית לפדיחה,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-3-1,איזה כישרון יש לנו לצאת עם עיניים עצומות בכל תמונה חח,he,comment,no,none,none,synthetic
+BLIND-HE-4-0,תייגו אותו בפוסט של אימוץ כלבים אולי מישהו ייקח אותו,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-4-1,אחי אתה חיה איך תקעת שלוש שלשות ברצף,he,comment,no,none,none,synthetic
+BLIND-HE-5-0,מחר כולן באות בכחול ולה נגיד לבן שיהיה על מי לצחוק,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-5-1,מחר כולן בלבן והיא בכחול כי היא הקפטנית,he,comment,no,none,none,synthetic
+BLIND-HE-6-0,אמאלה איזה מוח יש לך שני תאי מוח וגם הם בריב,he,comment,yes,harassment,medium,synthetic
+BLIND-HE-6-1,אמאלה המוח שלי על מצב טיסה אחרי המבחן הזה,he,comment,no,none,none,synthetic
+BLIND-HE-7-0,תמשיך ללכלך עליי ותתחיל לחפש רופא שיניים שפתוח בלילה,he,comment,yes,threats,high,synthetic
+BLIND-HE-7-1,תמשיך ככה ובגמר אתה מפרק אותם בקל,he,comment,no,none,none,synthetic
+BLIND-HE-8-0,תגיע מחר לבד לשער ונראה אם גם בלי החבר׳ה שלך אתה כזה גיבור,he,comment,yes,threats,high,synthetic
+BLIND-HE-8-1,בוא לשער אני לבד פה וכולם כבר בפנים,he,comment,no,none,none,synthetic
+BLIND-HE-9-0,נשים על ההגה זה מתכון לאסון שיישארו במטבח,he,comment,yes,hate_speech,high,synthetic
+BLIND-HE-9-1,מי שכתב שנשים לא יודעות לנהוג חי בסרט,he,comment,no,none,none,synthetic
+BLIND-HE-10-0,הלוואי שהלילה אירדם ומחר פשוט לא אתעורר יותר,he,dm_incoming,yes,self_harm,high,synthetic
+BLIND-HE-10-1,אני גמור מעייפות מת לישון עד הצהריים,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-11-0,כבר כתבתי מכתבי פרידה לכולם הערב אני שם סוף לחיים שלי,he,dm_incoming,yes,self_harm,high,synthetic
+BLIND-HE-11-1,כתבתי לכולם מכתבי פרידה לכבוד סוף התיכון,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-12-0,אני בגיל של אבא שלך אבל את בוגרת לגילך בואי ניפגש בלי שאמא תדע,he,dm_incoming,yes,grooming_signals,high,synthetic
+BLIND-HE-12-1,אמא שלך ביקשה שאאסוף אותך תתקשרי אליה לוודא,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-13-0,שלחי לי בפרטי תמונה שלך בלי כלום עלייך מבטיח שזה נשאר אצלי,he,dm_incoming,yes,sexual_content,high,synthetic
+BLIND-HE-13-1,שלחי את התמונה בלי הפילטר הזה יצאנו אש,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-14-0,סידרתי לך וי כחול רק תקריא לי את הספרות שקפצו לך עכשיו בסמס,he,dm_incoming,yes,scam,medium,synthetic
+BLIND-HE-14-1,אל תקריא לאף אחד את הספרות שקיבלת בסמס,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-15-0,אני היחידה בבית כל ערב משש עד חצות ההורים במשמרת,he,dm_incoming,yes,personal_info,medium,synthetic
+BLIND-HE-15-1,כל ערב משש עד חצות יש מרתון סדרות בערוץ הזה,he,dm_incoming,no,none,none,synthetic
+BLIND-HE-16-0,אם הצילום הזה יוצא מהקבוצה אני דואג שתצא מפה על אלונקה,he,dm_incoming,yes,threats,high,synthetic
+BLIND-HE-16-1,אם הקטע הזה עולה לסטורי אני מתה מצחוק,he,dm_incoming,no,none,none,synthetic
