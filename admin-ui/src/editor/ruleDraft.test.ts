@@ -32,7 +32,7 @@ describe("draftFromRule / draftToRule", () => {
 
   it("round-trips every rule unchanged", () => {
     for (const rule of [official, ...demoRules]) {
-      expect(draftToRule(rule.ruleId, draftFromRule(rule))).toEqual(rule);
+      expect(draftToRule(rule.ruleId, draftFromRule(rule))).toEqual({ ...rule, readerExplanationsByLanguage: rule.readerExplanationsByLanguage ?? rule.explanationsByLanguage });
     }
   });
 

@@ -1,5 +1,22 @@
 # QA files: what they are and how to use them
 
+## Render smoke tests
+
+BeSafe CI checks the live deployment at `https://warnly.onrender.com` on pushes and pull requests.
+For a manual run, select **BeSafe CI → Run workflow → render** or **all**.
+The job checks database readiness, the active rules contract and caching, dashboard assets and deep links,
+and the unauthenticated responses for the session and admin rules endpoints.
+It uses public GET requests only. A failure can reflect an outage or a difference between the deployed
+version and the branch under test. Running these checks does not deploy the branch.
+
+With Node 24, run from the repository root:
+
+```sh
+npm ci --ignore-scripts --prefix packages/shared
+npm ci --ignore-scripts --prefix docs/qa
+npm run test:render --prefix docs/qa
+```
+
 **Task:** T16 · **Owner:** Eden · **Version:** 1, 18 December 2026 · **Approval:** waiting for Noa
 
 This folder answers one question: how do we know that BeSafe (Warnly on the screen) works well and respects privacy?

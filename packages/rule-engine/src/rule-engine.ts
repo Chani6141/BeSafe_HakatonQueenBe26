@@ -65,6 +65,7 @@ export function compileRules(rules: readonly Rule[]): CompiledRule[] {
     category: rule.category,
     severity: rule.severity,
     explanations: rule.explanationsByLanguage ?? {},
+    readerExplanations: rule.readerExplanationsByLanguage,
     alternatives: rule.alternativesByLanguage ?? {},
     order: index, // GET /rules delivers sortOrder, then ASCII ruleId.
     patterns: [
@@ -99,7 +100,8 @@ export function matchText(
       if (rule.category === 'self_harm') displayCategories.unshift(group);
       else displayCategories.push(group);
     }
-    const explanation = rule.explanations[lang];
+    const explanation = source === 'dm_draft' ? rule.explanations[lang]
+      : rule.readerExplanations?.[lang] ?? rule.explanations[lang];
     if (explanation) {
       group.explanations.push(explanation);
       explanations.push(explanation);

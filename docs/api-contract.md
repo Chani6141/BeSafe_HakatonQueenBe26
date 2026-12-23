@@ -40,6 +40,12 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 | localized fields | Both `he` and `en` required. Per language supply 1–50 literal patterns of 1–100 characters each, one explanation of 1–500 characters and 0–5 alternatives of 1–300 characters each. No blank strings. |
 | timestamps | Server-generated UTC ISO 8601 strings. A missing report has `reportedAt: null`. |
 
+### Separate writer and reader explanations (22 December 2026)
+
+`GET /admin/rules`, `PATCH /admin/rules/:ruleId` and `GET /rules` use `explanationsByLanguage` for outgoing DM drafts and `readerExplanationsByLanguage` for posts, comments and incoming DMs. Each supplied map must include both `he` and `en`, each with 1–500 nonblank characters. A PATCH replaces only the supplied maps. A changed rule increments `rulesVersion` once.
+
+The browser accepts older rules without the reader map and uses the existing explanation or the bundled reader wording for five harassment rules. Saved reader text takes precedence. Rewrites remain draft-only. Dedicated self-harm support cards retain their existing behavior.
+
 ## 3. Extension
 
 ### GET /rules · BE-1, EXT-13
@@ -185,6 +191,10 @@ All endpoints return the same error envelope. Branch on code. Never echo input o
 | 500 | `{"error":{"code":"INTERNAL_ERROR","message":"Internal server error."}}` | Unexpected backend or storage failure |
 
 ## 6. Shared browser interfaces · T06 and UI kit
+
+### Admin extension connection check
+
+undefined
 
 Proposed TypeScript definitions for packages/shared. These calls run locally. DOM references and handlers never enter JSON.
 

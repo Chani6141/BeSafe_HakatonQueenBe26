@@ -26,7 +26,14 @@ function manifest(backendUrl: string): Plugin {
         background: { service_worker: "background.js", type: "module" },
         action: { default_title: "Warnly", default_popup: "popup/popup.html" },
         // The scanner (T11). Instagram changes pages without loading them again, so one run per tab is enough.
-        content_scripts: [{ matches: [INSTAGRAM], js: ["content.js"], run_at: "document_idle" }],
+        content_scripts: [
+          { matches: [INSTAGRAM], js: ["content.js"], run_at: "document_idle" },
+          {
+            matches: ["http://127.0.0.1/app/*", "https://warnly.onrender.com/app/*"],
+            include_globs: ["http://127.0.0.1:5188/app/*", "https://warnly.onrender.com/app/*"],
+            js: ["dashboard.js"], run_at: "document_start",
+          },
+        ],
       };
       this.emitFile({ type: "asset", fileName: "manifest.json", source: JSON.stringify(source, null, 2) });
     },
@@ -79,7 +86,7 @@ export default defineConfig(({ mode }) => {
       outDir: "../dist-extension",
       emptyOutDir: true,
       rollupOptions: {
-        input: { background: "src/background/index.ts", popup: "src/popup/popup.html" },
+        input: { background: "src/background/index.ts", dashboard: "src/dashboard.ts", popup: "src/popup/popup.html" },
         output: { entryFileNames: "[name].js" },
       },
     },

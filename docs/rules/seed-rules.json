@@ -66,6 +66,10 @@
       "he": "גם אם זה בצחוק, זה יכול לפגוע בצד השני. אולי ננסה לנסח את זה אחרת?",
       "en": "Even if you're joking, this might hurt someone's feelings. Wanna try saying it differently?"
     },
+    "readerExplanationsByLanguage": {
+      "he": "יש כאן ביטוי שעלול להעליב, גם אם נאמר בצחוק. אם זה פוגע בך, מותר לקחת רגע ולא להגיב.",
+      "en": "This wording can hurt, even as a joke. If it upsets you, it’s okay to take a moment and not reply."
+    },
     "alternativesByLanguage": {
       "he": [
         "וואלה, זה קצת הפריע לי.",
@@ -133,6 +137,10 @@
       "he": "לפעמים כשכועסים יוצאות מילים שמתחרטים עליהן אחר כך. אולי ניקח שנייה וננסה שוב?",
       "en": "Sometimes when we're mad, we say things we regret later. Wanna take a sec and try again?"
     },
+    "readerExplanationsByLanguage": {
+      "he": "יש כאן שפה בוטה שעלולה לפגוע. אין חובה להגיב.",
+      "en": "This contains strong language that may feel hurtful. You don’t have to respond."
+    },
     "alternativesByLanguage": {
       "he": [
         "זה ממש עצבן אותי.",
@@ -181,6 +189,10 @@
     "explanationsByLanguage": {
       "he": "לפעמים גם הערה קטנה על המראה יכולה ממש לפגוע. אולי עדיף לוותר על התגובה הזאת?",
       "en": "Even a little comment about someone’s looks can really hurt. Maybe skip this comment?"
+    },
+    "readerExplanationsByLanguage": {
+      "he": "יש כאן הערה על מראה חיצוני שעלולה לפגוע. המראה שלך לא קובע את הערך שלך.",
+      "en": "This comment about appearance could be hurtful. Your looks don’t define your worth."
     },
     "alternativesByLanguage": {
       "he": [
@@ -231,6 +243,10 @@
     "explanationsByLanguage": {
       "he": "זה ממש לא נעים להרגיש בחוץ. גם כשלא מסתדרים, אפשר לדבר על מה שמפריע בלי לגרום למישהו להרגיש לבד.",
       "en": "Feeling left out really hurts. Even when we don't get along, we can talk about what's bothering us without making someone feel alone."
+    },
+    "readerExplanationsByLanguage": {
+      "he": "המילים האלה עלולות לגרום לתחושה של דחייה. אם זה קרה לך, אפשר לשתף מישהו שסומכים עליו.",
+      "en": "These words can make someone feel left out. If that happened to you, it may help to talk to someone you trust."
     },
     "alternativesByLanguage": {
       "he": [
@@ -290,6 +306,10 @@
     "explanationsByLanguage": {
       "he": "מה שמצחיק אותנו לא תמיד מצחיק את הצד השני. אולי ננסה להגיד את זה בדרך קצת יותר נעימה?",
       "en": "What's funny to us might not be funny to someone else. Wanna try saying it a little differently?"
+    },
+    "readerExplanationsByLanguage": {
+      "he": "המילים האלה עלולות להישמע כמו לעג. גם אם הכוונה הייתה להצחיק, מותר להיפגע.",
+      "en": "This may come across as mocking. It’s okay to feel hurt even if it was meant as a joke."
     },
     "alternativesByLanguage": {
       "he": [

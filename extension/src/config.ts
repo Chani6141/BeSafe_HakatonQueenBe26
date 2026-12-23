@@ -10,3 +10,6 @@ import { DEFAULT_BACKEND_URL } from "./defaultBackendUrl";
 export const BACKEND_URL: string = import.meta.env.VITE_BACKEND_URL || DEFAULT_BACKEND_URL;
 
 export const API_MODE: "mock" | "real" = import.meta.env.MODE === "mock" ? "mock" : "real";
+
+// The local editor and Render can issue the same version for different rule sets.
+export const LOCAL_DASHBOARD = API_MODE === "real" && BACKEND_URL === "http://127.0.0.1:5188";

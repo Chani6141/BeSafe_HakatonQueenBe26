@@ -6,11 +6,17 @@ import { ReportsIcon, RulesIcon, SignOutIcon, StatsIcon } from "../icons";
 import { ShieldPattern } from "../ShieldPattern";
 import { Wordmark } from "../Wordmark";
 import "./DashboardLayout.css";
+import { ExtensionConnection } from "./ExtensionConnection";
 
 /** Sidebar + page area shared by every protected screen (see "Rules list" boards). */
 export function DashboardLayout() {
   const { t } = useLanguage();
   const { logout } = useAuth();
+  const { hostname } = window.location;
+  const environment = import.meta.env.DEV ? t.nav.demoDashboard
+    : hostname === "127.0.0.1" || hostname === "localhost" ? t.nav.localDashboard
+    : hostname === "warnly.onrender.com" ? t.nav.renderDashboard
+    : hostname;
   const links = [
     { to: "/rules", label: t.nav.rules, Icon: RulesIcon },
     { to: "/reports", label: t.nav.reports, Icon: ReportsIcon },
@@ -34,6 +40,8 @@ export function DashboardLayout() {
           ))}
         </div>
         <div className="dash__spacer" />
+        <span className="dash__environment">{environment}</span>
+        {!import.meta.env.DEV && <ExtensionConnection />}
         <div className="dash__lang">
           <LanguageSwitcher />
         </div>

@@ -10,6 +10,7 @@ import type { EventRequest, Rule } from "@besafe/shared";
 import { compileRules } from "../../../packages/rule-engine/src/rule-engine";
 import { renderBadge, type BadgeHandle } from "../ui/renderBadge";
 import { readPage, type PageText } from "./pageTexts";
+import { forReader } from "./readerExplanations";
 import type { Reporter } from "./reports";
 import { createResultMemory, type ActiveRules, type CheckedText } from "./resultMemory";
 
@@ -138,7 +139,9 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
         stop();
         return;
       }
-      if (rules?.version !== next.version) rules = { version: next.version, compiled: compileRules(next.items) };
+      if (rules?.version !== next.version) {
+        rules = { version: next.version, compiled: compileRules(next.items.map(forReader)) };
+      }
       observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
       // A narrower window can make the chat narrow, with no change in the page.
       doc.defaultView?.addEventListener("resize", scheduleScan);

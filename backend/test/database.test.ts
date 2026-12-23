@@ -10,6 +10,24 @@ import { RulesResponseSchema } from '@besafe/shared';
 
 const harden = readFileSync(resolve(__dirname, '../prisma/migrations/20261217000200_harden_events/migration.sql'), 'utf8');
 
+test('reader migration preserves existing writer edits and refreshes old caches', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const migration = (name: string) => readFileSync(resolve(__dirname, '../prisma/migrations', name, 'migration.sql'), 'utf8');
+  await db.exec(migration('20261217000100_initial'));
+  await db.exec(harden);
+  await db.exec(`INSERT INTO rules ("ruleId", category, severity, "patternsByLanguage", "explanationsByLanguage", "alternativesByLanguage")
+    SELECT id, 'harassment', 'medium', '{"he":["א"],"en":["a"]}', '{"he":"ערוך","en":"Edited"}', '{"he":[],"en":[]}'
+    FROM (VALUES ('harassment_insults'), ('custom')) AS input(id)`);
+  await db.exec(migration('20261222000100_reader_explanations'));
+  const rows = RulesResponseSchema.parse({ rulesVersion: 4, items: (await db.query(activeRules)).rows }).items;
+  assert.equal(rows.length, 2);
+  for (const row of rows) assert.equal(row.explanationsByLanguage.en, 'Edited');
+  assert.equal(rows[0].readerExplanationsByLanguage?.en, 'Edited');
+  assert.match(rows[1].readerExplanationsByLanguage!.en, /This wording can hurt/);
+  assert.deepEqual((await db.query('SELECT "rulesVersion" FROM rules_version')).rows, [{ rulesVersion: 4 }]);
+});
+
 test('Supabase uses verified TLS even with insecure query defaults', () => {
   const url = 'postgresql://db.example.supabase.co:5432/postgres?sslmode=disable';
   const options = pgOptions(prismaUrl(url));
@@ -29,6 +47,7 @@ test('T05 migration, browser ordering, privacy and retention on an empty databas
   const db = new PGlite();
   t.after(async () => db.close());
   await db.exec(readFileSync(resolve(__dirname, '../prisma/migrations/20261217000100_initial/migration.sql'), 'utf8'));
+  await db.exec(readFileSync(resolve(__dirname, '../prisma/migrations/20261222000100_reader_explanations/migration.sql'), 'utf8'));
   const load = () => seed((sql, args) => db.query(sql, args), 'missing-fixture.json');
   await load();
   await load();
@@ -77,6 +96,7 @@ test('T15 transition is atomic, preserves historical links and enforces the acti
   const db = new PGlite();
   t.after(async () => db.close());
   await db.exec(readFileSync(resolve(__dirname, '../prisma/migrations/20261217000100_initial/migration.sql'), 'utf8'));
+  await db.exec(readFileSync(resolve(__dirname, '../prisma/migrations/20261222000100_reader_explanations/migration.sql'), 'utf8'));
   await db.exec(harden);
   const dir = mkdtempSync(resolve(tmpdir(), 'besafe-seed-'));
   const file = resolve(dir, 'rules.json');

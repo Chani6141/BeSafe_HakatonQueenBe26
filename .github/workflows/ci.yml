@@ -17,6 +17,7 @@ on:
             admin-ui,
             extension,
             e2e,
+            render,
             dataset,
             harm,
             safe,
@@ -85,6 +86,21 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
           xvfb-run -a npm run test:e2e
+
+  render:
+    name: Render smoke tests (read-only)
+    if: github.event_name != 'workflow_dispatch' || inputs.topic == 'all' || inputs.topic == 'render'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --prefix packages/shared
+      - run: npm ci --ignore-scripts --prefix docs/qa
+      - run: npm run typecheck --prefix docs/qa
+      - run: npm run test:render --prefix docs/qa
 
   dataset:
     if: contains(fromJSON('["all","dataset","harm","safe","form","red","edge"]'), inputs.topic || 'all')
