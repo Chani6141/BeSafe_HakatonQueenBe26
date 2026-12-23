@@ -22,7 +22,7 @@ const SEXUAL = new Set(["sexual_content", "grooming_signals"]);
  * The first text waits for the model to download (about a minute, once). Meanwhile the server
  * decides, and the model keeps loading for the next texts. After that it answers in ~30 ms.
  */
-export const LOCAL_TIMEOUT_MS = 10_000;
+export const LOCAL_TIMEOUT_MS = 5_000;
 
 function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

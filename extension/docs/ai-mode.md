@@ -32,7 +32,7 @@ page: a verdict -> MatchResult (content/aiResult.ts), null -> the rules decide
   and an answer still on its way is ignored.
 - **Drafts:** asked after the typing pause, like before. An answer for a text she already changed is thrown away,
   and any change removes the warning at once. The server's safer reply comes first in the warning.
-- **The browser model is still loading** (the first time, about a minute for ~120 MB): after 10 seconds the server
+- **The browser model is still loading** (the first time, about a minute for ~120 MB): after 5 seconds the server
   decides, and the model keeps loading for the next texts. After that a text takes about 30 ms.
 
 ## A severe sexual offense
