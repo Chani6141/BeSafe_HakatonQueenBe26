@@ -145,6 +145,95 @@
   flex: none;
 }
 
+/* The filter bar above the table: the Reports filters' look, one compact row that wraps on narrow screens. */
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rules-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 18px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+}
+.rules-field {
+  display: flex;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.rules-field--search {
+  flex-basis: 200px;
+  flex-grow: 1.6;
+}
+.rules-field label {
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text);
+}
+.rules-field select,
+.rules-field input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-text);
+  font: inherit;
+  font-size: var(--a-fs-body);
+}
+.rules-filters__clear {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding-inline: 6px;
+}
+.rules-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-primary);
+  font: inherit;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.rules-clear:disabled {
+  color: var(--a-text-placeholder);
+  cursor: default;
+  text-decoration: none;
+}
+.rules-clear--button {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--a-primary);
+  border-radius: var(--a-radius-control);
+  text-decoration: none;
+}
+.rules-clear--button:hover {
+  background: var(--a-surface-quiet);
+}
+.rules-filters__count {
+  /* Sits at the end of the same row as the fields, and wraps below them on a narrow screen. */
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 42px;
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--a-fs-label);
+  color: var(--a-text-secondary);
+}
+
 /* The table card and its footer, one block (the footer is components/Pagination). */
 .rules-results {
   display: flex;
