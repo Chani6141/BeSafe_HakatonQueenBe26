@@ -383,13 +383,17 @@ test('At 5 seconds a stalled provider releases all waiters with the completed lo
             return new Promise<never>(() => {});
         }
     });
-    const waiters = Promise.all([analyze(input, rules), analyze(input, rules)]);
+    const statuses: string[] = [];
+    const waiters = Promise.all([
+        analyze(input, rules, false, status => statuses.push(status)), analyze(input, rules)
+    ]);
     await new Promise<void>(resolve => setImmediate(resolve));
     assert.deepEqual(stages, ['primary', 'advanced']);
     assert.equal(calls, 1);
     t.mock.timers.tick(4999);
     assert.equal(aborted, false);
     t.mock.timers.tick(1);
+    assert.equal(statuses.at(-1), 'timeout');
     for (const result of await waiters) {
         assert.equal(result.confidence, clean.confidence);
         assert.deepEqual(result.detection?.matchedRuleIds, ['insult']);
@@ -473,6 +477,35 @@ test('Hebrew guidance survives validation, while private contact details trigger
     assert.equal((await unsafe(he, rules)).detection?.explanation, 'זה מעליב');
 });
 
+test('Analysis logs distinguish provider completion, cache hits and disabled mode', async t => {
+    const log = t.mock.method(console, 'log', () => {});
+    const hybrid = appFor({
+        model: 'gpt-6-luna', classify: async () => clean, moderate: async () => new Set()
+    }, true);
+    const offline = appFor({ classify: async () => clean }, true);
+    for (const app of [hybrid, hybrid, offline]) {
+        const { body } = await request(app).post('/analyze').send(input).expect(200);
+        assert.ok(AnalyzeResponseSchema.safeParse(body).success);
+    }
+    const entries = log.mock.calls.map(call => JSON.parse(call.arguments[0]));
+    assert.equal(entries[0].aiModel, 'gpt-6-luna');
+    assert.deepEqual(entries.map(entry => entry.aiProviderStatus), ['completed', 'cache', 'disabled']);
+    assert.ok(!JSON.stringify(entries).includes(input.text));
+});
+
+test('Provider HTTP errors log only a fixed reason and keep the local verdict', async t => {
+    const log = t.mock.method(console, 'log', () => {});
+    const app = appFor({
+        classify: async () => clean,
+        moderate: async () => { throw Object.assign(new Error('private details'), { status: 401 }); }
+    }, true);
+    const { body } = await request(app).post('/analyze').send(input).expect(200);
+    assert.equal(body.confidence, clean.confidence);
+    const line = log.mock.calls[0].arguments[0];
+    assert.equal(JSON.parse(line).aiProviderStatus, 'unauthorized');
+    assert.doesNotMatch(line, /private details/);
+});
+
 test('Provider failure and private input stay out of responses and logs', async t => {
     const logs = (['log', 'warn', 'error', 'debug', 'info'] as const).map(method =>
         t.mock.method(console, method, () => {}));
@@ -484,6 +517,7 @@ test('Provider failure and private input stay out of responses and logs', async 
     const entries = logs.flatMap(log => log.mock.calls.map(call => call.arguments));
     assert.equal(entries.length, 1);
     assert.equal(JSON.parse(entries[0][0]).route, '/analyze');
+    assert.equal(JSON.parse(entries[0][0]).aiProviderStatus, 'failed');
     assert.doesNotMatch(JSON.stringify([body, entries]), /private/);
 });
 

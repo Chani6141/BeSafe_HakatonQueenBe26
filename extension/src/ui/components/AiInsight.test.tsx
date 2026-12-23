@@ -52,6 +52,16 @@ describe.each(["en", "he"] as const)("Warnly AI block (%s)", (language) => {
     expect(onAnalyze).toHaveBeenCalledTimes(1);
   });
 
+  it("shows a shared rule explanation once and keeps the guidance", async () => {
+    const explanation = toBadgeViewModel(fixtureFor("medium", language))!.primaryExplanation;
+    const outcome = ok();
+    if (outcome.status !== "ok" || !outcome.analysis.detection) throw Error("Missing test detection");
+    outcome.analysis.detection.explanation = explanation;
+    await open(async () => outcome, "medium", language);
+    await screen.findByText("Save a screenshot.");
+    expect(screen.getAllByText(explanation)).toHaveLength(1);
+  });
+
   it("shows the Warnly AI mascot (embedded image) instead of a generic icon", async () => {
     await open(vi.fn(async () => ok()), "medium", language);
     await screen.findByText("AI says: isolation.");
