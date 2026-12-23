@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import type { Category } from '@besafe/shared';
+import type { Category, Source } from '@besafe/shared';
 import { z } from 'zod';
 
 // Violence alone does not imply a
@@ -24,9 +24,16 @@ const responseSchema = z.object({
     })])
 });
 
-export type Moderator = (text: string, signal: AbortSignal) => Promise<ReadonlySet<Category>>;
+export interface GuidedModeration {
+    categories: ReadonlySet<Category>;
+    // null marks rejected prose. Keep the label and retry on the next request.
+    guidance?: { explanation: string; whatToDo: string } | null;
+}
 
-export function openAIModerator(apiKey: string, transport?: typeof fetch): Moderator {
+export type Moderator<T = ReadonlySet<Category> | GuidedModeration> =
+    (text: string, signal: AbortSignal, source?: Source) => Promise<T>;
+
+export function openAIModerator(apiKey: string, transport?: typeof fetch): Moderator<ReadonlySet<Category>> {
     const client = new OpenAI({
         apiKey, baseURL: 'https://api.openai.com/v1', maxRetries: 0, logLevel: 'off', fetch: transport
     });

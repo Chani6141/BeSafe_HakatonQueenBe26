@@ -118,7 +118,7 @@ export function ComposerWarning({ view, onCopy, onDismiss }: ComposerWarningProp
       )}
 
       <div id={bodyId} className="composer__body" hidden={!expanded}>
-        {view.reason && <p className="composer__reason">{view.reason}</p>}
+        {view.reason && <p className="composer__reason" dir="auto">{view.reason}</p>}
 
         {rewrites.length > 0 && (
           <>

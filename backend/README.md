@@ -28,9 +28,8 @@ An existing key alone never sends text to OpenAI. AI_MODEL selects omni-moderati
 
 Send a new synthetic comment to `POST /analyze` and check that server's request log.
 `aiModel` identifies the configured model. Look for `aiProviderStatus` equal to
-`completed` to confirm a validated provider response. Luna returns a category or
-`safe`. The server supplies the explanation and guidance, so different messages
-can produce identical wording even when Luna responds.
+`completed` to confirm a validated category response. This status alone does
+not guarantee that the generated text passed validation.
 
 `disabled`, `skipped` and `limited` indicate no provider attempt. `cache` and
 `shared` reuse previous or in-flight work. `failed`, `timeout` and `cancelled`
@@ -40,7 +39,18 @@ respectively. The log omits the message, label and error details.
 
 ### How the two results combine
 
-With AI_ENABLED=true, AI_MODEL=gpt-6-luna selects paid Responses API classification of one masked message with store=false. Only validated labels are accepted. Run node --import tsx scripts/evaluate-luna.ts --send-redacted from backend to evaluate the 32 synthetic examples using the configured API key.
+With `AI_ENABLED=true`, `AI_MODEL=gpt-6-luna` sends one masked message in a
+single paid Responses API call with `store=false`. For a warning, Luna supplies
+a category and two short Hebrew sentences, including for English input.
+The first explains the risk and the second suggests a concrete action.
+Draft guidance addresses the writer. The server uses these sentences only
+when both pass validation and the category agrees with the final verdict.
+Otherwise it keeps local wording. Safe results have no guidance, and self-harm
+always uses reviewed local support. Generated text cannot change severity,
+confidence, rule IDs, resource IDs or suggested replies.
+
+Run `node --import tsx scripts/evaluate-luna.ts --send-redacted` from backend
+to evaluate the 32 synthetic examples using the configured API key.
 
 With the default AI_MODEL=omni-moderation-latest, on a cache miss start one `POST /v1/moderations` request alongside the first
 local pass. Only the model name and masked text go into the request body.

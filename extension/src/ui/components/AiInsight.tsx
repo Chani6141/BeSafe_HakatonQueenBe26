@@ -59,8 +59,8 @@ export function AiInsight({ state, primaryExplanation, language, onRetry }: AiIn
 
       {state.kind === "ready" && (
         <div className="ai__text">
-          {!repeated && <p>{state.explanation}</p>}
-          {state.whatToDo && <p>{state.whatToDo}</p>}
+          {!repeated && <p dir="auto">{state.explanation}</p>}
+          {state.whatToDo && <p dir="auto">{state.whatToDo}</p>}
         </div>
       )}
 

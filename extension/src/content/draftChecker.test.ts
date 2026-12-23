@@ -535,6 +535,7 @@ describe("AI mode (T22)", () => {
     expect(analyze).toHaveBeenCalledWith("you loser");
     expect(warnings()).toHaveLength(1);
     expect(warningText()).toContain("I see it differently.");
+    expect(warningText()).toContain("It puts someone down. Say it another way.");
     expect(events).toEqual([expect.objectContaining({ source: "dm_draft", matchedRuleIds: ["insult"] })]);
   });
 
