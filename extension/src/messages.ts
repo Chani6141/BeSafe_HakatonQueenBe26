@@ -6,10 +6,11 @@
  *   popup (T12) ──────────┘
  *   content script (T11) <─ RulesChangedMessage ── service worker (T12)
  *
- * Privacy: SEND_REPORT is the only message that carries text from the page, and it is sent
- * only when the user presses Report.
+ * Privacy: SEND_REPORT and ANALYZE are the only messages that carry text from the page. SEND_REPORT is
+ * sent only when the user presses Report; ANALYZE only when the user turned Warnly AI on and opened the
+ * explanation of one flagged item.
  */
-import type { EventRequest, ReportRequest, Rule } from "@besafe/shared";
+import type { AnalyzeRequest, AnalyzeResponse, EventRequest, ReportRequest, Rule } from "@besafe/shared";
 
 /** What the content script needs to know before it scans. */
 export type RulesState =
@@ -28,7 +29,18 @@ export interface ExtensionStatus {
   rulesVersion: number | null;
   /** When the server last confirmed the rules (also with "no change"), in ms since 1970. */
   rulesCheckedAt: number | null;
+  /** The user turned Warnly AI on (it is off until then). It only works while protection is on too. */
+  aiEnabled: boolean;
 }
+
+/** The answer to ANALYZE: what the popover shows in its Warnly AI block. */
+export type AiOutcome =
+  /** The server analyzed the text (contract T20, POST /analyze). */
+  | { status: "ok"; analysis: AnalyzeResponse }
+  /** Warnly AI is off, or protection is off: nothing is sent and the popover shows no AI block. */
+  | { status: "off" }
+  /** Timeout, no connection, rate limit, server error or an invalid answer: the block offers "Try again". */
+  | { status: "unavailable" };
 
 /** `ok: false` means the server did not confirm the report, so the user may try again. */
 export interface ReportResult {
@@ -46,6 +58,10 @@ interface BackgroundMessages {
   SEND_REPORT: { request: { report: ReportRequest }; response: ReportResult };
   GET_STATUS: { request: object; response: ExtensionStatus };
   SET_ENABLED: { request: { enabled: boolean }; response: ExtensionStatus };
+  /** The Warnly AI switch of the popup. */
+  SET_AI_ENABLED: { request: { aiEnabled: boolean }; response: ExtensionStatus };
+  /** Sent when the reader opens the explanation of one flagged item and Warnly AI is on. Carries text. */
+  ANALYZE: { request: { analysis: AnalyzeRequest }; response: AiOutcome };
   /**
    * Asked by an Instagram page that opened while the extension is off: may it remind the user?
    * Yes once until the browser closes, and never after the user turned it off in this session.

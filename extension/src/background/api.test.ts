@@ -4,6 +4,7 @@ import rules from "../../../docs/mocks/rules.response.json";
 import event from "../../../docs/mocks/event.request.json";
 import report from "../../../docs/mocks/report.request.json";
 import confirmation from "../../../docs/mocks/report.confirmation.json";
+import analysis from "../../../docs/mocks/analyze.response.json";
 import { ApiError, createApi } from "./api";
 
 const api = createApi("https://server.test/");
@@ -64,6 +65,115 @@ describe("getRules", () => {
     const empty = { rulesVersion: 3, items: [] };
     fetchMock.mockResolvedValue(json(empty));
     await expect(api.getRules(null)).resolves.toEqual({ status: "updated", response: empty });
+  });
+});
+
+describe("analyze", () => {
+  const request = { source: "comment", text: "hello there", languageHint: "en" } as const;
+
+  it("posts only source, text and languageHint, and returns a valid answer", async () => {
+    fetchMock.mockResolvedValue(json(analysis));
+    await expect(api.analyze({ ...request, username: "x" } as typeof request)).resolves.toEqual(analysis);
+    expect(sent().url).toBe("https://server.test/analyze");
+    expect(sent().init?.method).toBe("POST");
+    expect(sent().body).toEqual(request);
+  });
+
+  it.each([
+    ["wrong shape", { detection: "yes" }],
+    ["missing fields", {}],
+    ["unknown extra field", { ...analysis, extra: 1 }],
+  ])("rejects an invalid answer: %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: 200 });
+  });
+
+  it.each([404, 500])("status %i becomes an ApiError", async (status) => {
+    fetchMock.mockResolvedValue(json({}, status));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status });
+  });
+
+  it("no connection becomes an ApiError", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: null });
+  });
+});
+
+describe("analyze outbound masking", () => {
+  const send = async (text: string, source: "comment" | "post" | "dm_incoming" = "comment") => {
+    fetchMock.mockResolvedValue(json(analysis));
+    await api.analyze({ source, text, languageHint: "en" });
+    return sent().body as { source: string; text: string; languageHint: string };
+  };
+
+  it("masks an email address", async () => {
+    const body = await send("write me at jane.doe@example.com please");
+    expect(body.text).toBe("write me at [REDACTED] please");
+  });
+
+  it.each(["050-123-4567", "0501234567", "+972 50 123 4567", "+972-50-1234567", "(03) 123 4567"])("masks the phone number %s", async (phone) => {
+    const body = await send(`call ${phone} now`);
+    expect(body.text).toBe("call [REDACTED] now");
+  });
+
+  it("masks an @username", async () => {
+    const body = await send("follow @some_user.name today");
+    expect(body.text).toBe("follow [REDACTED] today");
+  });
+
+  it("masks inside Hebrew RTL text, including bidi marks", async () => {
+    const body = await send("תתקשר אליי \u200f050\u200f-123\u200f-4567\u200f עכשיו או ל- @dana_il");
+    expect(body.text).not.toMatch(/\d/);
+    expect(body.text).not.toContain("dana_il");
+    expect(body.text).toContain("תתקשר אליי");
+    expect(body.text).toContain("[REDACTED]");
+  });
+
+  it("keeps emoji text intact", async () => {
+    const body = await send("hello \u{1F600}\u{1F44D} friend");
+    expect(body.text).toBe("hello \u{1F600}\u{1F44D} friend");
+  });
+
+  it("masks first, then limits to 5000 code points", async () => {
+    const email = "a@b.example.com";
+    const body = await send(`${"x".repeat(4985)} ${email} tail`);
+    expect(body.text).not.toContain("example.com");
+    expect(body.text).not.toContain("@");
+    expect(Array.from(body.text).length).toBeLessThanOrEqual(5000);
+    expect(body.text.startsWith("x".repeat(4985))).toBe(true);
+    expect(body.text).toContain("[REDACTED]");
+  });
+
+  it("counts code points, not UTF-16 units, for the limit", async () => {
+    const body = await send("\u{1F600}".repeat(6000));
+    expect(Array.from(body.text)).toHaveLength(5000);
+  });
+
+  it("sends exactly source, text and languageHint", async () => {
+    const body = await send("hello", "dm_incoming");
+    expect(Object.keys(body).sort()).toEqual(["languageHint", "source", "text"]);
+  });
+
+  it("never sends the raw text anywhere in the request, and never logs it", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((name) => vi.spyOn(console, name).mockImplementation(() => {}));
+    await send("secret mail me@private.example 0501234567 @hidden_name");
+    const [url, init] = fetchMock.mock.calls[0]!;
+    const everything = JSON.stringify([url, init]);
+    for (const raw of ["me@private.example", "0501234567", "hidden_name"]) expect(everything).not.toContain(raw);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("does not send blank text, or text that is only whitespace", async () => {
+    for (const text of ["", "   \n\t "]) {
+      await expect(api.analyze({ source: "comment", text, languageHint: "en" })).rejects.toMatchObject({ name: "ApiError", status: 400 });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("never sends a draft", async () => {
+    await expect(api.analyze({ source: "dm_draft", text: "hello", languageHint: "en" })).rejects.toMatchObject({ name: "ApiError", status: 400 });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

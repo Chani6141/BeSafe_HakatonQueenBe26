@@ -5,10 +5,13 @@
  *   start, off     after OFF_REMINDER_DELAY_MS, OFF_REMINDER -> maybe remind that protection is off
  *   rules change   RULES_CHANGED from the service worker -> the same, without a page refresh
  *   a detection    MATCH_EVENT (metadata only)
- *   Report         SEND_REPORT (the only message with text)
+ *   Report         SEND_REPORT (carries text, only after the user pressed Report)
+ *   Warnly AI      ANALYZE (carries text, only after the user turned Warnly AI on and opened the
+ *                  explanation of one flagged item; never while scanning, never for drafts)
  */
 import type { EventRequest } from "@besafe/shared";
 import type { BackgroundMessage, ResponseTo, RulesState } from "../messages";
+import { createAnalyzer } from "./analysis";
 import { createDraftChecker } from "./draftChecker";
 import { createReporter } from "./reports";
 import { createOffReminder, createRulesNotice } from "./rulesNotice";
@@ -36,11 +39,13 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
     runtime.send({ type: "MATCH_EVENT", event }).catch(() => {});
   };
 
+  const analyzer = createAnalyzer((analysis) => runtime.send({ type: "ANALYZE", analysis }));
   const scanner = createScanner({
     doc,
     getPath,
     sendEvent,
     reports: createReporter((report) => runtime.send({ type: "SEND_REPORT", report })),
+    analyzer,
   });
   const drafts = createDraftChecker({ doc, sendEvent });
   const notice = createRulesNotice(doc, async () => {
@@ -61,6 +66,8 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
 
   function apply(state: RulesState): void {
     changes += 1;
+    // Rules, protection or settings changed: no old Warnly AI answer or request may be reused.
+    analyzer.reset();
     status = state.status;
     if (state.status !== "off") offReminder.hide();
     if (state.status === "ready") {

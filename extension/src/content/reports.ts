@@ -54,7 +54,7 @@ export function createReporter(sendReport: (report: ReportRequest) => Promise<Re
  * Instagram does not allow texts this long, so this should not happen. If it does, keep the start.
  * Array.from counts emoji as one character, like the server does.
  */
-function limitText(text: string): string {
+export function limitText(text: string): string {
   const characters = Array.from(text);
   return characters.length > MAX_REPORT_TEXT ? characters.slice(0, MAX_REPORT_TEXT).join("") : text;
 }

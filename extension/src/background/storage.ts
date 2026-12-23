@@ -11,19 +11,21 @@ export interface SavedRules {
 /** Kept on the computer, also after the browser closes. */
 interface Saved {
   enabled: boolean;
+  /** The user opted in to sending text to the server for AI analysis. */
+  aiEnabled: boolean;
   online: boolean | null;
   rules: SavedRules | null;
 }
 
 // Off until the user turns the extension on.
-const DEFAULTS: Saved = { enabled: false, online: null, rules: null };
+const DEFAULTS: Saved = { enabled: false, aiEnabled: false, online: null, rules: null };
 
 export async function readSaved(): Promise<Saved> {
   if (LOCAL_DASHBOARD) {
-    const { enabled, localOnline, localRules } = await chrome.storage.local.get<{
-      enabled: boolean; localOnline: Saved["online"]; localRules: Saved["rules"];
-    }>({ enabled: false, localOnline: null, localRules: null });
-    return { enabled, online: localOnline, rules: localRules };
+    const { enabled, localAiEnabled, localOnline, localRules } = await chrome.storage.local.get<{
+      enabled: boolean; localAiEnabled: boolean; localOnline: Saved["online"]; localRules: Saved["rules"];
+    }>({ enabled: false, localAiEnabled: false, localOnline: null, localRules: null });
+    return { enabled, aiEnabled: localAiEnabled, online: localOnline, rules: localRules };
   }
   return chrome.storage.local.get<Saved>({ ...DEFAULTS });
 }
@@ -32,6 +34,7 @@ export function save(values: Partial<Saved>): Promise<void> {
   if (LOCAL_DASHBOARD) {
     return chrome.storage.local.set({
       ...("enabled" in values && { enabled: values.enabled }),
+      ...("aiEnabled" in values && { localAiEnabled: values.aiEnabled }),
       ...("online" in values && { localOnline: values.online }),
       ...("rules" in values && { localRules: values.rules }),
     });

@@ -1,4 +1,5 @@
 import { useCallback, useId, useRef, useState } from "react";
+import type { AiOutcome } from "../../messages";
 import { useReport } from "../reporting/useReport";
 import type { BadgeViewModel } from "../viewModels";
 import { ExplanationPopover } from "./ExplanationPopover";
@@ -11,6 +12,8 @@ export interface WarnlyBadgeProps {
    * failed. Without it the popover has no Report button.
    */
   onReport?: () => Promise<void>;
+  /** Warnly AI: see BadgeHandlers.onAnalyze. Omitted = the popover has no AI block. */
+  onAnalyze?: () => Promise<AiOutcome>;
 }
 
 const NOTHING_TO_REPORT = async () => {};
@@ -20,7 +23,7 @@ const NOTHING_TO_REPORT = async () => {};
  * It owns the open/closed state, so the badge (aria-expanded) and the popover cannot disagree,
  * and the reporting state, so it survives the popover closing while a report is in flight.
  */
-export function WarnlyBadge({ view, onReport }: WarnlyBadgeProps) {
+export function WarnlyBadge({ view, onReport, onAnalyze }: WarnlyBadgeProps) {
   const reportButtonRef = useRef<HTMLButtonElement | null>(null);
   const badgeRef = useRef<HTMLButtonElement | null>(null);
   const { status, report } = useReport({
@@ -68,6 +71,7 @@ export function WarnlyBadge({ view, onReport }: WarnlyBadgeProps) {
           view={view}
           anchor={anchor}
           onClose={close}
+          onAnalyze={onAnalyze}
           report={
             onReport || view.alreadyReported
               ? { status, onReport: () => void report(), buttonRef: reportButtonRef }

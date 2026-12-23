@@ -1,0 +1,122 @@
+/* "Warnly AI" block of the explanation popover (design: AI_Explanation_popover). */
+.ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--w-border-control);
+  border-radius: var(--w-radius-card);
+  background: var(--w-tint);
+  color: var(--w-text-body);
+  outline: none;
+}
+
+.ai__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The approved Warnly AI mascot (transparent PNG, shown as-is). */
+.ai__mascot {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.ai__title {
+  font-size: var(--w-fs-title);
+  font-weight: 700;
+  color: var(--w-primary);
+  text-align: start;
+}
+
+.ai__subtitle {
+  font-size: var(--w-fs-small);
+  color: var(--w-text-secondary);
+}
+
+.ai__text {
+  margin: 0;
+  font-size: var(--w-fs-body);
+  line-height: var(--w-lh-body);
+}
+
+.ai__text p {
+  margin: 0;
+}
+
+.ai__text p + p {
+  margin-top: 6px;
+}
+
+.ai__checking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--w-fs-label);
+  color: var(--w-text-secondary);
+}
+
+.ai__spinner {
+  flex: none;
+  animation: ai-spin 0.9s linear infinite;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai__skeleton span {
+  height: 10px;
+  border-radius: var(--w-radius-pill);
+  background: var(--w-border-control);
+  opacity: 0.55;
+}
+
+.ai__skeleton span:last-child {
+  width: 70%;
+}
+
+/* Unavailable: greyed. */
+.ai--unavailable {
+  background: var(--w-tint-quiet);
+}
+
+.ai--unavailable .ai__mascot {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.ai--unavailable .ai__title {
+  color: var(--w-text-secondary);
+}
+
+.ai__retry {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--w-border-control);
+  border-radius: var(--w-radius-small);
+  background: var(--w-surface);
+  color: var(--w-primary);
+  font-family: inherit;
+  font-size: var(--w-fs-label);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai__spinner {
+    animation: none;
+  }
+}

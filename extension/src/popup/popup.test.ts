@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import type { Language } from "@besafe/shared";
 import type { BackgroundMessage, ExtensionStatus } from "../messages";
 import { startPopup, STATUS_TIMEOUT_MS } from "./controller";
@@ -6,7 +7,7 @@ import popupHtml from "./popup.html?raw";
 import { languageOf, lastUpdatedText, TEXTS } from "./texts";
 
 const CHECKED_AT = new Date(2026, 11, 18, 14, 32).getTime();
-const ON: ExtensionStatus = { enabled: true, online: true, rulesVersion: 17, rulesCheckedAt: CHECKED_AT };
+const ON: ExtensionStatus = { enabled: true, online: true, rulesVersion: 17, rulesCheckedAt: CHECKED_AT, aiEnabled: false };
 const OFF: ExtensionStatus = { ...ON, enabled: false };
 const OFFLINE: ExtensionStatus = { ...ON, online: false };
 
@@ -184,6 +185,100 @@ describe("the switch", () => {
     expect(byId("retry")).toBeVisible();
     expect(byId("retry")).toBeEnabled();
     expect(byId("notice")).not.toBeVisible();
+  });
+});
+
+describe("the Warnly AI switch", () => {
+  const AI_ON: ExtensionStatus = { ...ON, aiEnabled: true };
+
+  it.each(["he", "en"] as const)("is off by default and named, in %s", async (language) => {
+    await openPopup(ON, language);
+    const texts = TEXTS[language];
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("ai-switch")).toHaveAccessibleName(texts.aiSwitchLabel);
+    expect(byId("ai-title")).toHaveTextContent(texts.aiTitle);
+    expect(byId("ai-privacy")).toHaveTextContent(texts.aiPrivacyLine);
+    expect(byId("ai-hint")).not.toBeVisible();
+    expect(document.documentElement).toHaveAttribute("dir", language === "he" ? "rtl" : "ltr");
+  });
+
+  it("turns on after the service worker confirmed, and announces it", async () => {
+    await openPopup(ON);
+    sendMessage.mockResolvedValueOnce(AI_ON);
+    await press("ai-switch");
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "SET_AI_ENABLED", aiEnabled: true });
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "true");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("announcer")).toHaveTextContent(TEXTS.en.aiOn);
+  });
+
+  it("shows the Warnly AI mascot in the AI card", async () => {
+    await openPopup(AI_ON);
+    const img = byId("ai-card").querySelector("img.ai-icon");
+    expect(img).toBeTruthy();
+    expect(img?.getAttribute("src")).toContain("AgentAI_Icon");
+    expect(img?.getAttribute("alt")).toBe("");
+  });
+
+  it("turns off again", async () => {
+    await openPopup(AI_ON);
+    sendMessage.mockResolvedValueOnce(ON);
+    await press("ai-switch");
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "SET_AI_ENABLED", aiEnabled: false });
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("does not change before the service worker confirmed", async () => {
+    await openPopup(ON);
+    sendMessage.mockImplementationOnce(never);
+    await press("ai-switch");
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeDisabled();
+    expect(byId("enabled-switch")).toBeDisabled();
+  });
+
+  it.each(["he", "en"] as const)("is disabled with a hint while protection is off, in %s", async (language) => {
+    await openPopup({ ...OFF, aiEnabled: true }, language);
+    expect(byId("ai-switch")).toBeDisabled();
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "true");
+    expect(byId("ai-hint")).toBeVisible();
+    expect(byId("ai-hint")).toHaveTextContent(TEXTS[language].aiNeedsProtection);
+    expect(byId("activity")).toHaveTextContent(TEXTS[language].paused);
+  });
+
+  it("is not shown when the service worker does not answer", async () => {
+    await openPopup(undefined as unknown as ExtensionStatus);
+    expect(byId("ai-card")).not.toBeVisible();
+  });
+
+  it("after a failure shows the failure notice and the real state", async () => {
+    await openPopup(ON);
+    sendMessage.mockRejectedValueOnce(new Error("port closed")).mockResolvedValueOnce(ON);
+    await press("ai-switch");
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "GET_STATUS" });
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("notice")).toHaveTextContent(TEXTS.en.actionFailed);
+  });
+
+  it.each(["Enter", " "])("works with the keyboard (%j) and keeps the focus", async (key) => {
+    await openPopup(ON);
+    sendMessage.mockResolvedValueOnce(AI_ON);
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    byId("ai-switch").focus();
+    await user.keyboard(key === " " ? "[Space]" : "[Enter]");
+    await settle();
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "SET_AI_ENABLED", aiEnabled: true });
+    expect(byId("ai-switch")).toHaveFocus();
+  });
+
+  it("is explained honestly on the privacy screen", async () => {
+    await openPopup(ON, "en");
+    const text = byId("privacy-text").textContent;
+    expect(text).toContain("Off by default");
+    expect(text).toContain("not saved");
+    expect(text).toContain("AI can be wrong");
   });
 });
 

@@ -8,6 +8,13 @@ export interface PrivacySection {
 
 export interface PopupTexts {
   switchLabel: string;
+  aiTitle: string;
+  aiDescription: string;
+  aiPrivacyLine: string;
+  aiNeedsProtection: string;
+  aiSwitchLabel: string;
+  aiOn: string;
+  aiOff: string;
   loading: string;
   statusOn: string;
   statusOff: string;
@@ -36,6 +43,13 @@ export interface PopupTexts {
 
 const en: PopupTexts = {
   switchLabel: "Warnly protection",
+  aiTitle: "Warnly AI",
+  aiDescription: "Context analysis for complex cases",
+  aiPrivacyLine: "When enabled, the text of a flagged item is sent for analysis in context.",
+  aiNeedsProtection: "Available when protection is on",
+  aiSwitchLabel: "Warnly AI",
+  aiOn: "Warnly AI is on",
+  aiOff: "Warnly AI is off",
   loading: "Loading…",
   statusOn: "Protection is on",
   statusOff: "Protection is off",
@@ -70,8 +84,13 @@ const en: PopupTexts = {
       title: 'Only when you press "Report"',
       body: "The text is sent to the Warnly server. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
     },
+    {
+      title: "Warnly AI (optional)",
+      body: "Off by default. When you turn it on, the text of one flagged item is sent to the Warnly server for analysis, only when you open its explanation. The text is not saved, and nothing is sent to Instagram. AI can be wrong.",
+    },
   ],
   privacyPoints: [
+    "Warnly AI is off unless you turn it on",
     "While protection is off, nothing is checked or sent",
     "Matches and reports are kept for up to 30 days",
     "The text you type in a DM is never sent to us",
@@ -81,6 +100,13 @@ const en: PopupTexts = {
 
 const he: PopupTexts = {
   switchLabel: "ההגנה של Warnly",
+  aiTitle: "Warnly AI",
+  aiDescription: "ניתוח בהקשר למקרים מורכבים",
+  aiPrivacyLine: "כשמפעילים, הטקסט של פריט מסומן נשלח לניתוח בהקשר.",
+  aiNeedsProtection: "זמין כשההגנה פועלת",
+  aiSwitchLabel: "Warnly AI",
+  aiOn: "Warnly AI פועל",
+  aiOff: "Warnly AI כבוי",
   loading: "טוען…",
   statusOn: "ההגנה פעילה",
   statusOff: "ההגנה כבויה",
@@ -115,8 +141,13 @@ const he: PopupTexts = {
       title: 'רק כשלוחצים "דיווח"',
       body: "הטקסט נשלח לשרת של Warnly. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
     },
+    {
+      title: "Warnly AI (אופציונלי)",
+      body: "כבוי כברירת מחדל. כשמפעילים אותו, הטקסט של פריט מסומן אחד נשלח לשרת של Warnly לניתוח, רק כשפותחים את ההסבר שלו. הטקסט לא נשמר ולא נשלח לאינסטגרם. ה־AI יכול לטעות.",
+    },
   ],
   privacyPoints: [
+    "Warnly AI כבוי, אלא אם מפעילים אותו",
     "כשההגנה כבויה, שום דבר לא נבדק ולא נשלח",
     "סימונים ודיווחים נשמרים עד 30 יום",
     "הטקסט שכותבים ב־DM אף פעם לא נשלח אלינו",

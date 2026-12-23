@@ -3,7 +3,7 @@ import { sendToBackground, type BackgroundMessage, type ExtensionStatus } from "
 import { languageOf } from "./texts";
 import { element, render, renderFixedTexts, showPrivacyScreen, type PopupState } from "./view";
 
-type StatusMessage = Extract<BackgroundMessage, { type: "GET_STATUS" | "SET_ENABLED" | "REFRESH_RULES" }>;
+type StatusMessage = Extract<BackgroundMessage, { type: "GET_STATUS" | "SET_ENABLED" | "SET_AI_ENABLED" | "REFRESH_RULES" }>;
 
 export const STATUS_TIMEOUT_MS = 5_000;
 /** Longer, because the service worker may wait for the server before it answers. */
@@ -52,11 +52,10 @@ export function startPopup(): Promise<void> {
     if (status) update({ status });
   }
 
-  async function toggleEnabled(): Promise<void> {
-    if (!state.status) return;
+  async function change(message: StatusMessage, switchId: string): Promise<void> {
     update({ switching: true, failed: false });
     try {
-      const status = await requestStatus({ type: "SET_ENABLED", enabled: !state.status.enabled }, ACTION_TIMEOUT_MS);
+      const status = await requestStatus(message, ACTION_TIMEOUT_MS);
       update({ status });
     } catch {
       // Read the state again, because the switch may have worked anyway.
@@ -64,7 +63,15 @@ export function startPopup(): Promise<void> {
       update({ failed: state.status !== null });
     }
     update({ switching: false });
-    restoreFocus(state.status ? "enabled-switch" : "retry");
+    restoreFocus(state.status ? switchId : "retry");
+  }
+
+  async function toggleEnabled(): Promise<void> {
+    if (state.status) await change({ type: "SET_ENABLED", enabled: !state.status.enabled }, "enabled-switch");
+  }
+
+  async function toggleAi(): Promise<void> {
+    if (state.status?.enabled) await change({ type: "SET_AI_ENABLED", aiEnabled: !state.status.aiEnabled }, "ai-switch");
   }
 
   async function retry(): Promise<void> {
@@ -77,6 +84,7 @@ export function startPopup(): Promise<void> {
   renderFixedTexts(language);
   render(state, language);
   element("enabled-switch").addEventListener("click", () => void toggleEnabled());
+  element("ai-switch").addEventListener("click", () => void toggleAi());
   element("retry").addEventListener("click", () => void retry());
   element("open-privacy").addEventListener("click", () => showPrivacyScreen(true));
   element("close-privacy").addEventListener("click", () => showPrivacyScreen(false));

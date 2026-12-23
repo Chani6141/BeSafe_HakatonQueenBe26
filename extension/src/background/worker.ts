@@ -1,5 +1,5 @@
-import type { EventRequest, ReportRequest } from "@besafe/shared";
-import type { BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
+import type { AnalyzeRequest, EventRequest, ReportRequest } from "@besafe/shared";
+import type { AiOutcome, BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
 import { ApiError, type Api } from "./api";
 import { createEventQueue } from "./events";
 import { readOffReminderDone, readSaved, save, saveOffReminderDone } from "./storage";
@@ -69,8 +69,8 @@ export function createWorker(api: Api) {
   }
 
   async function getStatus(): Promise<ExtensionStatus> {
-    const { enabled, online, rules } = await readSaved();
-    return { enabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
+    const { enabled, aiEnabled, online, rules } = await readSaved();
+    return { enabled, aiEnabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
   }
 
   /** One answer at a time, so two Instagram tabs that open together do not both remind. */
@@ -122,6 +122,29 @@ export function createWorker(api: Api) {
     return { ok: true };
   }
 
+  async function setAiEnabled(aiEnabled: boolean): Promise<ExtensionStatus> {
+    const before = (await readSaved()).aiEnabled;
+    await save({ aiEnabled });
+    // Pages drop their remembered AI answers when the setting changes (the same signal as a rules change).
+    if (before !== aiEnabled) await tellInstagramTabs(await currentRules());
+    return getStatus();
+  }
+
+  /** Nothing is sent unless protection and AI are both on. The text is never logged or saved. */
+  async function analyze(request: AnalyzeRequest): Promise<AiOutcome> {
+    // A draft is never sent. Decided before anything else, without looking at the text.
+    if (request.source === "dm_draft") return { status: "off" };
+    const { enabled, aiEnabled } = await readSaved();
+    if (!enabled || !aiEnabled) return { status: "off" };
+    // Not rememberOnline: a failing AI endpoint must not mark the rules server as offline.
+    try {
+      return { status: "ok", analysis: await api.analyze(request) };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return { status: "unavailable" };
+    }
+  }
+
   async function startRefreshAlarm(): Promise<void> {
     await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: REFRESH_MINUTES });
   }
@@ -134,7 +157,7 @@ export function createWorker(api: Api) {
       if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
     },
 
-    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | boolean | null> {
+    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | AiOutcome | boolean | null> {
       switch (message.type) {
         case "GET_RULES":
           return getRules();
@@ -146,6 +169,10 @@ export function createWorker(api: Api) {
         case "SET_ENABLED":
           await setEnabled(message.enabled);
           return getStatus();
+        case "SET_AI_ENABLED":
+          return setAiEnabled(message.aiEnabled);
+        case "ANALYZE":
+          return analyze(message.analysis);
         case "MATCH_EVENT":
           return matchEvent(message.event);
         case "SEND_REPORT":
