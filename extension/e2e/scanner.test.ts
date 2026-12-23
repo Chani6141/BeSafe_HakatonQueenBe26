@@ -175,10 +175,12 @@ test.describe("reporting", () => {
     expect(report?.body).toMatchObject({
       eventId: (events(server)[0] as { eventId: string }).eventId,
       source: "comment",
-      username: "demo_user_3",
       text: HARMFUL.en,
       matchedRuleIds: ["rule_12"],
     });
+    // Only an AI finding of grooming signals or unwanted sexual content (confidence 0.75+, not a
+    // draft) carries the author's username; the rules never do (Eden, 23 Dec 2026).
+    expect(report?.body).not.toHaveProperty("username");
   });
 
   test("a failed report says so, and Try again sends the same report", async ({ extension, server }) => {

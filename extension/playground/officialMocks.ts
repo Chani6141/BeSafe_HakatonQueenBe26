@@ -59,7 +59,7 @@ export const OFFICIAL_MOCK_COVERAGE: Record<string, { use: MockUse; note: string
   },
   "report.with-username.request.json": {
     use: "extension-to-backend",
-    note: "T22: a report of a severe sexual offense in AI mode. Only this kind of report carries the sender's username.",
+    note: "T22: a report of grooming signals or unwanted sexual content in AI mode. Only this kind of report carries the sender's username.",
   },
   "report.confirmation.json": {
     use: "simulated-response",

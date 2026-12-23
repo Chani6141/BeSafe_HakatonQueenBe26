@@ -107,7 +107,7 @@ through the service worker.
 | "Protection is off. May I remind the user?" | `OFF_REMINDER` | Yes once until the browser closes, otherwise no (`boolean`) |
 | "Turn protection on" when the user presses it in the reminder | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
 | AI mode: "What is this text?" (every new text, and the draft after a pause) | `ANALYZE` with `analysis` | `ok` with the server AI's answer, or `off` / `unavailable`: use the rules (`AiOutcome`). See [ai-mode.md](ai-mode.md) |
-| AI mode: "The server said severe sexual offense" | `REPORT_INCIDENT` with `incident` (text and username) | "Got it" (`null`) |
+| AI mode: "The server AI found grooming signals or unwanted sexual content" | `REPORT_INCIDENT` with `incident` (text and username) | "Got it" (`null`) |
 | "Turn Warnly AI on or off" from the popup switch | `SET_AI_ENABLED` with `aiEnabled` | The new status (`ExtensionStatus`) |
 
 **The other direction:** the service worker tells the scanner "something changed" with `RULES_CHANGED`. The message

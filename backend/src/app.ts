@@ -95,7 +95,7 @@ registerWatchlist(app, {
         const rules = await getRules();
         const verdict = await analyze(input, rules, true);
         return (await getRules()).rulesVersion === rules.rulesVersion
-            ? verdict : { severeSexualOffense: false, confidence: 0 };
+            ? verdict : { detection: null, confidence: 0 };
     }
 });
 

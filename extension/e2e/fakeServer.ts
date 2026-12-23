@@ -48,6 +48,12 @@ interface Answer {
   etag?: string;
 }
 
+/**
+ * The e2e build gets this as VITE_WATCHLIST_TOKEN (build.setup.ts). Like the real server, the fake
+ * one answers 401 to an incident without exactly this Bearer header. A fake value, never a grant.
+ */
+export const WATCHLIST_TOKEN = "e2e_fake_watchlist_token_not_a_real_grant_0";
+
 /** Answered but not recorded. See `Extension.waitForSentRequests`. */
 export const MARKER_PATH = "/e2e-marker";
 
@@ -237,6 +243,8 @@ export class FakeServer {
         return "verdict" in answer ? { status: 200, body: answer.verdict } : error(answer.status);
       }
       case "POST /watchlist/incidents":
+        // The real server checks the token first, then the body (backend/src/watchlist.ts).
+        if (headers.authorization !== `Bearer ${WATCHLIST_TOKEN}`) return { status: 401 };
         return WatchlistIncidentRequestSchema.safeParse(json).success ? { status: 204 } : error(400);
       default:
         return error(404);

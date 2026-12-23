@@ -82,11 +82,11 @@ const en: PopupTexts = {
     },
     {
       title: 'Only when you press "Report"',
-      body: "The text is sent to the Warnly server. The sender's username is sent only when Warnly AI marked the text as a severe sexual offense. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
+      body: "The text is sent to the Warnly server. The sender's username is sent only when Warnly AI found grooming signals or unwanted sexual content. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
     },
     {
       title: "Warnly AI (optional)",
-      body: "Off by default. When it is on, every new text on Instagram (posts, comments and messages) and the DM you are typing, after a short pause, are sent to the Warnly server for analysis. Phone numbers, emails and @usernames are hidden first. The text is not saved, and nothing is sent to Instagram. If the AI finds a severe sexual offense in a message you got, the sender's username is sent to the Warnly team automatically. If the server does not answer, the regular rules check instead. AI can be wrong.",
+      body: "Off by default. When it is on, every new text on Instagram (posts, comments and messages) and the DM you are typing, after a short pause, are sent to the Warnly server for analysis. Phone numbers, emails and @usernames are hidden first. The text is not saved, and nothing is sent to Instagram. If the AI finds grooming signals or unwanted sexual content in a post, comment or message someone else wrote, that person's username is sent to the Warnly team automatically. If the server does not answer, the regular rules check instead. AI can be wrong.",
     },
   ],
   privacyPoints: [
@@ -139,11 +139,11 @@ const he: PopupTexts = {
     },
     {
       title: 'רק כשלוחצים "דיווח"',
-      body: "הטקסט נשלח לשרת של Warnly. שם המשתמש של השולח נשלח רק כש־Warnly AI סימן את הטקסט כעבירת מין חמורה. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
+      body: "הטקסט נשלח לשרת של Warnly. שם המשתמש של השולח נשלח רק כש־Warnly AI זיהה סימני פיתוי או תוכן מיני לא רצוי. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
     },
     {
       title: "Warnly AI (אופציונלי)",
-      body: "כבוי כברירת מחדל. כשהוא פועל, כל טקסט חדש באינסטגרם (פוסטים, תגובות והודעות) והודעה שכותבים ב־DM, אחרי הפסקה קצרה בהקלדה, נשלחים לשרת של Warnly לניתוח. מספרי טלפון, מיילים ו־@שמות משתמש מוסתרים קודם. הטקסט לא נשמר ולא נשלח לאינסטגרם. אם ה־AI מוצא עבירת מין חמורה בהודעה שקיבלת, שם המשתמש של השולח נשלח לצוות Warnly אוטומטית. אם השרת לא עונה, הכללים הרגילים בודקים במקומו. ה־AI יכול לטעות.",
+      body: "כבוי כברירת מחדל. כשהוא פועל, כל טקסט חדש באינסטגרם (פוסטים, תגובות והודעות) והודעה שכותבים ב־DM, אחרי הפסקה קצרה בהקלדה, נשלחים לשרת של Warnly לניתוח. מספרי טלפון, מיילים ו־@שמות משתמש מוסתרים קודם. הטקסט לא נשמר ולא נשלח לאינסטגרם. אם ה־AI מזהה סימני פיתוי או תוכן מיני לא רצוי בפוסט, בתגובה או בהודעה שמישהו אחר כתב, שם המשתמש שלו נשלח לצוות Warnly אוטומטית. אם השרת לא עונה, הכללים הרגילים בודקים במקומו. ה־AI יכול לטעות.",
     },
   ],
   privacyPoints: [

@@ -3,6 +3,7 @@ import {
   AdminRuleSchema,
   AdminRulesResponseSchema,
   AdminStatsResponseSchema,
+  AdminWatchlistResponseSchema,
   ErrorResponseSchema,
   type AdminLoginRequest,
   type AdminReportsQuery,
@@ -12,6 +13,8 @@ import {
   type AdminRulesResponse,
   type AdminStatsQuery,
   type AdminStatsResponse,
+  type AdminWatchlistPatch,
+  type AdminWatchlistResponse,
 } from "@besafe/shared";
 import { ApiError } from "./errors";
 
@@ -39,6 +42,16 @@ export interface ApiClient {
   listReports(query?: Partial<AdminReportsQuery>): Promise<AdminReportsResponse>;
   /** GET /admin/stats, optionally limited to a creation-time window (`from` inclusive, `to` exclusive). */
   getStats(query?: AdminStatsQuery): Promise<AdminStatsResponse>;
+  /**
+   * GET /admin/watchlist. Up to 20 AI-flagged accounts per page; pass the previous page's `nextCursor`
+   * for the next one. Throws ApiError: 401 no session, 403 the watchlist is off or this reviewer has no grant.
+   */
+  listWatchlist(cursor?: string): Promise<AdminWatchlistResponse>;
+  /**
+   * PATCH /admin/watchlist. "dismiss" hides a false positive (its evidence cannot bring it back);
+   * "remove" deletes the entry and its evidence. Resolves on 204; throws ApiError (401, 403, 404 unknown id).
+   */
+  updateWatchlist(id: string, action: AdminWatchlistPatch["action"]): Promise<void>;
 }
 
 export type TransportRequest = {
@@ -157,6 +170,21 @@ export function createApiClient(transport: Transport): ApiClient {
         AdminStatsResponseSchema,
         "The statistics response is invalid.",
       );
+    },
+
+    listWatchlist(cursor) {
+      return fetchValidated(
+        transport,
+        { method: "GET", path: "/admin/watchlist", query: toQuery({ cursor }) },
+        AdminWatchlistResponseSchema,
+        "The watchlist response is invalid.",
+      );
+    },
+
+    async updateWatchlist(id, action) {
+      const body: AdminWatchlistPatch = { id, action };
+      const response = await send(transport, { method: "PATCH", path: "/admin/watchlist", body });
+      if (response.status !== 204) throw toApiError(response);
     },
   };
 }

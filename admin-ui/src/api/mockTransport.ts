@@ -5,11 +5,14 @@ import {
   AdminRuleSchema,
   AdminRuleUpdateSchema,
   AdminStatsQuerySchema,
+  AdminWatchlistPatchSchema,
+  AdminWatchlistQuerySchema,
   type AdminEvent,
   type AdminRule,
 } from "@besafe/shared";
 import officialReports from "../../../docs/mocks/admin.reports.response.json";
 import officialRules from "../../../docs/mocks/admin.rules.response.json";
+import officialWatchlist from "../../../docs/mocks/admin.watchlist.response.json";
 import error400 from "../../../docs/mocks/error-400.json";
 import error401 from "../../../docs/mocks/error-401.json";
 import error404 from "../../../docs/mocks/error-404.json";
@@ -17,6 +20,7 @@ import error500 from "../../../docs/mocks/error-500.json";
 import type { Transport, TransportResponse } from "./client";
 import { demoEvents } from "./demoReports";
 import { demoRules } from "./demoRules";
+import { demoWatchlist, type DemoWatchlistEntry } from "./demoWatchlist";
 import { computeStats, queryReports } from "./mockReports";
 import type { MockScenario } from "./scenarios";
 
@@ -27,6 +31,9 @@ import type { MockScenario } from "./scenarios";
 export const MOCK_PASSWORD = "warnly-demo";
 
 const DEFAULT_LATENCY_MS = 250;
+const WATCHLIST_PAGE = 20;
+/** The server's 403 body (backend errorHandler). Not in the shared error schemas, so the client reports it by status. */
+const error403 = { error: { code: "FORBIDDEN", message: "Access denied." } };
 const SLOW_LATENCY_MS = 2500;
 
 export type MockOptions = {
@@ -47,9 +54,16 @@ function reply(status: number, body?: unknown): TransportResponse {
  * belong together (same rule ids), so the reports and statistics agree with the rules list.
  */
 function datasetFor(scenario: MockScenario): { rules: AdminRule[]; events: AdminEvent[] } {
-  if (scenario === "demo" || scenario === "saveError") return { rules: demoRules, events: demoEvents };
+  if (scenario === "demo" || scenario === "saveError" || scenario === "watchlistDenied") return { rules: demoRules, events: demoEvents };
   if (scenario === "empty") return { rules: [], events: [] };
   return { rules: officialRules.items as AdminRule[], events: officialReports.items as AdminEvent[] };
+}
+
+/** The watchlist entries one scenario starts from: the demo fixture, none, or the one-entry official mock. */
+function watchlistFor(scenario: MockScenario): DemoWatchlistEntry[] {
+  if (scenario === "demo" || scenario === "saveError" || scenario === "watchlistDenied") return demoWatchlist;
+  if (scenario === "empty") return [];
+  return officialWatchlist.entries as DemoWatchlistEntry[];
 }
 
 /**
@@ -65,6 +79,28 @@ export function createMockTransport(options: MockOptions = {}): Transport {
   // Copies, so editing a rule here never touches the official mock or the demo fixture.
   const rules: AdminRule[] = structuredClone(dataset.rules);
   const events: AdminEvent[] = structuredClone(dataset.events);
+  let watchlist: DemoWatchlistEntry[] = structuredClone(watchlistFor(scenario));
+
+  /** Pages of 20 ordered by id; the cursor is the last id of the previous page (the server's is opaque). */
+  function handleWatchlistList(query: Record<string, string>): TransportResponse {
+    const parsed = AdminWatchlistQuerySchema.safeParse(query);
+    if (!parsed.success) return reply(400, error400);
+    const { cursor } = parsed.data;
+    if (cursor !== undefined && !watchlist.some((entry) => entry.id === cursor)) return reply(400, error400);
+    const after = watchlist.filter((entry) => cursor === undefined || entry.id > cursor);
+    const entries = after.slice(0, WATCHLIST_PAGE);
+    const nextCursor = after.length > WATCHLIST_PAGE ? entries.at(-1)!.id : null;
+    return reply(200, { entries, nextCursor });
+  }
+
+  function handleWatchlistUpdate(body: unknown): TransportResponse {
+    const parsed = AdminWatchlistPatchSchema.safeParse(body);
+    if (!parsed.success) return reply(400, error400);
+    if (!watchlist.some((entry) => entry.id === parsed.data.id)) return reply(404);
+    // Dismiss and remove both take the entry off the list; they differ only in what the server keeps.
+    watchlist = watchlist.filter((entry) => entry.id !== parsed.data.id);
+    return reply(204);
+  }
 
   function handleRuleUpdate(ruleId: string, body: unknown): TransportResponse {
     const params = AdminRuleParamsSchema.safeParse({ ruleId });
@@ -107,6 +143,13 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       if (!signedIn) return reply(401, error401);
       signedIn = false;
       return reply(204);
+    }
+
+    if (path === "/admin/watchlist" && (method === "GET" || method === "PATCH")) {
+      if (!signedIn || scenario === "unauthorized") return reply(401, error401);
+      if (scenario === "error") return reply(500, error500);
+      if (scenario === "watchlistDenied") return reply(403, error403);
+      return method === "GET" ? handleWatchlistList(query) : handleWatchlistUpdate(body);
     }
 
     const ruleUpdate = method === "PATCH" ? /^\/admin\/rules\/([^/]+)$/.exec(path) : null;

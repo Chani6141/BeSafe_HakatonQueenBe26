@@ -71,7 +71,7 @@ export interface Messages {
     checking: string;
     unavailable: string;
     tryAgain: string;
-    /** T22: a severe sexual offense, above the Report button. */
+    /** T22: grooming signals or unwanted sexual content, above the Report button. */
     stronglyRecommend: string;
     /** T22: replaces popover.privacyNote when the report carries the sender's username. */
     privacyNoteWithUsername: string;

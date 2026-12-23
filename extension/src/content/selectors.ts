@@ -273,7 +273,7 @@ function isIncoming(
 }
 
 /**
- * The username of whoever wrote a caption or a comment (T22: only for a severe sexual offense).
+ * The username of whoever wrote a caption or a comment (T22: only for grooming signals or unwanted sexual content).
  * It climbs from the text while the block holds no other comment, and takes the first link to a
  * profile in it: Instagram puts the author's name before the text. Null when there is none.
  */

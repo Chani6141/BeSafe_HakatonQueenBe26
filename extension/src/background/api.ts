@@ -6,6 +6,7 @@ import type {
   RulesResponse,
   WatchlistIncidentRequest,
 } from "@besafe/shared";
+import { WATCHLIST_TOKEN } from "../config";
 import { redactPersonalInfo } from "../redaction";
 import { isAnalyzeResponse, isReportConfirmation, isRulesResponse } from "./validate";
 
@@ -20,7 +21,10 @@ export interface Api {
   sendReport(report: ReportRequest): Promise<void>;
   /** Opt-in AI analysis of one text (T22: also drafts). The text is masked here and never kept. */
   analyze(request: AnalyzeRequest): Promise<AnalyzeResponse>;
-  /** AI mode (T22): a severe sexual offense, with the sender's username, for the watchlist. */
+  /**
+   * AI mode (T22): grooming signals or unwanted sexual content, with the sender's username, for the watchlist.
+   * Without a watchlist token it does nothing: no request at all.
+   */
   reportIncident(incident: WatchlistIncidentRequest): Promise<void>;
 }
 
@@ -45,7 +49,12 @@ export class ApiError extends Error {
 const TIMEOUT_MS = 8_000;
 const MAX_TEXT_POINTS = 5000;
 
-export function createApi(baseUrl: string): Api {
+export interface ApiOptions {
+  /** The Bearer token for /watchlist/incidents only. null turns the watchlist off. Default: config. */
+  watchlistToken?: string | null;
+}
+
+export function createApi(baseUrl: string, { watchlistToken = WATCHLIST_TOKEN }: ApiOptions = {}): Api {
   const base = baseUrl.replace(/\/+$/, "");
 
   async function request(path: string, init?: RequestInit): Promise<Response> {
@@ -58,10 +67,10 @@ export function createApi(baseUrl: string): Api {
     }
   }
 
-  function post(path: string, body: object): Promise<Response> {
+  function post(path: string, body: object, headers: Record<string, string> = {}): Promise<Response> {
     return request(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
     });
   }
@@ -105,10 +114,17 @@ export function createApi(baseUrl: string): Api {
     async reportIncident({ source, text, languageHint, eventId, username }) {
       // Never a draft, whatever the caller does (contract T20).
       if ((source as string) === "dm_draft") throw new ApiError(400, "/watchlist/incidents: drafts are never sent");
+      // No token: the watchlist is off, and nothing is sent.
+      if (watchlistToken === null) return;
       const masked = Array.from(redactPersonalInfo(String(text)).trim()).slice(0, MAX_TEXT_POINTS).join("").trim();
       if (masked === "") throw new ApiError(400, "/watchlist/incidents: blank text");
       // Exactly the contract's fields: the server checks the text again by itself.
-      const response = await post("/watchlist/incidents", { source, text: masked, languageHint, eventId, username });
+      // The token goes only to this route, and never into an error message or a log.
+      const response = await post(
+        "/watchlist/incidents",
+        { source, text: masked, languageHint, eventId, username },
+        { Authorization: `Bearer ${watchlistToken}` },
+      );
       if (response.status !== 204) {
         throw new ApiError(response.status, `/watchlist/incidents: status ${response.status}`);
       }

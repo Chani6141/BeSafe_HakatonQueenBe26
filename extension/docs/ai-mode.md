@@ -45,17 +45,45 @@ page: "ok" -> MatchResult (content/aiResult.ts), anything else -> the page's own
   The scanner already has the answer, so it gives the badge an `onAnalyze` that resolves at once with it; the
   block's "checking" and "unavailable" states are not reached in this flow. Self-harm shows the local support card.
 
-## A severe sexual offense
+## Grooming signals or unwanted sexual content
 
-Only the server can say it, only for incoming posts, comments and DMs, never for drafts (Eden, 23 Dec 2026):
+When the server AI's detection is `grooming_signals` or `sexual_content` with confidence 0.75 or more, only for
+incoming posts, comments and DMs, never for drafts (Eden, 23 Dec 2026; `namesSender` in `aiResult.ts`). The
+server's `severeSexualOffense` flag is no longer the rule. The server checks the same rule again before it saves an
+incident (`backend/src/watchlist.ts`):
 
 1. The detection's event is sent as usual (`MATCH_EVENT`, no text).
-2. At once, `REPORT_INCIDENT` with the same `eventId` and the author's username goes to
-   `POST /watchlist/incidents` (masked text, no user action). It is not kept or sent again if it fails.
-   **The backend has no such route yet**, so today it fails silently, with no effect on the user.
+2. At once, `REPORT_INCIDENT` with the same `eventId` and the author's username goes to the service worker. It
+   first waits for that event and tries to deliver every waiting event, because the server accepts an incident
+   only for an `eventId` it already has with the same source. Then it sends `POST /watchlist/incidents` once
+   (masked text, no user action), fire-and-forget. It is not kept or sent again if it fails, and nothing with
+   the username is saved to storage. If the event could not be delivered, the incident is still tried once and
+   the server answers 400.
 3. The popover says "We strongly recommend reporting this" above the Report button, and the privacy note says the
    report includes the sender's username.
 4. A report of this item adds `username` to `POST /reports`. Every other report stays without usernames.
+
+### The watchlist token
+
+`POST /watchlist/incidents` needs `Authorization: Bearer <token>`, and only this route gets the header. The token
+is set at build time: `VITE_WATCHLIST_TOKEN=<token> npm run build:ext`. It must be 43-128 base64url characters
+(32 random bytes as base64url); `config.ts` turns anything else, or nothing, into `WATCHLIST_TOKEN = null`, and then
+the extension sends **no incident at all** (no request): the watchlist is off. The token is never logged.
+
+The token is a `watchlist:incident` grant that an operator adds to `watch_grants` by hand (see
+`backend/WATCHLIST.md`). A grant lasts at most 15 minutes, so a demo needs a fresh token and a fresh build each
+time. What the server answers:
+
+| Status | Meaning |
+| --- | --- |
+| 204 | Processed (the server says no more, also when it ignores the incident) |
+| 400 | The body is wrong, or the server does not have the event (`eventId` + `source`) yet |
+| 401 | No token, a token in the wrong format, or no grant for it (expired or never added) |
+| 403 | The watchlist is off on the server (`WATCHLIST_ENABLED` unset), the request is not HTTPS, or the grant has another scope |
+| 429 | Too many requests |
+
+None of them is retried. The e2e build uses a fake token (`e2e/fakeServer.ts`), and the fake server answers 401
+without exactly that header.
 
 The author is read by Noa's `findReportUsername` (`selectors.ts`): in a DM the chat header and the bubble's sender
 labels must agree; in a comment or a caption exactly one profile link in its row must name it. Not sure: no
@@ -68,15 +96,16 @@ limits it to this case.
 | --- | --- |
 | `src/messages.ts` | `ANALYZE` answers `AiOutcome`; `REPORT_INCIDENT`; `SET_AI_ENABLED`; `RulesState.ai` |
 | `src/background/storage.ts` | The `aiEnabled` switch, off after install |
-| `src/background/api.ts` | `analyze` and `reportIncident`: mask, cut, only the contract's fields |
+| `src/config.ts` | `WATCHLIST_TOKEN` from `VITE_WATCHLIST_TOKEN`, null when missing or in the wrong format |
+| `src/background/api.ts` | `analyze` and `reportIncident`: mask, cut, only the contract's fields; the Bearer token on the incident only, and no request without one |
 | `src/background/validate.ts` | An `/analyze` answer must match `AnalyzeResponseSchema` (Maayan, with a parity test) |
-| `src/background/worker.ts` | `analyze` (off, ok or unavailable; confidence 0 is unavailable), `reportIncident` (never a draft, never queued), `setAiEnabled` (tells the tabs) |
+| `src/background/worker.ts` | `analyze` (off, ok or unavailable; confidence 0 is unavailable), `reportIncident` (never a draft, never queued; the waiting events go first), `setAiEnabled` (tells the tabs) |
 | `src/redaction.ts` | The masking, from `packages/shared/src/redaction.ts`: the same code as the server |
 | `src/content/contentScript.ts` | Sends `ANALYZE` and turns the answer into a verdict or null; sends incidents |
 | `src/content/aiResult.ts` | A verdict becomes a `MatchResult`, plus the answer for the AI block and the strong-report flag |
 | `src/content/scanner.ts` | Asks once per text, waits, falls back to the rules, sends the incident, builds the badge handlers |
 | `src/content/draftChecker.ts` | The same for the draft, after the pause |
-| `src/content/reports.ts` | Adds the username only when the item is a severe sexual offense |
+| `src/content/reports.ts` | Adds the username only for grooming signals or unwanted sexual content (`namesSender`) |
 | `src/ui/renderBadge.tsx`, `WarnlyBadge.tsx` | `onAnalyze` and `stronglyRecommendReport` reach the popover |
 | `src/ui/components/ExplanationPopover.tsx` | The AI block (`AiInsight`), the strong recommendation and the privacy note |
 | `src/popup/*` | Maayan's switch card; the texts say what is sent and when |
@@ -86,7 +115,7 @@ limits it to this case.
 
 - Every text is masked before it leaves the computer: phone numbers, emails and @usernames.
 - The text of an analysis is never saved, logged or queued. Only a report and an incident send text, and only once.
-- A username leaves the computer only for a severe sexual offense, which only the server can decide.
+- A username leaves the computer only when the server AI finds grooming signals or unwanted sexual content with confidence 0.75 or more.
 - No AI answer must never stop the extension: it always falls back to the rules.
 
 ## Tests

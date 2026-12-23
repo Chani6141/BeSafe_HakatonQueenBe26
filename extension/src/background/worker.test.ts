@@ -440,6 +440,25 @@ describe("watchlist incidents (T22)", () => {
       expect(api.reportIncident.mock.calls[0]![0]).toMatchObject({ eventId: "evt_9", username: "demo_suspect" });
     });
 
+    it("sends the detection's event first, then the incident", async () => {
+      const order: string[] = [];
+      api.sendEvent.mockImplementation(async (sent) => void order.push(`event ${sent.eventId}`));
+      api.reportIncident.mockImplementation(async (sent) => void order.push(`incident ${sent.eventId}`));
+      await match("evt_9");
+      await incident();
+      await vi.waitFor(() => expect(order).toEqual(["event evt_9", "incident evt_9"]));
+    });
+
+    it("still tries the incident once when the event cannot be delivered", async () => {
+      api.sendEvent.mockImplementation(down);
+      await match("evt_9");
+      await incident();
+      await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
+      expect(api.sendEvent).toHaveBeenCalled();
+      await expect(readUnsentEvents()).resolves.toHaveLength(1);
+      expect(JSON.stringify(await readUnsentEvents())).not.toContain("demo_suspect");
+    });
+
     it("never for a draft", async () => {
       await incident("dm_draft");
       expect(api.reportIncident).not.toHaveBeenCalled();

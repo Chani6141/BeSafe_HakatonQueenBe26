@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import { TEXTS } from "../src/popup/texts";
 import { expect, test } from "./extension";
-import { mockAnalysis, mockCleanAnalysis } from "./fakeServer";
+import { mockAnalysis, mockCleanAnalysis, WATCHLIST_TOKEN } from "./fakeServer";
 
 async function turnOnProtection(popup: Page): Promise<void> {
   const enabled = popup.locator("#enabled-switch");
@@ -76,8 +76,9 @@ test.describe("in Hebrew", () => {
 // The fake server's new routes, without a browser.
 test.describe("the fake server in AI mode", () => {
   const analyze = { source: "comment", text: "you are so stupid", languageHint: "en" };
-  const post = (url: string, body: unknown) =>
-    fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const post = (url: string, body: unknown, headers: Record<string, string> = {}) =>
+    fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  const withToken = { Authorization: `Bearer ${WATCHLIST_TOKEN}` };
 
   test("POST /analyze answers what the test set, and records the request", async ({ server }) => {
     let response = await post(`${server.url}/analyze`, analyze);
@@ -101,11 +102,13 @@ test.describe("the fake server in AI mode", () => {
     expect(server.to("POST /analyze")[0]?.body).toEqual(analyze);
   });
 
-  test("POST /watchlist/incidents answers 204, and 400 without a username or for a draft", async ({ server }) => {
+  test("POST /watchlist/incidents answers 204, 401 without the token, and 400 without a username or for a draft", async ({ server }) => {
     const incident = { ...analyze, source: "dm_incoming", eventId: "evt_1", username: "demo_suspect" };
-    expect((await post(`${server.url}/watchlist/incidents`, incident)).status).toBe(204);
-    expect((await post(`${server.url}/watchlist/incidents`, { ...incident, username: undefined })).status).toBe(400);
-    expect((await post(`${server.url}/watchlist/incidents`, { ...incident, source: "dm_draft" })).status).toBe(400);
+    const url = `${server.url}/watchlist/incidents`;
+    expect((await post(url, incident, withToken)).status).toBe(204);
+    expect((await post(url, incident)).status).toBe(401);
+    expect((await post(url, { ...incident, username: undefined }, withToken)).status).toBe(400);
+    expect((await post(url, { ...incident, source: "dm_draft" }, withToken)).status).toBe(400);
     expect(server.to("POST /watchlist/incidents")[0]?.body).toEqual(incident);
   });
 

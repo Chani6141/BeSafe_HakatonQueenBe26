@@ -12,6 +12,8 @@ const REFRESH_MINUTES = 5;
 export function createWorker(api: Api) {
   let refreshing: Promise<boolean> | null = null;
   let reminding: Promise<boolean> = Promise.resolve(false);
+  /** Settles when every match event so far was saved and one attempt to send it is over. */
+  let eventsAdded: Promise<void> = Promise.resolve();
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
 
   /** Remembers if the server could be reached, for the "offline" notice in the popup. */
@@ -106,7 +108,10 @@ export function createWorker(api: Api) {
 
   async function matchEvent(event: EventRequest): Promise<null> {
     // Not awaited: the icon on the page must not wait for the server.
-    if ((await readSaved()).enabled) inBackground(events.add(event));
+    const adding = readSaved().then(({ enabled }) => (enabled ? events.add(event) : undefined));
+    // A watchlist incident waits for this: the server accepts an incident only for a known event.
+    eventsAdded = Promise.all([eventsAdded, adding.catch(() => {})]).then(() => {});
+    inBackground(adding);
     return null;
   }
 
@@ -151,13 +156,21 @@ export function createWorker(api: Api) {
     }
   }
 
-  /** Not awaited by the page. A failure is lost: nothing with a username is kept to send again. */
+  /**
+   * Not awaited by the page. A failure is lost: nothing with a username is kept to send again.
+   * The server accepts an incident only for an event it already has, so the waiting events go
+   * first. When they cannot be delivered the incident is still tried once (the server answers 400).
+   */
   async function reportIncident(incident: WatchlistIncidentRequest): Promise<null> {
     const { enabled, aiEnabled } = await readSaved();
     if (!enabled || !aiEnabled || (incident.source as string) === "dm_draft") return null;
-    inBackground(api.reportIncident(incident).catch((error: unknown) => {
-      if (!(error instanceof ApiError)) throw error;
-    }));
+    inBackground((async () => {
+      await eventsAdded;
+      await events.sendAll().catch((error: unknown) => console.error("Warnly:", error));
+      await api.reportIncident(incident).catch((error: unknown) => {
+        if (!(error instanceof ApiError)) throw error;
+      });
+    })());
     return null;
   }
 

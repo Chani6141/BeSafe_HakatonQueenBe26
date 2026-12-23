@@ -197,7 +197,7 @@
   color: var(--w-text-secondary);
 }
 
-/* T22: a severe sexual offense, above the Report button: the warning asks more strongly to
+/* T22: grooming signals or unwanted sexual content, above the Report button: the warning asks more strongly to
    report (Eden, 23 Dec 2026). */
 .popover__strong {
   display: flex;

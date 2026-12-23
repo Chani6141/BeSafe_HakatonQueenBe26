@@ -67,7 +67,7 @@ interface BackgroundMessages {
   /** To try again, send the same report with the same submissionId. */
   SEND_REPORT: { request: { report: ReportRequest }; response: ReportResult };
   /**
-   * AI mode (T22): the server said "severe sexual offense" about an incoming text. Sent at once,
+   * AI mode (T22): the server AI found grooming signals or unwanted sexual content (confidence 0.75 or more) in a text someone else wrote. Sent at once,
    * with the sender's username, for the watchlist. Never for a draft.
    */
   REPORT_INCIDENT: { request: { incident: WatchlistIncidentRequest }; response: null };

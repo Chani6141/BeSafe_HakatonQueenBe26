@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import type { AnalyzeResponse } from "@besafe/shared";
 import { getMessages } from "../src/ui/i18n/messages";
 import { expect, test, type Extension } from "./extension";
-import type { FakeServer } from "./fakeServer";
+import { WATCHLIST_TOKEN, type FakeServer } from "./fakeServer";
 import { badges, EMPTY_DRAFT, ENGLISH_DM_LABELS, HARMFUL, instagramPage, openBadge, type Fixture, type PageOptions } from "./instagram";
 
 const en = getMessages("en");
@@ -94,14 +94,13 @@ test.describe("AI mode", () => {
     await expect.poll(() => analyzed(server)).toContainEqual({ source: "dm_draft", text: "hello there", languageHint: "en" });
   });
 
-  test("a severe sexual offense in a DM: an incident with the username, and a report with it", async ({ extension, server }) => {
+  test("grooming signals in a DM at confidence 0.91: an incident with the username, and a report with it", async ({ extension, server }) => {
     const text = "send me a photo, our secret";
     server.setAnalyzeAnswerFor(text, {
       verdict: {
         ...finding,
         detection: { category: "grooming_signals", severity: "high", explanation: "It asks for secret photos.", matchedRuleIds: ["rule_12"] },
         guidance: { whatToDo: "Do not answer. Tell an adult you trust.", resourceIds: ["police"] },
-        severeSexualOffense: true,
       },
     });
     const page = await open(extension, "/direct/t/1/", "dm-thread", [["Hi, how are you?", text], ...ENGLISH_DM_LABELS]);
@@ -118,8 +117,38 @@ test.describe("AI mode", () => {
     await expect.poll(() => server.to("POST /reports").map((request) => request.body)).toEqual([
       expect.objectContaining({ source: "dm_incoming", username: "demo_friend" }),
     ]);
-    const incident = server.to("POST /watchlist/incidents")[0]!.body as { eventId: string };
+    const [sentIncident] = server.to("POST /watchlist/incidents");
+    const incident = sentIncident!.body as { eventId: string };
     expect(server.to("POST /reports")[0]!.body).toMatchObject({ eventId: incident.eventId });
+    // Only with the watchlist token, and after the server got the detection's event (it accepts no
+    // incident for an unknown event).
+    expect(sentIncident!.headers.authorization).toBe(`Bearer ${WATCHLIST_TOKEN}`);
+    expect(sentIncident!.status).toBe(204);
+    const event = server.requests.findIndex(
+      (request) => request.path === "/events" && (request.body as { eventId?: string }).eventId === incident.eventId,
+    );
+    expect(event).toBeGreaterThanOrEqual(0);
+    expect(server.requests[event]!.status).toBe(204);
+    expect(event).toBeLessThan(server.requests.indexOf(sentIncident!));
+    // No other route gets the token.
+    expect(server.requests.filter((request) => request !== sentIncident && request.headers.authorization)).toEqual([]);
+  });
+
+  test("harassment in a DM at high confidence: no incident, and the report has no username", async ({ extension, server }) => {
+    const text = "nobody likes you, just leave";
+    server.setAnalyzeAnswerFor(text, {
+      verdict: { ...finding, detection: { ...finding.detection!, severity: "high" }, confidence: 0.97 },
+    });
+    const page = await open(extension, "/direct/t/1/", "dm-thread", [["Hi, how are you?", text], ...ENGLISH_DM_LABELS]);
+    await expect(badges(page)).toHaveCount(1);
+    await openBadge(page);
+    await shadowHas(page, en.popover.privacyNote);
+    await expect(badges(page).first()).not.toContainText(en.ai.stronglyRecommend);
+    await badges(page).getByRole("button", { name: en.report.default }).click();
+    await expect.poll(() => server.to("POST /reports").length).toBe(1);
+    expect(server.to("POST /reports")[0]!.body).toMatchObject({ source: "dm_incoming" });
+    expect(server.to("POST /reports")[0]!.body).not.toHaveProperty("username");
+    expect(server.to("POST /watchlist/incidents")).toEqual([]);
   });
 
   test("an ordinary finding: the report has no username, and no incident is sent", async ({ extension, server }) => {

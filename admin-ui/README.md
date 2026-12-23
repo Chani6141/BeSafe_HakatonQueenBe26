@@ -19,6 +19,12 @@ build uses the real Admin API of the backend (see [Real Admin API](#real-admin-a
   dates; expandable excerpts for reported events only; 10 per page (server-side paging).
 - **Statistics** (`/statistics`): total flags, total user reports, top rule and flags by severity, for an optional date
   range, with Refresh.
+- **Watchlist** (`/watchlist`): accounts the server's AI flagged for grooming signals or unwanted sexual content (confidence 0.75 or more)
+  (`GET /admin/watchlist`, 20 a page, "Load more" follows `nextCursor`). Every row says it is an AI suspicion with an
+  unverified author; usernames are plain text, never links. A details drawer shows the risk level, the AI confidence
+  (about the content only), detections, first/last detected and the latest masked excerpt. Dismiss (false positive)
+  and Remove (deletes the entry and its evidence) each need a confirmation step (`PATCH /admin/watchlist`). A 403
+  (feature off, or no reviewer grant) shows a calm "not available" screen. No account warnings or enforcement.
 - The dark sidebar (navigation, language, sign out) stays in view while a long page scrolls (from 820 px wide; below
   that it sits above the content).
 - Loading, empty and error-with-retry states on every screen; Hebrew and English with RTL/LTR; layouts for 1024 px
@@ -55,17 +61,18 @@ Run `npm run dev`, open the printed URL and sign in with the mock-only password 
 follows the browser and can be switched on every screen (not persisted).
 
 Choose the mock's data and behavior with `?scenario=` on the URL (read once at page load). A scenario applies to all
-data requests: rules, rule edits, reports and statistics.
+data requests: rules, rule edits, reports, statistics and the watchlist.
 
 | URL | Data and behavior |
 | --- | --- |
-| `/login` | Official mocks from `docs/mocks`: one rule and two report events (one reported) |
-| `/login?scenario=demo` | Local demo set: eight rules (`rule_01`..`rule_08`) and twelve events (five reported) |
+| `/login` | Official mocks from `docs/mocks`: one rule, two report events (one reported) and one watchlist entry |
+| `/login?scenario=demo` | Local demo set: eight rules (`rule_01`..`rule_08`), twelve events (five reported) and 23 fictional watchlist entries (two pages) |
 | `/login?scenario=empty` | Valid responses with no data: the empty states |
 | `/login?scenario=error` | Every data request answers with the official 500 body: error state with retry |
 | `/login?scenario=unauthorized` | Every data request answers 401: back to sign-in |
 | `/login?scenario=slow` | Default data with 2.5 s delays, to see loading states |
 | `/login?scenario=saveError` | Like `demo`, but `PATCH` answers 500, to try the failed-save flow |
+| `/login?scenario=watchlistDenied` | Like `demo`, but the watchlist answers 403: the "not available" screen |
 
 The mock is stateful per page load: a saved rule is what the next list request returns, and a reload resets it.
 Reports and statistics are computed from the same events, so they always agree.

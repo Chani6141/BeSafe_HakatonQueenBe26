@@ -136,7 +136,7 @@ describe("comments", () => {
     expect(sendReport).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: events[0]!.eventId, source: "comment", text: "you idiot" }),
     );
-    // Only a severe sexual offense in AI mode carries the author's username (Eden, 23 Dec 2026).
+    // Only an AI finding of grooming signals or unwanted sexual content (confidence 0.75+) carries the author's username (Eden, 23 Dec 2026).
     expect(sendReport.mock.calls[0]![0]).not.toHaveProperty("username");
   });
 
@@ -389,10 +389,9 @@ describe("AI mode (T22)", () => {
     expect(badges()).toHaveLength(1);
   });
 
-  describe("a severe sexual offense in a DM", () => {
+  describe("grooming signals in a DM (a finding that names the sender)", () => {
     const severe = finding({
-      detection: { category: "harassment", severity: "high", matchedRuleIds: ["insult"], explanation: "It asks for photos." },
-      severeSexualOffense: true,
+      detection: { category: "grooming_signals", severity: "high", matchedRuleIds: ["insult"], explanation: "It asks for photos." },
     });
     const message = (text: string) =>
       [...document.querySelectorAll('[role="article"]')].find((article) => article.textContent?.includes(text))!;
@@ -425,7 +424,7 @@ describe("AI mode (T22)", () => {
   });
 
   it("an incident also for a detection counted before AI mode was turned on", async () => {
-    const severe = finding({ detection: { category: "harassment", severity: "high", matchedRuleIds: ["insult"], explanation: "x." }, severeSexualOffense: true });
+    const severe = finding({ detection: { category: "sexual_content", severity: "high", matchedRuleIds: ["insult"], explanation: "x." } });
     openAi("post-popup", "/p/DEMOPOST/", async (text) => (text === "you idiot" ? severe : clean));
     commentText("1004").textContent = "you idiot";
     await start(); // AI off: the rules count it.
@@ -441,7 +440,7 @@ describe("AI mode (T22)", () => {
   });
 
   it("a severe finding with rule ids this copy does not know: the strong note shows, with no Report button", async () => {
-    const severe = finding({ detection: { category: "sexual_content", severity: "high", matchedRuleIds: ["new_rule"], explanation: "x." }, severeSexualOffense: true });
+    const severe = finding({ detection: { category: "sexual_content", severity: "high", matchedRuleIds: ["new_rule"], explanation: "x." } });
     openAi("post-popup", "/p/DEMOPOST/", async () => severe);
     commentText("1004").textContent = "something new";
     await start(AI_RULES);

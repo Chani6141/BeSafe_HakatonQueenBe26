@@ -29,7 +29,7 @@ export interface BadgeHandlers {
    */
   onAnalyze?: () => Promise<AiOutcome>;
   /**
-   * T22: the AI found a severe sexual offense. The popover strongly recommends reporting, and the
+   * T22: the AI found grooming signals or unwanted sexual content. The popover strongly recommends reporting, and the
    * privacy note says the report carries the sender's username (Eden, 23 Dec 2026).
    */
   stronglyRecommendReport?: boolean;

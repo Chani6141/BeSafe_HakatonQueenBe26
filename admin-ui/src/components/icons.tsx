@@ -128,3 +128,16 @@ export const MinusCircleIcon = ({ size = 18 }: { size?: number }) => (
     <path d="M8 12h8" />
   </Icon>
 );
+/** Shield with an exclamation mark: the Watchlist entry in the sidebar (Watchlist boards). */
+export const WatchlistIcon = ({ size = 20 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z" />
+    <path d="M12 8v4.5" />
+    <path d="M12 16h.01" />
+  </Icon>
+);
+export const CloseIcon = ({ size = 20 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+);

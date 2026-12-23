@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compileRules } from "../../../packages/rule-engine/src/rule-engine";
-import type { AnalyzeResponse as AiVerdict, Rule } from "@besafe/shared";
+import type { Category, AnalyzeResponse as AiVerdict, Rule } from "@besafe/shared";
 import { resultOfVerdict } from "./aiResult";
 
 const INSULT: Rule = {
@@ -51,9 +51,18 @@ describe("resultOfVerdict", () => {
     expect(result.alternatives).toEqual(["Let's talk.", "I disagree."]);
   });
 
-  it("a severe sexual offense recommends reporting, but never for a draft", () => {
-    const severe = verdict({ severeSexualOffense: true });
-    expect(resultOfVerdict(severe, "x", compiled, "dm_incoming").stronglyRecommendReport).toBe(true);
-    expect(resultOfVerdict(severe, "x", compiled, "dm_draft").stronglyRecommendReport).toBe(false);
+  it("grooming signals or sexual content at 0.75 or more recommend reporting, but never for a draft", () => {
+    const strong = (category: Category, confidence: number) =>
+      resultOfVerdict(verdict({ confidence, detection: { category, severity: "medium", matchedRuleIds: ["insult"], explanation: "x." } }),
+        "x", compiled, "dm_incoming").stronglyRecommendReport;
+    expect(strong("grooming_signals", 0.75)).toBe(true);
+    expect(strong("sexual_content", 0.99)).toBe(true);
+    expect(strong("grooming_signals", 0.749)).toBe(false);
+    expect(strong("harassment", 0.99)).toBe(false);
+    expect(strong("threats", 0.99)).toBe(false);
+    const grooming = verdict({ detection: { category: "grooming_signals", severity: "high", matchedRuleIds: [], explanation: "x." } });
+    expect(resultOfVerdict(grooming, "x", compiled, "dm_draft").stronglyRecommendReport).toBe(false);
+    // The server's severe flag alone is not the rule any more.
+    expect(resultOfVerdict(verdict({ severeSexualOffense: true }), "x", compiled, "dm_incoming").stronglyRecommendReport).toBe(false);
   });
 });

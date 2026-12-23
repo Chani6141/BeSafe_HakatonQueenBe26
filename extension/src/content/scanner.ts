@@ -8,14 +8,14 @@
  *
  * AI mode (T22): each new text goes to the service worker (ANALYZE), and its badge waits for the
  * server AI. The AI's verdict replaces the rules. No verdict (the server did not answer): the
- * rules decide, as without AI. A severe sexual offense also sends an incident with the author.
+ * rules decide, as without AI. Grooming signals or unwanted sexual content (`namesSender`) also send an incident with the author.
  * The popover shows the AI's answer in its "Warnly AI" block (AiInsight, Maayan's design).
  */
 import type { AnalyzeResponse, EventRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
 import { compileRules, detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
 import type { AiOutcome } from "../messages";
 import { renderBadge, type BadgeHandle, type BadgeHandlers } from "../ui/renderBadge";
-import { resultOfVerdict, type AiResult } from "./aiResult";
+import { namesSender, resultOfVerdict, type AiResult } from "./aiResult";
 import { readPage, type PageText } from "./pageTexts";
 import { forReader } from "./readerExplanations";
 import type { Reporter } from "./reports";
@@ -38,7 +38,7 @@ export interface ScannerOptions {
   reports: Reporter;
   /** AI mode (T22): the server AI's verdict, or null when there is none. */
   analyze?: (text: string, source: PageText["source"]) => Promise<AnalyzeResponse | null>;
-  /** AI mode (T22): a severe sexual offense, with the author, for the watchlist. */
+  /** AI mode (T22): grooming signals or unwanted sexual content, with the author, for the watchlist. */
   sendIncident?: (incident: WatchlistIncidentRequest) => void;
 }
 
@@ -95,7 +95,7 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendI
       const checked = memory.check(item, rules, ai?.result);
       if (checked.newEvent) sendEvent(checked.newEvent);
       // Once per detection, also when the detection was counted before AI mode was turned on.
-      if (answer !== "none" && answer.verdict.severeSexualOffense && checked.eventId && !incidentsSent.has(checked.eventId)) {
+      if (answer !== "none" && namesSender(answer.verdict, item.source) && checked.eventId && !incidentsSent.has(checked.eventId)) {
         incidentsSent.add(checked.eventId);
         reportIncident(item, checked.eventId);
       }

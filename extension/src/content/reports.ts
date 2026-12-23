@@ -18,7 +18,7 @@ export const MAX_REPORT_TEXT = 5000;
 export interface Reporter {
   /** Resolves when the server confirmed the report. Rejects when it did not, so the user can try again. */
   /**
-   * `withUsername`: only for a severe sexual offense in AI mode (T22, Eden 23 Dec 2026). Then the
+   * `withUsername`: only for grooming signals or unwanted sexual content in AI mode (`namesSender`) (T22, Eden 23 Dec 2026). Then the
    * author's username is added when it can be read for sure (findReportUsername). Every other
    * report stays without usernames.
    */

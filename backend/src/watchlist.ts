@@ -2,7 +2,7 @@ import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import {
     AdminWatchlistPatchSchema, AdminWatchlistQuerySchema, AdminWatchlistResponseSchema,
-    WatchlistIncidentRequestSchema, type AnalyzeRequest, type AnalyzeResponse,
+    WatchlistIncidentRequestSchema, type AnalyzeRequest, type AnalyzeResponse, type Category,
     type WatchlistIncidentRequest
 } from '@besafe/shared';
 import { clientKey } from './admin/loginLimiter';
@@ -19,8 +19,13 @@ interface Dependencies {
     secret: string;
     query: Query;
     transaction: Transaction;
-    analyze: (input: AnalyzeRequest) => Promise<Pick<AnalyzeResponse, 'confidence' | 'severeSexualOffense'>>;
+    analyze: (input: AnalyzeRequest) => Promise<Pick<AnalyzeResponse, 'confidence'> & {
+        detection: { category: Category } | null
+    }>;
 }
+
+// Grooming signals or unwanted sexual content name the sender (product decision, 23 Dec 2026).
+const WATCHLIST_CATEGORIES: readonly Category[] = ['grooming_signals', 'sexual_content'];
 
 // Leave a margin for the hourly sweep even if one run fails.
 export async function sweepWatchlist(query: Query) {
@@ -93,7 +98,8 @@ export function registerWatchlist(app: Express, deps: Dependencies) {
             const eventKey = key('event', eventId);
             const messageKey = key('message', username, text.normalize().replace(/\s+/g, ' '));
             const result = await deps.analyze({ text, source, languageHint });
-            if (result.severeSexualOffense && result.confidence >= 0.75 && result.confidence <= 1) {
+            const category = result.detection?.category;
+            if (category && WATCHLIST_CATEGORIES.includes(category) && result.confidence >= 0.75 && result.confidence <= 1) {
                 await transaction(async run => {
                     await lock(run);
                     if (!(await run(eventCheck + ' FOR SHARE', event)).length) return;
