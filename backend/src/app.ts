@@ -72,6 +72,7 @@ export { reloadRules };
 
 const analyze = registerAnalysis(app, {
     getRules,
+    model: config.AI_MODEL,
     classify: config.LOCAL_MODEL_ENABLED ? localClassifier : undefined,
     moderate: config.AI_ENABLED && config.OPENAI_API_KEY ?
         (config.AI_MODEL === 'gpt-6-luna' ? lunaModerator : openAIModerator)(config.OPENAI_API_KEY) : undefined,

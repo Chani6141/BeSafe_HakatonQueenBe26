@@ -39,6 +39,8 @@ export const requestLogger: RequestHandler = (req, res, next) => {
             level: getLogLevel(statusCode),
             method,
             route,
+            aiModel: res.locals.aiModel,
+            aiProviderStatus: res.locals.aiProviderStatus,
             statusCode,
             durationMs: Math.round(performance.now() - start)
         }));

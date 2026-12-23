@@ -7,14 +7,17 @@ import mascotSrc from "../assets/AgentAI_Icon.png?inline";
 
 export interface AiInsightProps {
   state: AiState;
+  primaryExplanation: string;
   language: Language;
   onRetry: () => void;
 }
 
 /** The "Warnly AI" block of the explanation popover: success, loading or unavailable. */
-export function AiInsight({ state, language, onRetry }: AiInsightProps) {
+export function AiInsight({ state, primaryExplanation, language, onRetry }: AiInsightProps) {
   const ref = useRef<HTMLDivElement>(null);
   if (state.kind === "hidden" || state.kind === "support") return null;
+  const repeated = state.kind === "ready" && state.explanation.trim() === primaryExplanation.trim();
+  if (state.kind === "ready" && repeated && !state.whatToDo) return null;
   const t = getMessages(language).ai;
   const loading = state.kind === "loading";
   const unavailable = state.kind === "unavailable";
@@ -56,7 +59,7 @@ export function AiInsight({ state, language, onRetry }: AiInsightProps) {
 
       {state.kind === "ready" && (
         <div className="ai__text">
-          <p>{state.explanation}</p>
+          {!repeated && <p>{state.explanation}</p>}
           {state.whatToDo && <p>{state.whatToDo}</p>}
         </div>
       )}

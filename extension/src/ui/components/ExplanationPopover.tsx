@@ -321,7 +321,7 @@ export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyz
 
           {moreReasons}
 
-          <AiInsight state={ai.state} language={view.language} onRetry={ai.retry} />
+          <AiInsight state={ai.state} primaryExplanation={view.primaryExplanation} language={view.language} onRetry={ai.retry} />
 
           {/* Shown also when there is no Report button, so the severe warning is never hidden. */}
           {stronglyRecommendReport && (

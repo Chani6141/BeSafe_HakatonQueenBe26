@@ -331,6 +331,32 @@ describe("AI mode (T22)", () => {
     expect(shadowText()).toContain("Tell an adult you trust.");
   });
 
+  it("keeps distinct Hebrew server responses for two comments matching the same local rule", async () => {
+    const comments = [
+      ["אתה מטומטם", "התגובה כוללת כינוי פוגע.", "אפשר להשתיק את השיחה."],
+      ["איזה מטומטם אתה מול כולם", "התגובה מביכה מישהו בפומבי.", "אפשר לבקש עזרה מחבר."],
+    ] as const;
+    openAi("post-popup", "/p/DEMOPOST/", async (text) => {
+      const comment = comments.find(([message]) => message === text);
+      if (!comment) return clean;
+      return finding({
+        detection: { category: "harassment", severity: "medium", matchedRuleIds: ["insult"], explanation: comment[1] },
+        guidance: { whatToDo: comment[2], resourceIds: [] },
+      });
+    });
+    await start(AI_RULES);
+    for (const [message, explanation, guidance] of comments) {
+      commentText("1004").textContent = message;
+      await scan();
+      await afterAnswer();
+      await openPopover();
+      const root = badges()[0]!.querySelector("warnly-ui")!.shadowRoot!;
+      expect(root.querySelector(".popover__why-text")?.textContent).toBe("עלבון");
+      expect([...root.querySelectorAll(".ai__text p")].map(p => p.textContent)).toEqual([explanation, guidance]);
+      await act(async () => userEvent.keyboard("{Escape}"));
+    }
+  });
+
   it("the AI says it is fine: no badge, even where a rule matches", async () => {
     openAi("post-popup", "/p/DEMOPOST/", async () => clean);
     commentText("1004").textContent = "you idiot";

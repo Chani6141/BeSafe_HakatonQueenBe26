@@ -24,6 +24,20 @@ An existing key alone never sends text to OpenAI. AI_MODEL selects omni-moderati
 | true | true | Local classification and the selected OpenAI model in parallel, requires OPENAI_API_KEY |
 | true | false | Invalid configuration. Moderation requires the local classifier. |
 
+### Checking the deployed model
+
+Send a new synthetic comment to `POST /analyze` and check that server's request log.
+`aiModel` identifies the configured model. Look for `aiProviderStatus` equal to
+`completed` to confirm a validated provider response. Luna returns a category or
+`safe`. The server supplies the explanation and guidance, so different messages
+can produce identical wording even when Luna responds.
+
+`disabled`, `skipped` and `limited` indicate no provider attempt. `cache` and
+`shared` reuse previous or in-flight work. `failed`, `timeout` and `cancelled`
+indicate an unsuccessful attempt. Provider HTTP errors 400, 401, 403, 404 and 429
+appear as `bad_request`, `unauthorized`, `forbidden`, `not_found` and `rate_limited`
+respectively. The log omits the message, label and error details.
+
 ### How the two results combine
 
 With AI_ENABLED=true, AI_MODEL=gpt-6-luna selects paid Responses API classification of one masked message with store=false. Only validated labels are accepted. Run node --import tsx scripts/evaluate-luna.ts --send-redacted from backend to evaluate the 32 synthetic examples using the configured API key.
