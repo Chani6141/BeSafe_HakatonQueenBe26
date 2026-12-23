@@ -391,7 +391,7 @@ backend does not depend on the provider, only on these points.
   `SESSION_SECRET` are read at startup, so restart after changing them.
 - Use `GET /health` for the provider's health check.
 
-### Render Free Web Service (prepared, not deployed)
+### Render Free Web Service
 
 One service runs the API and serves the dashboard under `/app`. Root Directory is the
 repository root.
@@ -399,8 +399,10 @@ repository root.
 - Build Command: `bash backend/scripts/render-build.sh` (installs with dev
   dependencies, builds `packages/shared`, `packages/rule-engine`, the Prisma Client and
   `admin-ui`, and fails if `admin-ui/dist/index.html` is missing).
-- Start Command: `npm start --prefix backend` (`tsx src/server.ts`; `tsx` is a dev
-  dependency, so the install must include dev dependencies).
+- Start Command: `npm start --prefix backend`. When `RENDER=true`, every start
+  (including a restart) runs the same Prisma migrate deploy wrapper as `db:deploy`
+  before launching the API. Migration failure stops startup. Keep migrations
+  compatible with the previous server version during rollout.
 - Health Check Path: `/health`. Set `NODE_VERSION` to 22.22.2 or newer on 22.x, or to 24.15
   or newer. `admin-ui` needs Node 22.18 or newer, and its test dependency `jsdom` needs
   `^22.22.2 || ^24.15.0 || >=26`; an older Node only prints an `EBADENGINE` warning
@@ -410,7 +412,11 @@ repository root.
   extension, or anything under `/app/assets`, is a 404, never the page. The API paths
   are not affected.
 - Use the Supabase Session Pooler for `DATABASE_URL` (Render connects over IPv4).
-  `DIRECT_URL` is not needed to run the server. Do not run migrations or the seed from the build.
+  Set `DIRECT_URL` to a migration-capable connection to the same database.
+  If omitted, startup can reuse a Supabase Session Pooler `DATABASE_URL`
+  on port 5432 with migration permissions. Transaction pooling on port 6543
+  requires a separate session connection for migrations. The build never migrates
+  the database and startup never seeds it.
 - Free instances sleep after 15 minutes without traffic and need about a minute to wake,
   longer than the extension's 8-second timeout: open `/health` before a demo.
 - The production build of `admin-ui` uses this API (relative `/admin/...` calls, router

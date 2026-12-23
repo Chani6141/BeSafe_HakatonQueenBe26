@@ -7,7 +7,7 @@
     "db:cleanup": "tsx prisma/manage.ts cleanup",
     "db:deploy": "node prisma/deploy.js",
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "start": "node scripts/render-migrate.js && tsx src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/**/*.test.ts"
   },

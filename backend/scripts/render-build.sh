@@ -22,8 +22,7 @@ step "backend (dependencies and Prisma Client)"
 (
   cd backend
   npm ci --include=dev
-  # Generating the client reads no database, but the schema names DIRECT_URL, which the running
-  # server does not use. A placeholder keeps the build from failing when only DATABASE_URL is set.
+  # Client generation is offline. The placeholder is scoped to this command only.
   DIRECT_URL="${DIRECT_URL:-postgresql://build:build@localhost:5432/build}" npx prisma generate
 )
 
