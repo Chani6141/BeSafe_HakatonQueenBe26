@@ -56,8 +56,19 @@ export function resultOfVerdict(
       alternatives: [],
     };
   }
-  if (source === "dm_draft" && verdict.suggestedResponse && !result.hasSelfHarm) {
-    result = { ...result, alternatives: [verdict.suggestedResponse, ...result.alternatives] };
+  if (source === "dm_draft" && !result.hasSelfHarm) {
+    // Drafts have a single reason line instead of a separate AI panel.
+    const reason = [detection.explanation, verdict.guidance?.whatToDo].filter(Boolean).join(" ");
+    if (reason && result.category === detection.category) {
+      result = {
+        ...result,
+        displayCategories: result.displayCategories.map((group, index) =>
+          index === 0 ? { ...group, explanations: [reason, ...group.explanations.slice(1)] } : group),
+      };
+    }
+    if (verdict.suggestedResponse) {
+      result = { ...result, alternatives: [verdict.suggestedResponse, ...result.alternatives] };
+    }
   }
   return answer(result);
 }

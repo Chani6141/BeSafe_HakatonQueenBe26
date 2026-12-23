@@ -3,7 +3,7 @@ import type { AnalyzeRequest, AnalyzeResponse, Category, RulesResponse } from '@
 import { ApiError } from '../middleware/errorHandler';
 import { redactPersonalInfo } from '../redaction';
 import type { Classifier, Stage } from './localClassifier';
-import type { Moderator } from './openai';
+import type { GuidedModeration, Moderator } from './openai';
 import { localVerdict, validateVerdict } from './verdict';
 
 export interface AnalysisOptions {
@@ -62,7 +62,7 @@ export function createAnalysisService(options: AnalysisOptions) {
     }
 
     // Count one outbound call per uncached input, regardless of local review.
-    async function moderateText(text: string, signal: AbortSignal, trace: Trace) {
+    async function moderateText(request: AnalyzeRequest, signal: AbortSignal, trace: Trace): Promise<GuidedModeration | undefined> {
         if (!moderate) return undefined;
         if (now() >= resetAt) {
             remaining = callsPerMinute;
@@ -77,9 +77,9 @@ export function createAnalysisService(options: AnalysisOptions) {
         const onAbort = () => trace(signal.reason === 'local-error' ? 'cancelled' : 'timeout');
         signal.addEventListener('abort', onAbort, { once: true });
         try {
-            const labels = await moderate(text, signal);
+            const outcome = await moderate(request.text, signal, request.source);
             if (!signal.aborted) trace('completed');
-            return labels;
+            return 'categories' in outcome ? outcome : { categories: outcome };
         } catch (error) {
             if (!signal.aborted) trace(providerFailure(error));
             return undefined;
@@ -117,28 +117,45 @@ export function createAnalysisService(options: AnalysisOptions) {
             signal.addEventListener('abort', () => resolve(undefined), { once: true });
         });
         try {
-            const external = moderateText(request.text, signal, trace);
+            const external = moderateText(request, signal, trace);
             const baseline = await Promise.race([classifyLocally(), deadline]);
             if (!baseline?.confidence) throw new Error('Local analysis unavailable');
 
-            const supported = await Promise.race([external, deadline]);
+            const provider = await Promise.race([external, deadline]);
             if (now() >= expiresAt) {
                 controller.abort();
                 return { result: baseline, cacheable: false };
             }
             // Offline results can be cached. A degraded hybrid result must not
             // prevent the next request from trying Moderation again.
-            if (!supported) return { result: baseline, cacheable: !moderate };
-            if (baseline.detection || !supported.size) return { result: baseline, cacheable: true };
+            if (!provider) return { result: baseline, cacheable: !moderate };
+            const { categories, guidance } = provider;
+            let result = baseline;
 
             // Allow an independent category decision when local analysis is clean. Keep
             // the completed local result if this optional review fails or stalls.
-            const combined = await Promise.race([
-                run('advanced', supported).catch(() => undefined), deadline
-            ]);
-            return combined?.result.confidence
-                ? { result: combined.result, cacheable: true }
-                : { result: baseline, cacheable: false };
+            if (!baseline.detection && categories.size) {
+                const combined = await Promise.race([
+                    run('advanced', categories).catch(() => undefined), deadline
+                ]);
+                if (!combined?.result.confidence) return { result: baseline, cacheable: false };
+                result = combined.result;
+            }
+            // Only replace prose for the selected category. Keep local routing, support and reporting decisions.
+            const detection = result.detection;
+            if (guidance && detection && result.guidance && detection.category !== 'self_harm' &&
+                categories.has(detection.category)) {
+                try {
+                    result = validateVerdict({
+                        ...result, needsReview: false,
+                        detection: { ...detection, explanation: guidance.explanation },
+                        guidance: { ...result.guidance, whatToDo: guidance.whatToDo }
+                    }, items).result;
+                } catch {
+                    return { result, cacheable: false };
+                }
+            }
+            return { result, cacheable: guidance !== null };
         } catch (error) {
             controller.abort('local-error');
             throw error;

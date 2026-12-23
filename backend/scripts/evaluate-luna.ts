@@ -3,7 +3,7 @@ import { examples, benign } from '../src/ai/trainingExamples';
 import { lunaModerator } from '../src/ai/luna';
 import { readFileSync } from 'node:fs';
 import { parse } from 'csv-parse/sync';
-import { AnalyzeRequestSchema, RulesResponseSchema } from '@besafe/shared';
+import { AnalyzeRequestSchema, RulesResponseSchema, type AnalyzeRequest } from '@besafe/shared';
 import { createAnalysisService } from '../src/ai/analysisService';
 import { localClassifier } from '../src/ai/localClassifier';
 import { redactPersonalInfo } from '../src/redaction';
@@ -40,13 +40,13 @@ async function main() {
     const local = createAnalysisService(options);
     const stats: Record<string, { TP: number, FP: number, TN: number, FN: number, categoryHits: number }> = {};
     const groups: Record<string, number[]> = {};
-    async function classify(text: string) {
+    async function classify(input: AnalyzeRequest) {
         for (let attempt = 0; ; attempt++) {
             try {
                 const start = Date.now();
-                const flags = await luna(text, AbortSignal.timeout(20000));
+                const result = await luna(input.text, AbortSignal.timeout(20000), input.source);
                 if (Date.now() - start >= 5000) slow++;
-                return flags;
+                return result;
             } catch (err) {
                 if (attempt >= 2) throw err;
                 retries++;
@@ -57,8 +57,9 @@ async function main() {
     for (let i = 0; i < samples.length; i += 8) {
         const batch = samples.slice(i, i + 8);
         await Promise.all(batch.map(async ({row, input}) => {
-            const flags = await classify(input.text);
-            const combined = createAnalysisService({ ...options, moderate: async () => flags });
+            const result = await classify(input);
+            const flags = result.categories;
+            const combined = createAnalysisService({ ...options, moderate: async () => result });
             const a = await local(input, rules);
             const b = await combined(input, rules);
             if (!a.confidence || !b.confidence) throw Error('Fallback');
