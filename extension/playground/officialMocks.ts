@@ -1,5 +1,5 @@
 /**
- * The official mock files (docs/mocks, T01) as the Playground uses them. PLAYGROUND ONLY: the
+ * The official mock files (docs/mocks) as the Playground uses them. PLAYGROUND ONLY: the
  * production UI code in src/ never imports these JSON files.
  *
  * The files are validated against the Zod schemas by packages/shared's own tests, so here they
@@ -34,8 +34,15 @@ export const OFFICIAL_SAMPLE_TEXT = {
   en: (reportWithoutEventJson as ReportRequest).text,
 } as const;
 
-/** How the Playground uses (or why it does not use) each of the 16 official mock files. */
-export type MockUse = "ui-input" | "ui-sample-text" | "simulated-response" | "same-ui-as-another" | "t11-to-backend" | "admin-only";
+/** How the Playground uses each official mock, or why it leaves it out. */
+export type MockUse =
+  | "ui-input"
+  | "ui-sample-text"
+  | "simulated-response"
+  | "same-ui-as-another"
+  | "extension-to-backend"
+  | "analysis-contract"
+  | "admin-only";
 
 export const OFFICIAL_MOCK_COVERAGE: Record<string, { use: MockUse; note: string }> = {
   "rules.response.json": {
@@ -63,8 +70,28 @@ export const OFFICIAL_MOCK_COVERAGE: Record<string, { use: MockUse; note: string
     note: "INVALID_INPUT would also make onReport reject: the same failed state and Try again as error-500.",
   },
   "event.request.json": {
-    use: "t11-to-backend",
+    use: "extension-to-backend",
     note: "Sent by T11 for analytics. Not a UI state. Its `language` field is relevant to the open question about where `language` lives.",
+  },
+  "analyze.request.json": {
+    use: "analysis-contract",
+    note: "T20 sample input for the planned AI analysis flow. The Playground uses local rule fixtures.",
+  },
+  "analyze.response.json": {
+    use: "analysis-contract",
+    note: "AI detection, guidance and suggested reply await the analysis UI adapter in T22.",
+  },
+  "analyze.safe.response.json": {
+    use: "analysis-contract",
+    note: "The clean AI verdict has no detection to render in the warning gallery.",
+  },
+  "analyze.support.response.json": {
+    use: "analysis-contract",
+    note: "AI support guidance uses resource IDs. The Playground currently exercises support via MatchResult.",
+  },
+  "watchlist.incident.request.json": {
+    use: "extension-to-backend",
+    note: "The proposed incident submission returns no body and exposes no watchlist state to the extension.",
   },
   "error-401.json": { use: "admin-only", note: "Admin authentication error. Not part of the extension." },
   "error-404.json": { use: "admin-only", note: "'Rule not found' on the admin rule endpoint. Not part of the extension." },
@@ -75,4 +102,7 @@ export const OFFICIAL_MOCK_COVERAGE: Record<string, { use: MockUse; note: string
   "admin.rule.update.json": { use: "admin-only", note: "Admin rule update body. Not part of the extension." },
   "admin.rules.response.json": { use: "admin-only", note: "Same rule as rules.response.json plus `active`, for the admin list." },
   "admin.stats.response.json": { use: "admin-only", note: "Admin dashboard statistics. Not part of the extension." },
+  "admin.watchlist.query.json": { use: "admin-only", note: "Pagination for the restricted dashboard list." },
+  "admin.watchlist.response.json": { use: "admin-only", note: "Account flags and masked evidence are visible only in the dashboard." },
+  "admin.watchlist.patch.json": { use: "admin-only", note: "Dashboard action to dismiss or remove an AI flag." },
 };
