@@ -8,13 +8,26 @@ import http, { type IncomingHttpHeaders, type IncomingMessage, type ServerRespon
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
+import type { AnalyzeResponse, EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
 // From the separate files: Node cannot see the names that index.ts passes on with "export *".
 import { EventRequestSchema } from "../../packages/shared/src/events";
+import {
+  AnalyzeRequestSchema,
+  AnalyzeResponseSchema,
+  WatchlistIncidentRequestSchema,
+} from "../../packages/shared/src/moderation";
 import { ReportRequestSchema } from "../../packages/shared/src/reports";
 import { RulesResponseSchema } from "../../packages/shared/src/rules";
 
-export type Route = "GET /rules" | "POST /events" | "POST /reports";
+export type Route = "GET /rules" | "POST /events" | "POST /reports" | "POST /analyze" | "POST /watchlist/incidents";
+
+/**
+ * What POST /analyze answers (AI mode, T22): a verdict, an error status, or either one late.
+ * A verdict is checked against the contract, so a test cannot set one the real server never sends.
+ */
+export type AnalyzeAnswer =
+  | { verdict: AnalyzeResponse; delayMs?: number }
+  | { status: 400 | 404 | 429 | 500 | 503; delayMs?: number };
 
 /** `hang`: take the request and do not answer, until the mode changes. */
 export type Mode = "ok" | "error" | "hang";
@@ -48,8 +61,17 @@ export const mockRules = () => mock<RulesResponse>("rules.response");
 export const mockEvent = () => mock<EventRequest>("event.request");
 export const mockReport = () => mock<ReportRequest>("report.request");
 export const mockReportWithoutEvent = () => mock<ReportRequest>("report.without-event.request");
+export const mockReportWithUsername = () => mock<ReportRequest>("report.with-username.request");
+/** A finding: harassment, medium. */
+export const mockAnalysis = () => mock<AnalyzeResponse>("analyze.response");
+/** Nothing found. The default answer of POST /analyze. */
+export const mockCleanAnalysis = () => mock<AnalyzeResponse>("analyze.safe.response");
 
-const error = (status: 400 | 404 | 500): Answer => ({ status, body: mock(`error-${status}`) });
+/** The mocks have a body only for 400, 404 and 500. Other statuses get the 500 body. */
+const error = (status: number): Answer => ({
+  status,
+  body: mock(`error-${[400, 404, 500].includes(status) ? status : 500}`),
+});
 
 /** The check that Express does for `req.fresh`: no-cache always wins and gives a full answer. */
 function isFresh(headers: IncomingHttpHeaders, etag: string): boolean {
@@ -69,6 +91,7 @@ export class FakeServer {
   private readonly reports = new Map<string, ReportRequest>();
   private readonly modes = new Map<Route, Mode>();
   private waiting: { route: Route; resume: () => void }[] = [];
+  private analyzeAnswer: AnalyzeAnswer = { verdict: mockCleanAnalysis() };
 
   constructor() {
     this.setRules(mockRules());
@@ -116,6 +139,12 @@ export class FakeServer {
     for (const request of resumed) request.resume();
   }
 
+  /** Sets what POST /analyze answers from now on. */
+  setAnalyzeAnswer(answer: AnalyzeAnswer): void {
+    if ("verdict" in answer) AnalyzeResponseSchema.parse(answer.verdict);
+    this.analyzeAnswer = answer;
+  }
+
   /** The recorded requests to one route. */
   to(route: Route): RecordedRequest[] {
     return this.requests.filter((request) => `${request.method} ${request.path}` === route);
@@ -152,6 +181,8 @@ export class FakeServer {
     while (this.modes.get(route) === "hang") {
       await new Promise<void>((resume) => this.waiting.push({ route, resume }));
     }
+    const delayMs = route === "POST /analyze" ? (this.analyzeAnswer.delayMs ?? 0) : 0;
+    if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     const answer = this.modes.get(route) === "error" ? error(500) : this.answer(route, record);
 
     record.status = answer.status;
@@ -187,6 +218,13 @@ export class FakeServer {
         this.reports.set(submissionId, report.data);
         return { status: 200, body: { reported: true, eventId: eventId ?? submissionId } };
       }
+      case "POST /analyze": {
+        if (!AnalyzeRequestSchema.safeParse(json).success) return error(400);
+        const answer = this.analyzeAnswer;
+        return "verdict" in answer ? { status: 200, body: answer.verdict } : error(answer.status);
+      }
+      case "POST /watchlist/incidents":
+        return WatchlistIncidentRequestSchema.safeParse(json).success ? { status: 204 } : error(400);
       default:
         return error(404);
     }

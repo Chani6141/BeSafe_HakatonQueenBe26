@@ -6,7 +6,7 @@ const NEW_RULES = {
   rulesVersion: RULES.rulesVersion + 1,
   items: [{ ...RULES.items[0], ruleId: "rule_new" }],
 };
-const READY = { status: "ready", rulesVersion: RULES.rulesVersion, rules: RULES.items };
+const READY = { status: "ready", rulesVersion: RULES.rulesVersion, rules: RULES.items, ai: false };
 
 test("loads: the service worker runs and the popup page opens", async ({ extension }) => {
   const popup = await extension.openPopup();
@@ -16,6 +16,7 @@ test("loads: the service worker runs and the popup page opens", async ({ extensi
 test("after install it is off and sends nothing", async ({ extension, server }) => {
   expect(await extension.send({ type: "GET_STATUS" })).toEqual({
     enabled: false,
+    aiEnabled: false,
     online: null,
     rulesVersion: null,
     rulesCheckedAt: null,
@@ -56,7 +57,7 @@ test("opening the popup checks for new rules: 304 when nothing changed, and the 
   await extension.openPopup();
   await expect
     .poll(() => extension.send({ type: "GET_RULES" }))
-    .toEqual({ status: "ready", rulesVersion: NEW_RULES.rulesVersion, rules: NEW_RULES.items });
+    .toEqual({ status: "ready", rulesVersion: NEW_RULES.rulesVersion, rules: NEW_RULES.items, ai: false });
 });
 
 test("server down: the popup says offline and the saved rules still work", async ({ extension, server }) => {

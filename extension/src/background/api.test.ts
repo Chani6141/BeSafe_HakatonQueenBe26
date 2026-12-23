@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventRequest, ReportRequest } from "@besafe/shared";
+import type { AnalyzeRequest, EventRequest, ReportRequest } from "@besafe/shared";
 import rules from "../../../docs/mocks/rules.response.json";
 import event from "../../../docs/mocks/event.request.json";
 import report from "../../../docs/mocks/report.request.json";
 import confirmation from "../../../docs/mocks/report.confirmation.json";
+import analyzeRequest from "../../../docs/mocks/analyze.request.json";
+import analyzeFinding from "../../../docs/mocks/analyze.response.json";
+import analyzeSafe from "../../../docs/mocks/analyze.safe.response.json";
+import analyzeSupport from "../../../docs/mocks/analyze.support.response.json";
+import incident from "../../../docs/mocks/watchlist.incident.request.json";
 import { ApiError, createApi } from "./api";
 
 const api = createApi("https://server.test/");
@@ -129,4 +134,77 @@ describe("sendReport", () => {
       await expect(api.sendReport(report as ReportRequest)).rejects.toBeInstanceOf(ApiError);
     },
   );
+});
+
+describe("analyze", () => {
+  const request = analyzeRequest as AnalyzeRequest;
+  const sexual = {
+    detection: { category: "grooming_signals", severity: "high", explanation: "This asks to keep a secret.", matchedRuleIds: ["grooming_01"] },
+    guidance: { whatToDo: "Do not answer, and tell an adult you trust.", resourceIds: ["police"] },
+    suggestedResponse: null,
+    severeSexualOffense: true,
+    confidence: 0.97,
+  };
+
+  it.each([
+    ["a finding", analyzeFinding],
+    ["a clean text", analyzeSafe],
+    ["self-harm support", analyzeSupport],
+    ["a severe sexual offense", sexual],
+  ])("returns the verdict: %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(api.analyze(request)).resolves.toEqual(body);
+  });
+
+  it("sends only source, text and languageHint, even when it gets more", async () => {
+    fetchMock.mockResolvedValue(json(analyzeSafe));
+    await api.analyze({ ...request, username: "someone", eventId: "evt_1" } as unknown as AnalyzeRequest);
+    expect(sent().url).toBe("https://server.test/analyze");
+    expect(sent().init?.method).toBe("POST");
+    expect(sent().body).toEqual(request);
+  });
+
+  const finding = analyzeFinding;
+  it.each([
+    ["an extra field", { ...analyzeSafe, username: "x" }],
+    ["a missing field", { detection: null, guidance: null, suggestedResponse: null, severeSexualOffense: false }],
+    ["confidence above 1", { ...analyzeSafe, confidence: 1.2 }],
+    ["confidence that is not a number", { ...analyzeSafe, confidence: "high" }],
+    ["a clean text with guidance", { ...analyzeSafe, guidance: finding.guidance }],
+    ["a clean text flagged as a sexual offense", { ...analyzeSafe, severeSexualOffense: true }],
+    ["a finding without guidance", { ...finding, guidance: null }],
+    ["an unknown category", { ...finding, detection: { ...finding.detection, category: "spam" } }],
+    ["no rule ids", { ...finding, detection: { ...finding.detection, matchedRuleIds: [] } }],
+    ["a phone number in the advice", { ...finding, guidance: { ...finding.guidance, whatToDo: "Call 052-123-4567" } }],
+    ["a link in the suggested response", { ...finding, suggestedResponse: "See https://example.com" }],
+    ["an explanation over 500 characters", { ...finding, detection: { ...finding.detection, explanation: "א".repeat(501) } }],
+    ["an unknown contact", { ...finding, guidance: { ...finding.guidance, resourceIds: ["mom"] } }],
+    ["the same contact twice", { ...finding, guidance: { ...finding.guidance, resourceIds: ["eran", "eran"] } }],
+    ["self-harm with a suggested response", { ...analyzeSupport, suggestedResponse: "Cheer up" }],
+    ["self-harm without eran or sahar", { ...analyzeSupport, guidance: { ...analyzeSupport.guidance, resourceIds: ["police"] } }],
+    ["a sexual offense on harassment", { ...finding, severeSexualOffense: true }],
+    ["a sexual offense with medium severity", { ...sexual, detection: { ...sexual.detection, severity: "medium" } }],
+  ])("rejects an invalid answer: %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(api.analyze(request)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it.each([400, 429, 500])("fails on status %i", async (status) => {
+    fetchMock.mockResolvedValue(json({ error: { code: "X", message: "x" } }, status));
+    await expect(api.analyze(request)).rejects.toMatchObject({ status });
+  });
+});
+
+describe("reportIncident (T22)", () => {
+  it("posts exactly the contract's fields and accepts 204", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident({ ...incident, extra: "no" } as typeof incident as never);
+    expect(sent().url).toBe("https://server.test/watchlist/incidents");
+    expect(sent().body).toEqual(incident);
+  });
+
+  it.each([200, 400, 429, 500])("fails on %i", async (status) => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
+    await expect(api.reportIncident(incident as never)).rejects.toBeInstanceOf(ApiError);
+  });
 });

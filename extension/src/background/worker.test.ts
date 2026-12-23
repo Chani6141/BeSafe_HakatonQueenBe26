@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
+import type {
+  AnalyzeRequest,
+  AnalyzeResponse,
+  EventRequest,
+  ReportRequest,
+  RulesResponse,
+  WatchlistIncidentRequest,
+} from "@besafe/shared";
 import mockRules from "../../../docs/mocks/rules.response.json";
+import analyzeRequest from "../../../docs/mocks/analyze.request.json";
+import analyzeFinding from "../../../docs/mocks/analyze.response.json";
 import mockEvent from "../../../docs/mocks/event.request.json";
 import mockReport from "../../../docs/mocks/report.request.json";
 import type { ExtensionStatus } from "../messages";
 import { ApiError, type Api } from "./api";
+import { createFakeModel } from "../ai/fakeModel";
+import type { LocalModel } from "../ai/localModel";
 import { createFakeChrome } from "./fakeChrome";
 import { mockApi } from "./mockApi";
 import { readUnsentEvents } from "./storage";
@@ -18,11 +29,19 @@ const down = () => Promise.reject(new ApiError(null, "down"));
 let chrome: ReturnType<typeof createFakeChrome>;
 let api: { [K in keyof Api]: ReturnType<typeof vi.fn<Api[K]>> };
 let worker: ReturnType<typeof createWorker>;
+let model: { judge: ReturnType<typeof vi.fn<LocalModel["judge"]>> };
 
 beforeEach(() => {
   chrome = createFakeChrome();
-  api = { getRules: vi.fn(mockApi.getRules), sendEvent: vi.fn(mockApi.sendEvent), sendReport: vi.fn(mockApi.sendReport) };
-  worker = createWorker(api);
+  api = {
+    getRules: vi.fn(mockApi.getRules),
+    sendEvent: vi.fn(mockApi.sendEvent),
+    sendReport: vi.fn(mockApi.sendReport),
+    analyze: vi.fn(mockApi.analyze),
+    reportIncident: vi.fn(mockApi.reportIncident),
+  };
+  model = { judge: vi.fn(createFakeModel().judge) };
+  worker = createWorker(api, model);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -37,10 +56,23 @@ const offReminder = () => worker.answer({ type: "OFF_REMINDER" });
 const refresh = () => worker.answer({ type: "REFRESH_RULES" });
 const sendReport = () => worker.answer({ type: "SEND_REPORT", report });
 const match = (eventId: string) => worker.answer({ type: "MATCH_EVENT", event: { ...event, eventId } });
-const requests = () => api.getRules.mock.calls.length + api.sendEvent.mock.calls.length + api.sendReport.mock.calls.length;
+const analyze = (text = analyzeRequest.text, source: AnalyzeRequest["source"] = "comment") =>
+  worker.answer({ type: "ANALYZE_TEXT", request: { source, text, languageHint: "he" } });
+const setAi = (aiEnabled: boolean) => worker.answer({ type: "SET_AI_ENABLED", aiEnabled });
+const incident = (source: WatchlistIncidentRequest["source"] = "dm_incoming") =>
+  worker.answer({
+    type: "REPORT_INCIDENT",
+    incident: { ...(analyzeRequest as AnalyzeRequest), source, eventId: "evt_9", username: "demo_suspect" },
+  });
+const requests = () =>
+  api.getRules.mock.calls.length +
+  api.sendEvent.mock.calls.length +
+  api.sendReport.mock.calls.length +
+  api.analyze.mock.calls.length +
+  api.reportIncident.mock.calls.length;
 const sentIds = () => api.sendEvent.mock.calls.map(([sent]) => sent.eventId);
 const tabStates = () => chrome.tabs.sendMessage.mock.calls.map(([, message]) => (message as { state: { status: string } }).state.status);
-const ready = { status: "ready", rulesVersion: 17, rules: rules.items };
+const ready = { status: "ready", rulesVersion: 17, rules: rules.items, ai: false };
 
 describe("off", () => {
   it("is the state after install, and sends nothing", async () => {
@@ -49,7 +81,7 @@ describe("off", () => {
     await refresh();
     await match("evt_1");
     await expect(sendReport()).resolves.toEqual({ ok: false });
-    await expect(getStatus()).resolves.toEqual({ enabled: false, online: null, rulesVersion: null, rulesCheckedAt: null });
+    await expect(getStatus()).resolves.toEqual({ enabled: false, aiEnabled: false, online: null, rulesVersion: null, rulesCheckedAt: null });
     expect(requests()).toBe(0);
   });
 
@@ -100,7 +132,7 @@ describe("rules", () => {
   it("the saved copy is still there for a new service worker", async () => {
     await turnOn();
     api.getRules.mockImplementation(down);
-    await expect(createWorker(api).answer({ type: "GET_RULES" })).resolves.toEqual(ready);
+    await expect(createWorker(api, model).answer({ type: "GET_RULES" })).resolves.toEqual(ready);
   });
 
   it("no change: keeps the copy, updates the time and does not bother the tabs", async () => {
@@ -118,7 +150,7 @@ describe("rules", () => {
     await refresh();
     expect(chrome.tabs.sendMessage).toHaveBeenLastCalledWith(1, {
       type: "RULES_CHANGED",
-      state: { status: "ready", rulesVersion: 18, rules: [] },
+      state: { status: "ready", rulesVersion: 18, rules: [], ai: false },
     });
   });
 
@@ -181,7 +213,7 @@ describe("off reminder", () => {
 
   it("is remembered by a new service worker, until the browser closes", async () => {
     await offReminder();
-    await expect(createWorker(api).answer({ type: "OFF_REMINDER" })).resolves.toBe(false);
+    await expect(createWorker(api, model).answer({ type: "OFF_REMINDER" })).resolves.toBe(false);
   });
 
   it("never right after she turned it off", async () => {
@@ -234,7 +266,7 @@ describe("events", () => {
     api.sendEvent.mockImplementationOnce(down);
     await match("evt_1");
     await vi.waitFor(async () => expect(await getStatus()).toMatchObject({ online: false }));
-    await createWorker(api).refreshRules();
+    await createWorker(api, model).refreshRules();
     await vi.waitFor(() => expect(sentIds()).toEqual(["evt_1", "evt_1"]));
   });
 
@@ -284,5 +316,160 @@ describe("reports", () => {
     await sendReport();
     const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
     expect(writes).not.toContain(report.text);
+  });
+});
+
+describe("AI mode", () => {
+  const finding = analyzeFinding as AnalyzeResponse;
+  /** A text the fake model is not sure about, so it goes to the server. */
+  const unsure = "maybe you should come alone";
+
+  it("is off after install, also when protection is on", async () => {
+    await turnOn();
+    await expect(getStatus()).resolves.toMatchObject({ enabled: true, aiEnabled: false });
+    await expect(getRules()).resolves.toMatchObject({ status: "ready", ai: false });
+    await expect(analyze()).resolves.toBeNull();
+    expect(model.judge).not.toHaveBeenCalled();
+    expect(api.analyze).not.toHaveBeenCalled();
+  });
+
+  it("the switch is saved, and the open pages are told", async () => {
+    await turnOn();
+    chrome.tabs.sendMessage.mockClear();
+    await expect(setAi(true)).resolves.toMatchObject({ aiEnabled: true });
+    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ state: expect.objectContaining({ status: "ready", ai: true }) }),
+    );
+    await expect(createWorker(api, model).answer({ type: "GET_RULES" })).resolves.toMatchObject({ ai: true });
+  });
+
+  it("protection off: no AI, even with the switch on", async () => {
+    await turnOn();
+    await setAi(true);
+    await turnOff();
+    await expect(analyze()).resolves.toBeNull();
+    await expect(incident()).resolves.toBeNull();
+    expect(model.judge).not.toHaveBeenCalled();
+    expect(requests()).toBe(1); // Only the rules, when it was turned on.
+  });
+
+  describe("on", () => {
+    beforeEach(async () => {
+      await turnOn();
+      await setAi(true);
+    });
+
+    it("the browser is sure: its verdict, and nothing is sent", async () => {
+      await expect(analyze("את מטומטמת")).resolves.toMatchObject({
+        origin: "browser",
+        detection: { category: "harassment", severity: "medium", explanation: null },
+        severeSexualOffense: false,
+      });
+      await expect(analyze("what a nice photo")).resolves.toMatchObject({ origin: "browser", detection: null });
+      expect(api.analyze).not.toHaveBeenCalled();
+    });
+
+    it("the browser is not sure: the server decides", async () => {
+      api.analyze.mockResolvedValueOnce(finding);
+      await expect(analyze(unsure)).resolves.toMatchObject({
+        origin: "server",
+        confidence: finding.confidence,
+        detection: { explanation: finding.detection!.explanation },
+        guidance: { whatToDo: finding.guidance!.whatToDo },
+      });
+      expect(api.analyze).toHaveBeenCalledWith({ source: "comment", text: unsure, languageHint: "he" });
+    });
+
+    it("exactly 0.7 is not sure enough", async () => {
+      model.judge.mockResolvedValueOnce({ harmful: true, confidence: 0.7, ruleIds: ["rule_12"], closest: null });
+      await analyze("את מטומטמת");
+      expect(api.analyze).toHaveBeenCalledOnce();
+    });
+
+    it("the model failed: the server decides", async () => {
+      model.judge.mockRejectedValueOnce(new Error("no model"));
+      await expect(analyze("את מטומטמת")).resolves.toMatchObject({ origin: "server" });
+    });
+
+    it("the model is not sure and the server is down: null, so the page uses the rules", async () => {
+      api.analyze.mockImplementationOnce(down);
+      await expect(analyze(unsure)).resolves.toBeNull();
+      await expect(getStatus()).resolves.toMatchObject({ online: false });
+    });
+
+    it("an invalid answer from the server: null, but the server is online", async () => {
+      api.analyze.mockRejectedValueOnce(new ApiError(200, "/analyze: invalid answer"));
+      await expect(analyze(unsure)).resolves.toBeNull();
+      await expect(getStatus()).resolves.toMatchObject({ online: true });
+    });
+
+    it("personal details are masked before the model and the server see the text", async () => {
+      await analyze("maybe call me 050-123-4567 or write to dana@example.com @dana_k");
+      const masked = "maybe call me [REDACTED] or write to [REDACTED] [REDACTED]";
+      expect(model.judge.mock.calls[0]![0]).toBe(masked);
+      expect(api.analyze.mock.calls[0]![0].text).toBe(masked);
+    });
+
+    it("only personal details: nothing to judge", async () => {
+      await expect(analyze("dana@example.com")).resolves.toBeNull();
+      expect(model.judge).not.toHaveBeenCalled();
+    });
+
+    it("maybe a severe sexual offense: the server decides, even when the browser is sure", async () => {
+      model.judge.mockResolvedValueOnce({
+        harmful: true,
+        confidence: 0.99,
+        ruleIds: ["sexual_x"],
+        closest: { ruleId: "sexual_x", category: "grooming_signals", severity: "high", similarity: 0.99 },
+      });
+      await analyze("text");
+      expect(api.analyze).toHaveBeenCalledOnce();
+    });
+
+    it("a draft never waits for the server only because it looks sexual", async () => {
+      model.judge.mockResolvedValueOnce({
+        harmful: true,
+        confidence: 0.99,
+        ruleIds: ["rule_12"],
+        closest: { ruleId: "rule_12", category: "grooming_signals", severity: "high", similarity: 0.99 },
+      });
+      await expect(analyze("text", "dm_draft")).resolves.toMatchObject({ origin: "browser" });
+      expect(api.analyze).not.toHaveBeenCalled();
+    });
+
+    it("never saves the text", async () => {
+      api.analyze.mockImplementationOnce(down);
+      await analyze(unsure);
+      const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
+      expect(writes).not.toContain(unsure);
+    });
+
+    it("an incident goes to the server with the username", async () => {
+      await expect(incident()).resolves.toBeNull();
+      await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
+      expect(api.reportIncident.mock.calls[0]![0]).toMatchObject({ eventId: "evt_9", username: "demo_suspect" });
+    });
+
+    it("the incident's text is masked too", async () => {
+      await worker.answer({
+        type: "REPORT_INCIDENT",
+        incident: { source: "dm_incoming", text: "call 050-123-4567", languageHint: "en", eventId: "evt_9", username: "demo_suspect" },
+      });
+      await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
+      expect(api.reportIncident.mock.calls[0]![0].text).toBe("call [REDACTED]");
+    });
+
+    it("never an incident for a draft", async () => {
+      await incident("dm_draft" as WatchlistIncidentRequest["source"]);
+      expect(api.reportIncident).not.toHaveBeenCalled();
+    });
+
+    it("a failed incident is not kept to send again", async () => {
+      api.reportIncident.mockImplementationOnce(down);
+      await incident();
+      await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
+      expect(JSON.stringify(chrome.storage.session.set.mock.calls)).not.toContain("demo_suspect");
+    });
   });
 });

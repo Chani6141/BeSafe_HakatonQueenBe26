@@ -5,14 +5,21 @@
  *   page changed -> readPage -> resultMemory -> badge on the page -> MATCH_EVENT (only new ones)
  *
  * Privacy: the texts stay in the page. Only the event (ids, source and language) leaves it.
+ *
+ * AI mode (T22): each new text goes to the service worker (ANALYZE_TEXT), and its badge waits
+ * for the AI. The AI's verdict replaces the rules. No verdict (the server did not answer): the
+ * rules decide, as without AI. A severe sexual offense also sends an incident with the author.
  */
-import type { EventRequest, Rule } from "@besafe/shared";
-import { compileRules } from "../../../packages/rule-engine/src/rule-engine";
+import type { EventRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
+import { compileRules, detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
+import type { AiVerdict } from "../ai/verdict";
 import { renderBadge, type BadgeHandle } from "../ui/renderBadge";
+import { resultOfVerdict, type AiResult } from "./aiResult";
 import { readPage, type PageText } from "./pageTexts";
 import { forReader } from "./readerExplanations";
 import type { Reporter } from "./reports";
 import { createResultMemory, type ActiveRules, type CheckedText } from "./resultMemory";
+import { findAuthor, findDmUser } from "./selectors";
 
 /** Our own element around each badge. selectors.ts knows it and skips it. */
 export const BADGE_ATTRIBUTE = "data-warnly-badge";
@@ -28,7 +35,14 @@ export interface ScannerOptions {
   sendEvent: (event: EventRequest) => void;
   /** Sends the report when the user presses Report, and knows what was already reported. */
   reports: Reporter;
+  /** AI mode (T22): the AI's verdict, or null when there is none. */
+  analyze?: (text: string, source: PageText["source"]) => Promise<AiVerdict | null>;
+  /** AI mode (T22): a severe sexual offense, with the author, for the watchlist. */
+  sendIncident?: (incident: WatchlistIncidentRequest) => void;
 }
+
+/** The AI's answer for one text: waiting, none (use the rules), or a result. */
+type AiAnswer = "waiting" | "none" | { verdict: AiVerdict; ai: AiResult };
 
 interface ShownBadge {
   container: HTMLElement;
@@ -36,10 +50,14 @@ interface ShownBadge {
   /** The latest of both, so Report always sends what the badge shows now. */
   item: PageText;
   checked: CheckedText;
+  ai: AiResult | null;
 }
 
-export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptions) {
+export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendIncident }: ScannerOptions) {
   const memory = createResultMemory();
+  /** AI mode only: the AI's answers by source and text. Page memory only, like resultMemory. */
+  let aiAnswers: Map<string, AiAnswer> | null = null;
+  let compiledRules: ReturnType<typeof compileRules> = [];
   /** By the element of the text: when Instagram deletes it, its badge goes too. */
   const shown = new Map<Element, ShownBadge>();
   let rules: ActiveRules | null = null;
@@ -63,11 +81,21 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
     const onPage = new Set<Element>();
 
     for (const item of texts) {
-      const checked = memory.check(item, rules);
-      if (checked.newEvent) sendEvent(checked.newEvent);
+      const answer = aiAnswers ? askAi(item) : "none";
+      if (answer === "waiting") {
+        // Keep what is shown until the AI answers. A new item shows nothing yet.
+        if (shown.has(item.element)) onPage.add(item.element);
+        continue;
+      }
+      const ai = answer === "none" ? null : answer.ai;
+      const checked = memory.check(item, rules, ai?.result);
+      if (checked.newEvent) {
+        sendEvent(checked.newEvent);
+        if (answer !== "none" && answer.verdict.severeSexualOffense) reportIncident(item, checked.newEvent.eventId);
+      }
       if (checked.result.matched) {
         onPage.add(item.element);
-        showBadge(item, checked);
+        showBadge(item, checked, ai);
       }
     }
     // A text that is gone, or is fine now: remove its badge.
@@ -76,10 +104,52 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
     }
   }
 
-  function showBadge(item: PageText, checked: CheckedText): void {
+  /** The AI's answer for this text. The first time, it asks, and scans again when the answer comes. */
+  function askAi(item: PageText): AiAnswer {
+    const answers = aiAnswers!;
+    const key = `${item.source}\u0000${item.text}`;
+    const known = answers.get(key);
+    if (known) return known;
+    answers.set(key, "waiting");
+    const done = (answer: AiAnswer) => {
+      // AI mode was turned off, or the rules changed, while it waited: this answer is old.
+      if (aiAnswers !== answers) return;
+      answers.set(key, answer);
+      scheduleScan();
+    };
+    const ask = analyze ?? (async () => null);
+    ask(item.text, item.source).then(
+      (verdict) =>
+        done(verdict ? { verdict, ai: resultOfVerdict(verdict, item.text, compiledRules, item.source) } : "none"),
+      () => done("none"),
+    );
+    return "waiting";
+  }
+
+  /** Sent once, with the eventId of the detection. Without an author there is nothing to send. */
+  function reportIncident(item: PageText, eventId: string): void {
+    const username = authorOf(item);
+    if (!username || !sendIncident) return;
+    sendIncident({
+      source: item.source,
+      text: item.text,
+      languageHint: detectLanguage(normalize(item.text)),
+      eventId,
+      username,
+    });
+  }
+
+  function authorOf(item: PageText): string | null {
+    return item.source === "dm_incoming" ? findDmUser(doc) : findAuthor(item.element);
+  }
+
+  function showBadge(item: PageText, checked: CheckedText, ai: AiResult | null): void {
     const old = shown.get(item.element);
     if (old && old.container.isConnected) {
-      if (old.checked.result !== checked.result) old.handle.update(checked.result);
+      if (old.checked.result !== checked.result || old.ai?.insight !== ai?.insight) {
+        old.handle.update(checked.result, handlersFor(old));
+      }
+      old.ai = ai;
       // The chat became narrow or wide: the same badge moves, it is not built again.
       if (old.item.badgeSpot !== item.badgeSpot || old.item.badgePosition !== item.badgePosition) {
         place(old.container, item);
@@ -94,13 +164,22 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
     const container = doc.createElement("div");
     container.setAttribute(BADGE_ATTRIBUTE, "");
     place(container, item);
-    const badge: ShownBadge = { container, item, checked, handle: null! };
-    badge.handle = renderBadge(container, checked.result, {
-      onReport: () => reports.send(badge.item, badge.checked),
+    const badge: ShownBadge = { container, item, checked, ai, handle: null! };
+    badge.handle = renderBadge(container, checked.result, handlersFor(badge));
+    shown.set(item.element, badge);
+  }
+
+  function handlersFor(badge: ShownBadge) {
+    const { checked, ai } = badge;
+    return {
+      // No eventId: the AI found something no rule names, so there is nothing to report with.
+      onReport: checked.eventId
+        ? () => reports.send(badge.item, badge.checked, badge.ai?.insight.stronglyRecommendReport ? authorOf(badge.item) : null)
+        : undefined,
       // Instagram built a reported item again: its new badge starts as "already reported".
       alreadyReported: checked.eventId !== null && reports.isReported(checked.eventId),
-    });
-    shown.set(item.element, badge);
+      ai: ai?.insight,
+    };
   }
   function place(container: HTMLElement, item: PageText): void {
     const space = item.badgeSpace ?? {};
@@ -133,15 +212,21 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
      * Scan with these rules from now on. Null stops the scan and removes every badge.
      * What was already counted is remembered, so turning on again does not count it twice.
      */
-    setRules(next: { version: number; items: Rule[] } | null): void {
+    setRules(next: { version: number; items: Rule[]; ai?: boolean } | null): void {
       if (!next) {
         rules = null;
+        aiAnswers = null;
         stop();
         return;
       }
-      if (rules?.version !== next.version) {
-        rules = { version: next.version, compiled: compileRules(next.items.map(forReader)) };
+      const changed = rules?.version !== next.version;
+      if (changed) {
+        compiledRules = compileRules(next.items.map(forReader));
+        rules = { version: next.version, compiled: compiledRules };
       }
+      // A new map makes answers that are still on their way old (see askAi).
+      if (!next.ai) aiAnswers = null;
+      else if (!aiAnswers || changed) aiAnswers = new Map();
       observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
       // A narrower window can make the chat narrow, with no change in the page.
       doc.defaultView?.addEventListener("resize", scheduleScan);

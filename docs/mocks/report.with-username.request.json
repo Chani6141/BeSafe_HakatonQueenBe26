@@ -1,0 +1,10 @@
+{
+  "submissionId": "rep_789",
+  "eventId": "evt_789",
+  "source": "dm_incoming",
+  "text": "מה את לובשת עכשיו? שלחי תמונה ואל תספרי לאף אחד",
+  "matchedRuleIds": [
+    "rule_12"
+  ],
+  "username": "demo_suspect"
+}

@@ -16,7 +16,11 @@ export const MAX_REPORT_TEXT = 5000;
 
 export interface Reporter {
   /** Resolves when the server confirmed the report. Rejects when it did not, so the user can try again. */
-  send(item: PageText, checked: CheckedText): Promise<void>;
+  /**
+   * `username`: only for a severe sexual offense (T22, Eden 23 Dec 2026). Every other report
+   * stays without usernames.
+   */
+  send(item: PageText, checked: CheckedText, username?: string | null): Promise<void>;
   isReported(eventId: string): boolean;
 }
 
@@ -27,7 +31,7 @@ export function createReporter(sendReport: (report: ReportRequest) => Promise<Re
   const failed = new Map<string, ReportRequest>();
 
   return {
-    async send(item, { eventId, result }) {
+    async send(item, { eventId, result }, username) {
       if (!eventId || !result.matched) throw new Error("Nothing to report");
       if (reported.has(eventId)) return;
 
@@ -37,6 +41,7 @@ export function createReporter(sendReport: (report: ReportRequest) => Promise<Re
         source: item.source,
         text: limitText(item.text),
         matchedRuleIds: result.matchedRuleIds,
+        ...(username && { username }),
       };
       failed.set(eventId, report);
 

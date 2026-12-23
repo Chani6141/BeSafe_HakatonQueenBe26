@@ -11,6 +11,8 @@ import { createReporter } from "./reports";
 import { DM_BADGE_BELOW, DM_BADGE_BESIDE } from "./pageTexts";
 import { findDraftWarningSpot, NARROW_CHAT_PX } from "./selectors";
 import { createScanner, SCAN_DELAY_MS } from "./scanner";
+import type { AiVerdict } from "../ai/verdict";
+import type { WatchlistIncidentRequest } from "@besafe/shared";
 
 const INSULT: Rule = {
   ruleId: "insult",
@@ -272,5 +274,161 @@ describe("page changes", () => {
     expect(badges()).toHaveLength(1);
     await act(async () => {});
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("AI mode (T22)", () => {
+  const AI_RULES = { ...RULES, ai: true };
+  const finding = (change: Partial<AiVerdict> = {}): AiVerdict => ({
+    origin: "server",
+    confidence: 0.9,
+    detection: { category: "harassment", severity: "medium", matchedRuleIds: ["insult"], explanation: "It isolates someone." },
+    guidance: { whatToDo: "Tell an adult you trust.", resourceIds: ["eran"] },
+    suggestedResponse: null,
+    severeSexualOffense: false,
+    ...change,
+  });
+  const clean: AiVerdict = { ...finding(), detection: null, guidance: null };
+
+  let analyze: Mock<(text: string, source: string) => Promise<AiVerdict | null>>;
+  let incidents: WatchlistIncidentRequest[];
+
+  function openAi(name: string, at: string, answer: (text: string) => Promise<AiVerdict | null>) {
+    open(name, at);
+    incidents = [];
+    analyze = vi.fn(answer);
+    scanner = createScanner({
+      doc: document,
+      getPath: () => address,
+      sendEvent: (event) => events.push(event),
+      reports: createReporter(sendReport),
+      analyze,
+      sendIncident: (incident) => incidents.push(incident),
+    });
+  }
+  /** The AI answered: the scanner scans again after SCAN_DELAY_MS. */
+  const afterAnswer = () => act(() => new Promise((resolve) => setTimeout(resolve, SCAN_DELAY_MS + 50)));
+  const shadowText = () => badges()[0]?.querySelector("warnly-ui")?.shadowRoot?.textContent ?? "";
+  const openPopover = async () => {
+    const shadow = badges()[0]!.querySelector("warnly-ui")!.shadowRoot!;
+    await act(async () => userEvent.click(shadow.querySelector("button")!));
+  };
+
+  it("the AI finds what the rules miss, and the badge waits for it", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async (text) => (text === "nobody wants you here" ? finding() : clean));
+    commentText("1004").textContent = "nobody wants you here";
+    await start(AI_RULES);
+    expect(badges()).toHaveLength(0);
+    await afterAnswer();
+    expect(badges()).toHaveLength(1);
+    expect(events).toEqual([expect.objectContaining({ source: "comment", matchedRuleIds: ["insult"] })]);
+    expect(analyze).toHaveBeenCalledWith("nobody wants you here", "comment");
+
+    await openPopover();
+    expect(shadowText()).toContain("Warnly AI");
+    expect(shadowText()).toContain("It isolates someone. Tell an adult you trust.");
+  });
+
+  it("the AI says it is fine: no badge, even where a rule matches", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async () => clean);
+    commentText("1004").textContent = "you idiot";
+    await start(AI_RULES);
+    await afterAnswer();
+    expect(badges()).toHaveLength(0);
+    expect(events).toEqual([]);
+  });
+
+  it("no verdict (the server did not answer): the rules decide", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async () => null);
+    commentText("1004").textContent = "you idiot";
+    await start(AI_RULES);
+    await afterAnswer();
+    expect(badges()).toHaveLength(1);
+    await openPopover();
+    expect(badges()[0]!.querySelector("warnly-ui")!.shadowRoot!.querySelector(".popover__ai")).toBeNull();
+  });
+
+  it("the message failed (the extension was reloaded): the rules decide", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", () => Promise.reject(new Error("gone")));
+    commentText("1004").textContent = "you idiot";
+    await start(AI_RULES);
+    await afterAnswer();
+    expect(badges()).toHaveLength(1);
+  });
+
+  it("each text is asked once", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async () => clean);
+    await start(AI_RULES);
+    await afterAnswer();
+    const asked = analyze.mock.calls.length;
+    await scan();
+    await scan();
+    expect(analyze.mock.calls.length).toBe(asked);
+  });
+
+  it("AI mode off: the AI is never asked", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async () => clean);
+    commentText("1004").textContent = "you idiot";
+    await start();
+    expect(analyze).not.toHaveBeenCalled();
+    expect(badges()).toHaveLength(1);
+  });
+
+  it("an answer that comes after AI mode was turned off is ignored", async () => {
+    let answer!: (verdict: AiVerdict) => void;
+    openAi("post-popup", "/p/DEMOPOST/", (text) =>
+      text === "you idiot" ? new Promise((resolve) => (answer = resolve)) : Promise.resolve(clean));
+    commentText("1004").textContent = "you idiot";
+    await start(AI_RULES);
+    await start(); // Off: the rules show the badge.
+    expect(badges()).toHaveLength(1);
+    await act(async () => answer(clean));
+    await afterAnswer();
+    expect(badges()).toHaveLength(1);
+  });
+
+  describe("a severe sexual offense in a DM", () => {
+    const severe = finding({
+      detection: { category: "harassment", severity: "high", matchedRuleIds: ["insult"], explanation: "It asks for photos." },
+      severeSexualOffense: true,
+    });
+    const message = (text: string) =>
+      [...document.querySelectorAll('[role="article"]')].find((article) => article.textContent?.includes(text))!;
+
+    beforeEach(async () => {
+      openAi("dm-thread", "/direct/t/1/", async (text) => (text === "send me a photo" ? severe : clean));
+      message("Hi, how are you?").querySelector('div[dir="auto"]')!.textContent = "send me a photo";
+      await start(AI_RULES);
+      await afterAnswer();
+    });
+
+    it("sends one incident with the sender's username and the event's id", async () => {
+      expect(incidents).toEqual([{
+        source: "dm_incoming",
+        text: "send me a photo",
+        languageHint: "en",
+        eventId: events[0]!.eventId,
+        username: "demo_friend",
+      }]);
+      await scan();
+      expect(incidents).toHaveLength(1);
+    });
+
+    it("strongly recommends reporting, and the report carries the username", async () => {
+      await pressReport();
+      expect(shadowText()).toContain(getMessages("en").ai.stronglyRecommend);
+      expect(shadowText()).toContain(getMessages("en").ai.privacyNoteWithUsername);
+      expect(sendReport.mock.calls[0]![0]).toMatchObject({ eventId: events[0]!.eventId, username: "demo_friend" });
+    });
+  });
+
+  it("any other report has no username", async () => {
+    openAi("post-popup", "/p/DEMOPOST/", async () => finding());
+    commentText("1004").textContent = "you idiot";
+    await start(AI_RULES);
+    await afterAnswer();
+    await pressReport();
+    expect(sendReport.mock.calls[0]![0]).not.toHaveProperty("username");
+    expect(incidents).toEqual([]);
   });
 });

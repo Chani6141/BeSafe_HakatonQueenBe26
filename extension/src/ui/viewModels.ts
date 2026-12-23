@@ -47,6 +47,12 @@ export interface BadgeViewModel {
    * state is an open question with Noa. The adapter always sets false.
    */
   alreadyReported: boolean;
+  /**
+   * AI mode (T22). `text`: the AI's own explanation and advice, in the "Warnly AI" part of the
+   * popover (design: docs/design/ai-ui). `stronglyRecommendReport`: a severe sexual offense.
+   * Null (rules mode, or the browser's model decided with nothing to add): the popover is as before.
+   */
+  ai?: { text: string | null; stronglyRecommendReport: boolean } | null;
 }
 
 /** Input of the DM composer warning (outgoing drafts). */

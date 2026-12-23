@@ -302,6 +302,26 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
 
           {moreReasons}
 
+          {view.ai?.text && (
+            <div className="popover__ai">
+              <div className="popover__ai-header">
+                <span className="popover__ai-mark" aria-hidden="true">AI</span>
+                <div>
+                  <div className="popover__ai-title">{messages.ai.title}</div>
+                  <div className="popover__ai-subtitle">{messages.ai.subtitle}</div>
+                </div>
+              </div>
+              <div className="popover__ai-text">{view.ai.text}</div>
+            </div>
+          )}
+
+          {report && view.ai?.stronglyRecommendReport && (
+            <div className="popover__strong" role="note">
+              <OctagonAlertIcon />
+              <span>{messages.ai.stronglyRecommend}</span>
+            </div>
+          )}
+
           {report && (
             <>
               <ReportButton
@@ -310,7 +330,9 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
                 onReport={report.onReport}
                 buttonRef={report.buttonRef}
               />
-              <div className="popover__note">{messages.popover.privacyNote}</div>
+              <div className="popover__note">
+                {view.ai?.stronglyRecommendReport ? messages.ai.privacyNoteWithUsername : messages.popover.privacyNote}
+              </div>
         </>
       )}
         </>

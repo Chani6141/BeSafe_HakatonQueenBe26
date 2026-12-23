@@ -11,7 +11,8 @@ setup("build the extension for the fake server", async () => {
   await promisify(execFile)(
     process.execPath,
     [vite, "build", "-c", "vite.extension.config.ts", "--outDir", EXTENSION_DIST, "--emptyOutDir"],
-    { cwd: EXTENSION_ROOT, env: { ...process.env, VITE_BACKEND_URL: SERVER_URL } },
+    // "fake": the browser's model is a small stand-in, so the tests never download the real one.
+    { cwd: EXTENSION_ROOT, env: { ...process.env, VITE_BACKEND_URL: SERVER_URL, VITE_LOCAL_MODEL: "fake" } },
   );
 
   const manifest = JSON.parse(readFileSync(path.join(EXTENSION_DIST, "manifest.json"), "utf8"));

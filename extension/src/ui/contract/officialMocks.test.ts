@@ -19,7 +19,7 @@ describe("official mocks (docs/mocks) in the Playground", () => {
   it("every official mock file is classified, and nothing is classified that does not exist", () => {
     // Fails when the team adds or renames a mock: decide how the Playground treats it.
     expect([...mockFiles].sort()).toEqual(Object.keys(OFFICIAL_MOCK_COVERAGE).sort());
-    expect(mockFiles).toHaveLength(24);
+    expect(mockFiles).toHaveLength(25);
   });
 
   it("accounts for UI fixtures, outgoing requests, AI analysis and dashboard mocks", () => {
@@ -27,7 +27,7 @@ describe("official mocks (docs/mocks) in the Playground", () => {
     const count = (...wanted: string[]) => uses.filter((use) => wanted.includes(use)).length;
     expect(count("ui-input", "ui-sample-text", "simulated-response")).toBe(5);
     expect(count("same-ui-as-another")).toBe(1);
-    expect(count("extension-to-backend")).toBe(2);
+    expect(count("extension-to-backend")).toBe(3);
     expect(count("analysis-contract")).toBe(4);
     expect(count("admin-only")).toBe(12);
   });

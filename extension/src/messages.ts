@@ -6,15 +6,25 @@
  *   popup (T12) ──────────┘
  *   content script (T11) <─ RulesChangedMessage ── service worker (T12)
  *
- * Privacy: SEND_REPORT is the only message that carries text from the page, and it is sent
- * only when the user presses Report.
+ * Privacy: three messages carry text from the page. SEND_REPORT, only when the user presses
+ * Report. ANALYZE_TEXT and REPORT_INCIDENT, only in AI mode (T22): the service worker masks the
+ * text, judges it and forgets it. It goes to the server only when the browser's model is not sure.
  */
-import type { EventRequest, ReportRequest, Rule } from "@besafe/shared";
+import type { AnalyzeRequest, EventRequest, ReportRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
+import type { AiVerdict } from "./ai/verdict";
+
+export type { AiVerdict };
 
 /** What the content script needs to know before it scans. */
 export type RulesState =
   /** Scan with these rules. Compile again when rulesVersion changes. */
-  | { status: "ready"; rulesVersion: number; rules: Rule[] }
+  | {
+      status: "ready";
+      rulesVersion: number;
+      rules: Rule[];
+      /** AI mode (T22): the AI decides, and the rules are the fallback when it has no answer. */
+      ai: boolean;
+    }
   /** The user turned the extension off: do not scan, and remove what is on the page. */
   | { status: "off" }
   /** There is no copy of the rules and the server did not answer: show a notice with retry. */
@@ -23,6 +33,8 @@ export type RulesState =
 /** What the popup shows. */
 export interface ExtensionStatus {
   enabled: boolean;
+  /** The "Warnly AI" switch. It works only while protection is on. */
+  aiEnabled: boolean;
   /** Did the last request reach the server? Null: there was no request yet. */
   online: boolean | null;
   rulesVersion: number | null;
@@ -44,6 +56,17 @@ interface BackgroundMessages {
   MATCH_EVENT: { request: { event: EventRequest }; response: null };
   /** To try again, send the same report with the same submissionId. */
   SEND_REPORT: { request: { report: ReportRequest }; response: ReportResult };
+  /**
+   * AI mode (T22): the AI's verdict on one text. Null when there is none (AI mode is off, the
+   * model was not sure and the server did not answer): then the page uses the rules.
+   */
+  ANALYZE_TEXT: { request: { request: AnalyzeRequest }; response: AiVerdict | null };
+  /**
+   * AI mode (T22): the server said "severe sexual offense" about an incoming text. Sent at once,
+   * with the sender's username, for the watchlist. Never for a draft.
+   */
+  REPORT_INCIDENT: { request: { incident: WatchlistIncidentRequest }; response: null };
+  SET_AI_ENABLED: { request: { aiEnabled: boolean }; response: ExtensionStatus };
   GET_STATUS: { request: object; response: ExtensionStatus };
   SET_ENABLED: { request: { enabled: boolean }; response: ExtensionStatus };
   /**

@@ -66,6 +66,16 @@ function renderSwitch({ status, switching }: PopupState): void {
   enabledSwitch.disabled = status === null || switching;
 }
 
+/** The "Warnly AI" switch. While protection is off it is greyed, off and cannot be pressed. */
+function renderAiSwitch({ status, switching }: PopupState, texts: PopupTexts): void {
+  const available = status === null || status.enabled;
+  const aiSwitch = element<HTMLButtonElement>("ai-switch");
+  aiSwitch.setAttribute("aria-checked", String(status !== null && status.enabled && status.aiEnabled));
+  aiSwitch.disabled = status === null || !status.enabled || switching;
+  element("ai-card").dataset.available = String(available);
+  setText("ai-subtitle", available ? texts.aiSubtitle : texts.aiUnavailable);
+}
+
 function renderLastUpdated({ status }: PopupState, language: Language): void {
   element("last-updated").hidden = status === null;
   setText("last-updated", status ? lastUpdatedText(status.rulesCheckedAt, language) : "");
@@ -95,6 +105,7 @@ export function render(state: PopupState, language: Language): void {
   element("enabled-switch").hidden = isUnknown;
   element("retry").hidden = !isUnknown;
   renderSwitch(state);
+  renderAiSwitch(state, texts);
   renderLastUpdated(state, language);
   element("notice").hidden = !state.failed;
   announce([
@@ -129,9 +140,10 @@ export function renderFixedTexts(language: Language): void {
   document.documentElement.lang = language;
   document.documentElement.dir = language === "he" ? "rtl" : "ltr";
   for (const target of document.querySelectorAll<HTMLElement>("[data-text]")) {
-    target.textContent = texts[target.dataset.text as "retry" | "offlineTitle" | "actionFailed" | "openPrivacy" | "privacyTitle"];
+    target.textContent = texts[target.dataset.text as "retry" | "offlineTitle" | "actionFailed" | "openPrivacy" | "privacyTitle" | "aiPrivacy"];
   }
   element("enabled-switch").setAttribute("aria-label", texts.switchLabel);
+  element("ai-switch").setAttribute("aria-label", texts.aiSwitchLabel);
   element("close-privacy").setAttribute("aria-label", texts.back);
   renderPrivacyText(texts);
 }

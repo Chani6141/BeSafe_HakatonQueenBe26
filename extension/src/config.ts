@@ -13,3 +13,10 @@ export const API_MODE: "mock" | "real" = import.meta.env.MODE === "mock" ? "mock
 
 // The local editor and Render can issue the same version for different rule sets.
 export const LOCAL_DASHBOARD = API_MODE === "real" && BACKEND_URL === "http://127.0.0.1:5188";
+
+/**
+ * The model in the browser (T22). "fake" (the e2e tests and the mock build) uses the rules in
+ * place of the real model, which downloads about 120 MB the first time.
+ */
+export const LOCAL_MODEL: "real" | "fake" =
+  import.meta.env.VITE_LOCAL_MODEL === "fake" || API_MODE === "mock" ? "fake" : "real";

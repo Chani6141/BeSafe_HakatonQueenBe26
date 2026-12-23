@@ -23,6 +23,7 @@
     "test:e2e:show": "tsc -p e2e/tsconfig.json && playwright test --project=show"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

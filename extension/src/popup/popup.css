@@ -139,7 +139,7 @@ button:disabled {
   font-size: 12px;
 }
 
-#enabled-switch {
+.switch {
   flex: none;
   display: flex;
   width: 47px;
@@ -150,13 +150,73 @@ button:disabled {
   background: var(--switch-off);
 }
 
-#enabled-switch[aria-checked="true"] {
+.switch[aria-checked="true"] {
   justify-content: flex-end;
   background: var(--primary);
 }
 
-#enabled-switch:disabled {
+.switch:disabled {
   opacity: 0.6;
+}
+
+/* The "Warnly AI" card. Greyed while protection is off. */
+.ai-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.ai-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ai-texts {
+  flex: 1;
+}
+
+#ai-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#ai-subtitle {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ai-card[data-available="false"] #ai-title,
+.ai-card[data-available="false"] .ai-badge {
+  color: var(--text-secondary);
+}
+
+.ai-card[data-available="false"] .ai-badge {
+  background: var(--tint-off);
+}
+
+#ai-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+#ai-privacy .icon {
+  width: 16px;
+  height: 16px;
 }
 
 .knob {
@@ -296,7 +356,7 @@ button:disabled {
 }
 
 @media (forced-colors: active) {
-  #enabled-switch {
+  .switch {
     border: 1px solid ButtonText;
   }
 

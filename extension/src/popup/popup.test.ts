@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Language } from "@besafe/shared";
 import type { BackgroundMessage, ExtensionStatus } from "../messages";
-import { startPopup, STATUS_TIMEOUT_MS } from "./controller";
+import { ACTION_TIMEOUT_MS, startPopup, STATUS_TIMEOUT_MS } from "./controller";
 import popupHtml from "./popup.html?raw";
 import { languageOf, lastUpdatedText, TEXTS } from "./texts";
 
 const CHECKED_AT = new Date(2026, 11, 18, 14, 32).getTime();
-const ON: ExtensionStatus = { enabled: true, online: true, rulesVersion: 17, rulesCheckedAt: CHECKED_AT };
+const ON: ExtensionStatus = { enabled: true, aiEnabled: false, online: true, rulesVersion: 17, rulesCheckedAt: CHECKED_AT };
 const OFF: ExtensionStatus = { ...ON, enabled: false };
 const OFFLINE: ExtensionStatus = { ...ON, online: false };
+const AI_ON: ExtensionStatus = { ...ON, aiEnabled: true };
 
 const sendMessage = vi.fn<(message: BackgroundMessage) => Promise<unknown>>();
 
@@ -64,6 +65,7 @@ describe("language", () => {
     expect(document.documentElement).toHaveAttribute("dir", dir);
     expect(byId("enabled-switch")).toHaveAccessibleName(TEXTS[language].switchLabel);
     expect(byId("close-privacy")).toHaveAccessibleName(TEXTS[language].back);
+    expect(byId("ai-switch")).toHaveAccessibleName(TEXTS[language].aiSwitchLabel);
   });
 
   it("fills every text in the page", async () => {
@@ -187,6 +189,88 @@ describe("the switch", () => {
   });
 });
 
+describe("the Warnly AI switch", () => {
+  it("is off by default, and can be pressed while protection is on", async () => {
+    await openPopup(ON);
+    expect(byId("ai-switch")).toHaveAttribute("role", "switch");
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("ai-subtitle")).toHaveTextContent(TEXTS.en.aiSubtitle);
+    expect(byId("ai-privacy")).toHaveTextContent(TEXTS.en.aiPrivacy);
+  });
+
+  it.each([
+    [ON, AI_ON],
+    [AI_ON, ON],
+  ])("asks for the other state and shows the answer (%#)", async (before, after) => {
+    await openPopup(before);
+    sendMessage.mockResolvedValueOnce(after);
+    await press("ai-switch");
+    expect(sendMessage).toHaveBeenLastCalledWith({ type: "SET_AI_ENABLED", aiEnabled: after.aiEnabled });
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", String(after.aiEnabled));
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("ai-switch")).toHaveFocus();
+    // The protection switch is not touched.
+    expect(byId("enabled-switch")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("does not change before the service worker confirmed, and blocks both switches", async () => {
+    await openPopup(ON);
+    sendMessage.mockImplementationOnce(never);
+    await press("ai-switch");
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeDisabled();
+    expect(byId("enabled-switch")).toBeDisabled();
+  });
+
+  it.each(["he", "en"] as const)("is greyed and cannot be pressed while protection is off (%s)", async (language) => {
+    await openPopup({ ...AI_ON, enabled: false }, language);
+    expect(byId("ai-switch")).toBeDisabled();
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-card")).toHaveAttribute("data-available", "false");
+    expect(byId("ai-subtitle")).toHaveTextContent(TEXTS[language].aiUnavailable);
+    sendMessage.mockClear();
+    byId("ai-switch").click();
+    await settle();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("comes back on with protection, as it was saved", async () => {
+    await openPopup({ ...AI_ON, enabled: false });
+    sendMessage.mockResolvedValueOnce(AI_ON);
+    await press("enabled-switch");
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "true");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("ai-subtitle")).toHaveTextContent(TEXTS.en.aiSubtitle);
+  });
+
+  it("after a failure shows the real state and works again", async () => {
+    await openPopup(ON);
+    sendMessage.mockRejectedValueOnce(new Error("port closed")).mockResolvedValueOnce(ON);
+    await press("ai-switch");
+    expect(byId("ai-switch")).toHaveAttribute("aria-checked", "false");
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("ai-switch")).toHaveFocus();
+    expect(byId("notice")).toHaveTextContent(TEXTS.en.actionFailed);
+  });
+
+  it("gives up after the timeout", async () => {
+    await openPopup(ON);
+    sendMessage.mockImplementationOnce(never).mockResolvedValueOnce(ON);
+    await press("ai-switch");
+    await vi.advanceTimersByTimeAsync(ACTION_TIMEOUT_MS);
+    expect(byId("ai-switch")).toBeEnabled();
+    expect(byId("notice")).toHaveTextContent(TEXTS.en.actionFailed);
+  });
+
+  it("offers retry when the service worker is gone", async () => {
+    await openPopup(ON);
+    await press("ai-switch");
+    expect(byId("retry")).toBeVisible();
+    expect(byId("notice")).not.toBeVisible();
+  });
+});
+
 describe("the automatic check for newer rules", () => {
   it("runs when the popup opens, without a button, and shows the new time", async () => {
     let answer: (status: ExtensionStatus) => void = () => {};
@@ -275,6 +359,14 @@ describe("the privacy screen", () => {
     expect(text).toContain("at most 200 characters");
     expect(text).toContain("Matches and reports are kept for up to 30 days");
     expect(text).not.toMatch(/\blinks?\b|\baddress(es)?\b|\bURLs?\b/i);
+  });
+
+  it("is honest about Warnly AI", async () => {
+    await openPopup(ON, "en");
+    const text = byId("privacy-text").textContent;
+    expect(text).toContain("When Warnly AI is on");
+    expect(text).toContain("Only texts it is not sure about are sent");
+    expect(text).toContain("does not save them");
   });
 
   it("says the same in Hebrew", async () => {

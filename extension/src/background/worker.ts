@@ -1,5 +1,8 @@
-import type { EventRequest, ReportRequest } from "@besafe/shared";
-import type { BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
+import type { AnalyzeRequest, EventRequest, ReportRequest, WatchlistIncidentRequest } from "@besafe/shared";
+import type { LocalModel } from "../ai/localModel";
+import type { AiVerdict, BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
+import { redactPersonalInfo } from "../../../packages/shared/src/redaction";
+import { analyzeText } from "./analysis";
 import { ApiError, type Api } from "./api";
 import { createEventQueue } from "./events";
 import { readOffReminderDone, readSaved, save, saveOffReminderDone } from "./storage";
@@ -9,7 +12,7 @@ export const REFRESH_ALARM = "refresh-rules";
 const REFRESH_MINUTES = 5;
 
 /** The logic of the service worker. index.ts connects it to Chrome's events. */
-export function createWorker(api: Api) {
+export function createWorker(api: Api, model: LocalModel) {
   let refreshing: Promise<boolean> | null = null;
   let reminding: Promise<boolean> = Promise.resolve(false);
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
@@ -55,10 +58,10 @@ export function createWorker(api: Api) {
   }
 
   async function currentRules(): Promise<RulesState> {
-    const { enabled, rules } = await readSaved();
+    const { enabled, aiEnabled, rules } = await readSaved();
     if (!enabled) return { status: "off" };
     if (!rules) return { status: "unavailable" };
-    return { status: "ready", rulesVersion: rules.rulesVersion, rules: rules.items };
+    return { status: "ready", rulesVersion: rules.rulesVersion, rules: rules.items, ai: aiEnabled };
   }
 
   async function getRules(): Promise<RulesState> {
@@ -69,8 +72,14 @@ export function createWorker(api: Api) {
   }
 
   async function getStatus(): Promise<ExtensionStatus> {
-    const { enabled, online, rules } = await readSaved();
-    return { enabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
+    const { enabled, aiEnabled, online, rules } = await readSaved();
+    return {
+      enabled,
+      aiEnabled,
+      online,
+      rulesVersion: rules?.rulesVersion ?? null,
+      rulesCheckedAt: rules?.checkedAt ?? null,
+    };
   }
 
   /** One answer at a time, so two Instagram tabs that open together do not both remind. */
@@ -122,6 +131,38 @@ export function createWorker(api: Api) {
     return { ok: true };
   }
 
+  /** The switch changes the way every open page checks, so the pages are told at once. */
+  async function setAiEnabled(aiEnabled: boolean): Promise<void> {
+    await save({ aiEnabled });
+    const state = await currentRules();
+    if (state.status === "ready") await tellInstagramTabs(state);
+  }
+
+  /**
+   * AI mode (T22). Any failure gives null, and the page uses the rules: the AI never makes the
+   * extension stop working. The text is masked, judged and forgotten: never saved, logged or queued.
+   */
+  async function analyze(request: AnalyzeRequest): Promise<AiVerdict | null> {
+    const { enabled, aiEnabled, rules } = await readSaved();
+    if (!enabled || !aiEnabled || !rules) return null;
+    return analyzeText(request, { version: rules.rulesVersion, items: rules.items }, {
+      model,
+      server: (masked) => rememberOnline(api.analyze(masked)),
+    });
+  }
+
+  /** Not awaited by the page. A failure is lost: nothing with a username is kept to send again. */
+  async function reportIncident(incident: WatchlistIncidentRequest): Promise<null> {
+    const { enabled, aiEnabled } = await readSaved();
+    if (!enabled || !aiEnabled || (incident.source as string) === "dm_draft") return null;
+    // Masked like every text that leaves the computer. The username is the one detail that stays.
+    const masked = { ...incident, text: redactPersonalInfo(incident.text) };
+    inBackground(rememberOnline(api.reportIncident(masked)).catch((error: unknown) => {
+      if (!(error instanceof ApiError)) throw error;
+    }));
+    return null;
+  }
+
   async function startRefreshAlarm(): Promise<void> {
     await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: REFRESH_MINUTES });
   }
@@ -134,7 +175,9 @@ export function createWorker(api: Api) {
       if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
     },
 
-    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | boolean | null> {
+    async answer(
+      message: BackgroundMessage,
+    ): Promise<RulesState | ExtensionStatus | ReportResult | AiVerdict | boolean | null> {
       switch (message.type) {
         case "GET_RULES":
           return getRules();
@@ -152,6 +195,13 @@ export function createWorker(api: Api) {
           return sendReport(message.report);
         case "OFF_REMINDER":
           return offReminder();
+        case "ANALYZE_TEXT":
+          return analyze(message.request);
+        case "REPORT_INCIDENT":
+          return reportIncident(message.incident);
+        case "SET_AI_ENABLED":
+          await setAiEnabled(message.aiEnabled);
+          return getStatus();
       }
     },
   };

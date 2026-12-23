@@ -1,5 +1,12 @@
-import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
-import { isReportConfirmation, isRulesResponse } from "./validate";
+import type {
+  AnalyzeRequest,
+  AnalyzeResponse,
+  EventRequest,
+  ReportRequest,
+  RulesResponse,
+  WatchlistIncidentRequest,
+} from "@besafe/shared";
+import { isAnalyzeResponse, isReportConfirmation, isRulesResponse } from "./validate";
 
 export type RulesAnswer = { status: "updated"; response: RulesResponse } | { status: "unchanged" };
 
@@ -10,6 +17,10 @@ export interface Api {
   sendEvent(event: EventRequest): Promise<void>;
   /** Resolves only after the server confirmed that the report was saved. */
   sendReport(report: ReportRequest): Promise<void>;
+  /** AI mode (T22): the server's verdict on one text. The text is never kept or logged here. */
+  analyze(request: AnalyzeRequest): Promise<AnalyzeResponse>;
+  /** AI mode (T22): a severe sexual offense, with the sender's username, for the watchlist. */
+  reportIncident(incident: WatchlistIncidentRequest): Promise<void>;
 }
 
 export class ApiError extends Error {
@@ -75,6 +86,22 @@ export function createApi(baseUrl: string): Api {
       const body = await readBody(response, "/reports");
       if (!isReportConfirmation(body, report.eventId ?? report.submissionId)) {
         throw new ApiError(response.status, "/reports: invalid confirmation");
+      }
+    },
+
+    async analyze({ source, text, languageHint }) {
+      // Only these three fields: no username, no thread and no account (T20).
+      const response = await post("/analyze", { source, text, languageHint });
+      const body = await readBody(response, "/analyze");
+      if (!isAnalyzeResponse(body)) throw new ApiError(response.status, "/analyze: invalid answer");
+      return body;
+    },
+
+    async reportIncident({ source, text, languageHint, eventId, username }) {
+      // Exactly the contract's fields: the server checks the text again by itself.
+      const response = await post("/watchlist/incidents", { source, text, languageHint, eventId, username });
+      if (response.status !== 204) {
+        throw new ApiError(response.status, `/watchlist/incidents: status ${response.status}`);
       }
     },
   };

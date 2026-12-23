@@ -4,6 +4,7 @@ import supportCss from "./components/SelfHarmCard.css?inline";
 import badgeCss from "./components/SeverityBadge.css?inline";
 import { WarnlyBadge } from "./components/WarnlyBadge";
 import { toBadgeViewModel } from "./contract/adapters";
+import type { BadgeViewModel } from "./viewModels";
 import type { Language, MatchResult } from "./contract/types";
 import { mountInShadow, type ShadowMount } from "./shadow/mountInShadow";
 
@@ -13,12 +14,15 @@ import { mountInShadow, type ShadowMount } from "./shadow/mountInShadow";
  * "You already reported this"), rejecting means "failed" (error snackbar with "Try again").
  */
 export interface BadgeHandlers {
-  onReport: () => Promise<void>;
+  /** Omitted: no Report button (T22: the AI found something that no rule names). */
+  onReport?: () => Promise<void>;
   /**
    * PROPOSAL, not decided (open question with Noa: "already reported" and who holds it): the
    * item was reported before, so the button starts as "You already reported this".
    */
   alreadyReported?: boolean;
+  /** AI mode (T22): what the AI adds to the popover. */
+  ai?: BadgeViewModel["ai"];
 }
 
 /**
@@ -27,8 +31,8 @@ export interface BadgeHandlers {
  * update a badge when the text changes, and remove it, without leaking DOM or React roots.
  */
 export interface BadgeHandle {
-  /** Re-render for a new result. A result without a match removes the badge. */
-  update(result: MatchResult): void;
+  /** Re-render for a new result, and new handlers if given. A result without a match removes the badge. */
+  update(result: MatchResult, handlers?: BadgeHandlers): void;
   /** Remove the badge and forget the element. Safe to call more than once. */
   unmount(): void;
 }
@@ -78,7 +82,11 @@ export function renderBadge(
       teardown();
       return;
     }
-    const view = { ...baseView, alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported };
+    const view = {
+      ...baseView,
+      alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported,
+      ai: currentHandlers.ai ?? null,
+    };
     const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} />;
     if (mount && mountedLanguage === view.language) {
       mount.update(node);
@@ -91,7 +99,10 @@ export function renderBadge(
   };
 
   const handle: BadgeHandle = {
-    update: apply,
+    update(result, handlers) {
+      if (handlers) currentHandlers = handlers;
+      apply(result);
+    },
     unmount() {
       if (disposed) return;
       teardown();

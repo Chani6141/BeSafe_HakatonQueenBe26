@@ -14,7 +14,7 @@ const INSULT: Rule = {
   explanationsByLanguage: { he: "עלבון", en: "An insult" },
   alternativesByLanguage: { he: [], en: [] },
 };
-const READY: RulesState = { status: "ready", rulesVersion: 1, rules: [INSULT] };
+const READY: RulesState = { status: "ready", rulesVersion: 1, rules: [INSULT], ai: false };
 
 /**
  * A service worker in memory: answers GET_RULES with `state`, OFF_REMINDER with `remind`, and
@@ -119,7 +119,7 @@ it("starts and stops when the user turns it on and off, without a page refresh",
 
 it("checks again when new rules arrive", async () => {
   const worker = await open(READY);
-  await worker.tell({ status: "ready", rulesVersion: 2, rules: [] });
+  await worker.tell({ status: "ready", rulesVersion: 2, rules: [], ai: false });
   expect(badges()).toHaveLength(0);
   await worker.tell({ status: "off" });
 });

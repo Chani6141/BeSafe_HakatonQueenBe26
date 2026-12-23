@@ -4,6 +4,7 @@ import {
     IdSchema,
     SourceSchema,
     MatchedRuleIdsSchema,
+    UsernameSchema,
     nonEmptyText
 } from './common';
 
@@ -16,7 +17,9 @@ export const ReportRequestSchema = z.object({
     eventId: IdSchema.optional(),
     source: ReportSourceSchema,
     text: nonEmptyText(5000),
-    matchedRuleIds: MatchedRuleIdsSchema
+    matchedRuleIds: MatchedRuleIdsSchema,
+    // T22 (Eden, 23 Dec 2026): only for an item the AI marked as a severe sexual offense.
+    username: UsernameSchema.optional()
 }).strict();
 
 export const ReportConfirmationSchema = z.object({

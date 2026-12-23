@@ -57,6 +57,10 @@ export const OFFICIAL_MOCK_COVERAGE: Record<string, { use: MockUse; note: string
     use: "ui-sample-text",
     note: "Its English `text` is the draft text of the 'official' composer frame.",
   },
+  "report.with-username.request.json": {
+    use: "extension-to-backend",
+    note: "T22: a report of a severe sexual offense in AI mode. Only this kind of report carries the sender's username.",
+  },
   "report.confirmation.json": {
     use: "simulated-response",
     note: "The simulated backend answers a successful report with this body (shown next to the report counter).",

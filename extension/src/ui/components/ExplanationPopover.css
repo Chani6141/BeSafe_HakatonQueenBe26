@@ -196,3 +196,71 @@
   line-height: 1.45;
   color: var(--w-text-secondary);
 }
+
+/* AI mode (T22): the "Warnly AI" box, between the explanation and the Report button
+   (docs/design/ai-ui/AI_Explanation_popover_*.png, "Success"). */
+.popover__ai {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--w-border);
+  border-radius: 12px;
+  background: var(--w-tint);
+}
+
+.popover__ai-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.popover__ai-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--w-chip);
+  color: var(--w-primary);
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+
+.popover__ai-title {
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+  color: var(--w-primary);
+}
+
+.popover__ai-subtitle {
+  font-size: 12px;
+  color: var(--w-text-secondary);
+}
+
+.popover__ai-text {
+  font-size: var(--w-fs-body);
+  line-height: var(--w-lh-body);
+  color: var(--w-text-body);
+}
+
+/* A severe sexual offense: the warning asks more strongly to report (Eden, 23 Dec 2026). */
+.popover__strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--w-high-bg);
+  color: var(--w-high-fg);
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+}
+
+.popover__strong svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+}

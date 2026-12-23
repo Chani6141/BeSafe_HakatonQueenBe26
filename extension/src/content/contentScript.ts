@@ -5,9 +5,11 @@
  *   start, off     after OFF_REMINDER_DELAY_MS, OFF_REMINDER -> maybe remind that protection is off
  *   rules change   RULES_CHANGED from the service worker -> the same, without a page refresh
  *   a detection    MATCH_EVENT (metadata only)
- *   Report         SEND_REPORT (the only message with text)
+ *   Report         SEND_REPORT (with text, only when she presses Report)
+ *   AI mode (T22)  ANALYZE_TEXT for each new text and draft, REPORT_INCIDENT on a severe sexual offense
  */
-import type { EventRequest } from "@besafe/shared";
+import type { EventRequest, Source } from "@besafe/shared";
+import { detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
 import type { BackgroundMessage, ResponseTo, RulesState } from "../messages";
 import { createDraftChecker } from "./draftChecker";
 import { createReporter } from "./reports";
@@ -36,13 +38,23 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
     runtime.send({ type: "MATCH_EVENT", event }).catch(() => {});
   };
 
+  // A failure is "no verdict": the rules decide, as without AI.
+  const analyze = (text: string, source: Source) =>
+    runtime
+      .send({ type: "ANALYZE_TEXT", request: { source, text, languageHint: detectLanguage(normalize(text)) } })
+      .catch(() => null);
+
   const scanner = createScanner({
     doc,
     getPath,
     sendEvent,
     reports: createReporter((report) => runtime.send({ type: "SEND_REPORT", report })),
+    analyze,
+    sendIncident: (incident) => {
+      runtime.send({ type: "REPORT_INCIDENT", incident }).catch(() => {});
+    },
   });
-  const drafts = createDraftChecker({ doc, sendEvent });
+  const drafts = createDraftChecker({ doc, sendEvent, analyze: (text) => analyze(text, "dm_draft") });
   const notice = createRulesNotice(doc, async () => {
     await runtime.send({ type: "REFRESH_RULES" });
     apply(await runtime.send({ type: "GET_RULES" }));
@@ -65,8 +77,8 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
     if (state.status !== "off") offReminder.hide();
     if (state.status === "ready") {
       notice.hide();
-      scanner.setRules({ version: state.rulesVersion, items: state.rules });
-      drafts.setRules({ items: state.rules });
+      scanner.setRules({ version: state.rulesVersion, items: state.rules, ai: state.ai });
+      drafts.setRules({ items: state.rules, ai: state.ai });
       return;
     }
     // Off, or no rules: nothing is checked and nothing is on the page. Instagram works as usual.

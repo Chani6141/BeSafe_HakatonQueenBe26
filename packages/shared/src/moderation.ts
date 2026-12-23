@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
     CategorySchema, IdSchema, LanguageSchema, MatchedRuleIdsSchema,
-    SeveritySchema, SourceSchema, nonEmptyText
+    SeveritySchema, SourceSchema, UsernameSchema, nonEmptyText
 } from './common';
 
 export const ResourceIdSchema = z.enum(['eran', 'sahar', 'maor', 'police']);
@@ -44,7 +44,7 @@ export const AnalyzeResponseSchema = z.object({
         ['sexual_content', 'grooming_signals'].includes(detection.category));
 }, 'Inconsistent analysis verdict');
 
-const username = z.string().regex(/^[a-zA-Z0-9_.]{1,30}$/);
+const username = UsernameSchema;
 export const WatchlistIncidentRequestSchema = AnalyzeRequestSchema.extend({
     source: SourceSchema.exclude(['dm_draft']),
     eventId: IdSchema,

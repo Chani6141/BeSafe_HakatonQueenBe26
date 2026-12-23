@@ -42,7 +42,7 @@ describe("messages", () => {
   });
 
   it("Hebrew text is Hebrew and English text is not (brand names and phone numbers aside)", () => {
-    const brandOrNumber = /^(?:Warnly|1201)$/;
+    const brandOrNumber = /^(?:Warnly|Warnly AI|1201)$/;
     for (const [path, text] of Object.entries(flatten(he))) {
       // ".chip", badgeAria and similar contain the brand name next to Hebrew.
       if (!brandOrNumber.test(text)) expect(hebrewLetters.test(text), `he ${path}`).toBe(true);

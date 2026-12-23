@@ -8,6 +8,12 @@ export interface PrivacySection {
 
 export interface PopupTexts {
   switchLabel: string;
+  aiSwitchLabel: string;
+  aiSubtitle: string;
+  /** The subtitle while protection is off. */
+  aiUnavailable: string;
+  /** The line with the lock under the "Warnly AI" card. */
+  aiPrivacy: string;
   loading: string;
   statusOn: string;
   statusOff: string;
@@ -36,6 +42,11 @@ export interface PopupTexts {
 
 const en: PopupTexts = {
   switchLabel: "Warnly protection",
+  aiSwitchLabel: "Warnly AI",
+  aiSubtitle: "Context analysis for complex cases",
+  aiUnavailable: "Available when protection is on",
+  aiPrivacy:
+    "When on, a model on this computer checks texts first. Only texts it is not sure about are sent to Warnly for analysis, with phone numbers, emails and @usernames hidden.",
   loading: "Loading…",
   statusOn: "Protection is on",
   statusOff: "Protection is off",
@@ -70,6 +81,10 @@ const en: PopupTexts = {
       title: 'Only when you press "Report"',
       body: "The text is sent to the Warnly server. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
     },
+    {
+      title: "When Warnly AI is on",
+      body: "A model on this computer checks texts first. Only texts it is not sure about are sent to the Warnly server, after phone numbers, emails and @usernames are replaced. The server checks them and does not save them. If it finds a severe sexual offense in a text someone sent you, the sender's username is saved for the Warnly team to review.",
+    },
   ],
   privacyPoints: [
     "While protection is off, nothing is checked or sent",
@@ -81,6 +96,11 @@ const en: PopupTexts = {
 
 const he: PopupTexts = {
   switchLabel: "ההגנה של Warnly",
+  aiSwitchLabel: "Warnly AI",
+  aiSubtitle: "ניתוח הקשר במקרים מורכבים",
+  aiUnavailable: "זמין כשההגנה פעילה",
+  aiPrivacy:
+    "כשהאפשרות פעילה, מודל במחשב הזה בודק קודם את הטקסטים. רק טקסטים שהוא לא בטוח לגביהם נשלחים לניתוח ב־Warnly, אחרי שמספרי טלפון, מיילים ו־@שמות משתמש מוסתרים.",
   loading: "טוען…",
   statusOn: "ההגנה פעילה",
   statusOff: "ההגנה כבויה",
@@ -114,6 +134,10 @@ const he: PopupTexts = {
     {
       title: 'רק כשלוחצים "דיווח"',
       body: "הטקסט נשלח לשרת של Warnly. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
+    },
+    {
+      title: "כש־Warnly AI פעיל",
+      body: "מודל במחשב הזה בודק קודם את הטקסטים. רק טקסטים שהוא לא בטוח לגביהם נשלחים לשרת של Warnly, אחרי שמספרי טלפון, מיילים ו־@שמות משתמש מוחלפים. השרת בודק אותם ולא שומר אותם. אם נמצאת בטקסט שמישהו שלח לך עבירת מין חמורה, שם המשתמש של מי ששלח אותו נשמר לבדיקה של צוות Warnly.",
     },
   ],
   privacyPoints: [
