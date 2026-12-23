@@ -154,7 +154,7 @@ const en: Messages = {
     heading: "Why was this flagged?",
     close: "Close",
     privacyNote:
-      "Reports go only to the Warnly team, with no usernames. Nothing is sent to Instagram.",
+      "Reporting sends the text and the author's username, when available, to Warnly. Nothing is sent to Instagram.",
     severityLine: (severityName) => `Severity: ${severityName}`,
     mostSevereRule: "the most severe rule",
     showAll: (total) => `Show all (${total})`, // required by T13 and the Product Spec: approved
@@ -264,7 +264,7 @@ const he: Messages = {
     dialogLabel: "למה זה סומן",
     heading: "למה זה סומן?",
     close: "סגירה",
-    privacyNote: "הדיווח נשלח רק לצוות Warnly, בלי שמות משתמש. שום דבר לא נשלח לאינסטגרם.",
+    privacyNote: "דיווח שולח ל־Warnly את הטקסט ואת שם המשתמש של הכותב, אם הוא זמין. שום דבר לא נשלח לאינסטגרם.",
     severityLine: (severityName) => `חומרה: ${severityName}`,
     mostSevereRule: "הכלל החמור ביותר",
     showAll: (total) => `הצגת הכול (${total})`, // PROPOSED

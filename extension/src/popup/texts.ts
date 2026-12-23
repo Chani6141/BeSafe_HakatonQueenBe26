@@ -82,7 +82,7 @@ const en: PopupTexts = {
     },
     {
       title: 'Only when you press "Report"',
-      body: "The text is sent to the Warnly server. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
+      body: "The text is sent to the Warnly server. The author's username is sent separately when available and is not saved. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
     },
     {
       title: "Warnly AI (optional)",
@@ -139,7 +139,7 @@ const he: PopupTexts = {
     },
     {
       title: 'רק כשלוחצים "דיווח"',
-      body: "הטקסט נשלח לשרת של Warnly. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
+      body: "הטקסט נשלח לשרת של Warnly. שם המשתמש של הכותב נשלח בנפרד אם הוא זמין ואינו נשמר. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
     },
     {
       title: "Warnly AI (אופציונלי)",

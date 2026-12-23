@@ -3,6 +3,9 @@ import cors from 'cors';
 import { config } from './config';
 import { checkDatabase, prisma } from './db';
 import { registerExtensionRoutes } from './extension';
+import { openAIModerator } from './ai/openai';
+import { localClassifier } from './ai/localClassifier';
+import { registerAnalysis } from './ai/routes';
 import { registerReports } from './reports';
 import { registerDashboard } from './dashboard';
 import { createAdminApi } from './admin/routes';
@@ -56,9 +59,21 @@ app.get('/health', async (req, res) => {
     });
 });
 
-export const { reloadRules } = registerExtensionRoutes(app, async (sql, params) =>
+const { reloadRules, getRules } = registerExtensionRoutes(app, async (sql, params) =>
     prisma.$queryRawUnsafe<unknown[]>(sql, ...params)
 );
+export { reloadRules };
+
+registerAnalysis(app, {
+    getRules,
+    classify: config.LOCAL_MODEL_ENABLED ? localClassifier : undefined,
+    moderate: config.AI_ENABLED && config.OPENAI_API_KEY ? openAIModerator(config.OPENAI_API_KEY) : undefined,
+    timeoutMs: config.AI_TIMEOUT_MS,
+    cacheTtlMs: config.AI_CACHE_TTL_SECONDS * 1000,
+    escalationThreshold: config.AI_ESCALATION_THRESHOLD,
+    requestsPerMinute: config.AI_REQUESTS_PER_MINUTE,
+    callsPerMinute: config.AI_CALLS_PER_MINUTE
+});
 
 registerReports(app, work => prisma.$transaction(tx =>
     work((sql, params) => tx.$queryRawUnsafe<unknown[]>(sql, ...params))

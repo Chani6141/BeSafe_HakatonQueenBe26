@@ -38,7 +38,7 @@ beforeEach(() => {
   sent = [];
 });
 
-it("sends the text only when asked, with the contract's 5 fields", async () => {
+it("sends text only on request and omits an unavailable author", async () => {
   const reports = reporter();
   expect(sent).toEqual([]);
 

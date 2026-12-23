@@ -78,7 +78,7 @@ not bring the reminder back. Closing the browser clears it.
 
 ### 4. The user presses Report
 
-1. The scanner sends `SEND_REPORT`. This is the only message with text from the page.
+1. After an explicit click, the scanner sends `SEND_REPORT` with the text and, when available, the author's bare `username`. A retry preserves the complete payload. The backend validates the optional handle in memory and excludes it from storage and logs.
 2. The service worker answers `{ ok: true }` only after the server confirmed.
 3. If it failed, the user may try again with the same `submissionId`, so the report is counted once.
 

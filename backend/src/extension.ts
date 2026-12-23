@@ -60,8 +60,10 @@ export function registerExtensionRoutes(app: Express, query: Query) {
         return loading;
     }
 
+    const getRules = () => cached ?? reloadRules();
+
     app.get('/rules', async (req, res) => {
-        const rules = await (cached ?? reloadRules());
+        const rules = await getRules();
         res.set('ETag', `"${rules.rulesVersion}"`);
         if (req.fresh) return res.status(304).end();
         res.json(rules);
@@ -79,5 +81,5 @@ export function registerExtensionRoutes(app: Express, query: Query) {
         res.status(204).end();
     });
 
-    return { reloadRules };
+    return { reloadRules, getRules };
 }

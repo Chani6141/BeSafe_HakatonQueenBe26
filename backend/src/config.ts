@@ -6,6 +6,15 @@ const envSchema = z.object({
 
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
 
+    OPENAI_API_KEY: z.string().trim().optional(),
+    LOCAL_MODEL_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
+    AI_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+    AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(5000),
+    AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(600).default(300),
+    AI_ESCALATION_THRESHOLD: z.coerce.number().positive().max(1).default(0.75),
+    AI_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().max(10000).default(60),
+    AI_CALLS_PER_MINUTE: z.coerce.number().int().positive().max(10000).default(120),
+
     DASHBOARD_ORIGIN: z.string().url().refine(value => {
         try {
             const url = new URL(value);
@@ -35,6 +44,10 @@ const envSchema = z.object({
     // Number of reverse proxies in front of the server (0 = none). The sign-in
     // limiter needs the real client address, so this must match the hosting setup.
     TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0)
+}).refine(env => !env.AI_ENABLED || !!env.OPENAI_API_KEY, {
+    path: ['OPENAI_API_KEY'], message: 'Required for OpenAI Moderation'
+}).refine(env => !env.AI_ENABLED || env.LOCAL_MODEL_ENABLED, {
+    path: ['LOCAL_MODEL_ENABLED'], message: 'Moderation requires the local classifier'
 });
 
 const result = envSchema.safeParse(process.env);

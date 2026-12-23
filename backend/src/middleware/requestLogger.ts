@@ -4,6 +4,7 @@ const methods = new Set(['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS', 'P
 const routes = new Set([
     '/health',
     '/rules',
+    '/analyze',
     '/events',
     '/reports',
     '/admin/session',

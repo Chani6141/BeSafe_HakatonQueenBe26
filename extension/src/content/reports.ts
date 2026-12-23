@@ -8,7 +8,8 @@
  */
 import type { ReportRequest } from "@besafe/shared";
 import type { ReportResult } from "../messages";
-import type { PageText } from "./pageTexts";
+import { withoutMentions, type PageText } from "./pageTexts";
+import { findReportUsername, readText } from "./selectors";
 import type { CheckedText } from "./resultMemory";
 
 /** The contract's limit for the text of a report, in characters as people count them. */
@@ -31,14 +32,22 @@ export function createReporter(sendReport: (report: ReportRequest) => Promise<Re
       if (!eventId || !result.matched) throw new Error("Nothing to report");
       if (reported.has(eventId)) return;
 
-      const report = failed.get(eventId) ?? {
-        submissionId: crypto.randomUUID(),
-        eventId,
-        source: item.source,
-        text: limitText(item.text),
-        matchedRuleIds: result.matchedRuleIds,
-      };
-      failed.set(eventId, report);
+      let report = failed.get(eventId);
+      if (!report) {
+        // Instagram may recycle an element between detection and the click.
+        const username = withoutMentions(readText(item.element)) === item.text
+          ? findReportUsername(item.element, item.badgeSpot, item.source)
+          : undefined;
+        report = {
+          submissionId: crypto.randomUUID(),
+          eventId,
+          source: item.source,
+          ...(username ? { username } : {}),
+          text: limitText(item.text),
+          matchedRuleIds: result.matchedRuleIds,
+        };
+        failed.set(eventId, report);
+      }
 
       const answer = await sendReport(report);
       if (!answer.ok) throw new Error("The report was not confirmed");
