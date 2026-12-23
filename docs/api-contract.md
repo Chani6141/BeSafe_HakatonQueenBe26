@@ -5,6 +5,38 @@
 
 The Chrome extension matches text locally. For example, a comment matching two rules produces one flag, two rule links and zero stored characters. If the reader presses Report, the same flag gains a masked excerpt and counts as one user report. An outgoing DM can trigger a warning but can never be reported.
 
+### T20 · AI contract v2 (draft pending Eden's privacy approval)
+
+These routes are proposals for T21–T24. Existing v1 routes remain unchanged. All bodies are strict JSON. See packages/shared/src/moderation.ts and docs/mocks for the schemas and synthetic examples.
+
+**POST /analyze** returns 200. Send one new post, comment or incoming DM on scan, or a nonempty DM draft after a 400 ms pause. Cancel stale drafts and deduplicate unchanged items. All four sources qualify without a local match. Send only source, text (1–5000 Unicode code points, nonblank) and languageHint (he or en). No author metadata, thread history or account identifiers. Mask personal details before transmission and again before provider calls. No content logging or persistent storage of analysis input. Confirm provider retention settings before rollout.
+
+- detection is null for a clean result. Otherwise return the primary category and severity from v1, explanation and unique matchedRuleIds from active rules. Verify rule membership server-side. Use the highest severity, giving self_harm priority whenever present.
+- guidance contains whatToDo and unique resourceIds from the closed catalog (eran, sahar, maor, police). Resolve contact details locally. Model prose must omit contact details. Each prose field is limited to 500 characters.
+- suggestedResponse is a string or null. For self_harm use supportive wording, include eran or sahar and always return null for suggestedResponse. For clean results both guidance and suggestedResponse are null.
+- severeSexualOffense is a boolean, true only for high severity sexual_content or grooming_signals. confidence is a number from 0 to 1. A clean result always has a false flag.
+- Invalid input returns 400. On timeout, rate limit, failure or invalid output keep local rules. Analysis itself creates no event or report. Keep v1 text-free events separate. Never submit dm_draft to /reports or /watchlist/incidents.
+
+### T20 · Automatic dashboard-only Watchlist (draft pending Eden's privacy approval)
+
+This revision supersedes all previous Watchlist proposals for T20–T25. The backend automatically adds or updates internal AI flags without administrator approval. Only authorized dashboard staff see them. The extension submits incidents only. No list download, membership lookup, synchronization, account warning or account enforcement. Ordinary content warnings and v1 routes remain unchanged.
+
+**POST /watchlist/incidents** accepts the analysis request fields plus eventId and username (1–30 ASCII letters, digits, periods or underscores). Submit only after a severe sexual offense signal on incoming DMs, posts or comments. Never submit drafts. Require TLS, a revocable short-lived credential scoped to watchlist:incident, enrollment and network rate limits, and replay protection. Reject malformed input, client verdicts and extra fields. Check event and source and independently reanalyze masked text without the username. Return 204 for processed submissions regardless of inclusion, without membership information.
+
+**Automatic intake** requires severeSexualOffense true and final server confidence of at least 0.75. Escalate uncertain classifications for deeper analysis before intake. Failed or ineligible analyses create no entry. The following provisional bands use unrounded scores and require calibration.
+
+- From 0.75 to below 0.90, suspected.
+- From 0.90 to below 0.95, high_risk.
+- From 0.95 through 1, critical.
+
+Group observations by lowercase reported username. Deduplicate event IDs and repeated submissions of the same message. Count independent retained incidents once each. Use their maximum confidence for riskLevel and recompute on expiry or correction. Repetition can raise review priority only. Names can be reassigned and client DOM can be forged. Every row must show AI suspicion and unverified authorship. Confidence describes content only. Never infer identity or move history to another handle.
+
+**GET /admin/watchlist** returns 200 with up to 20 active entries and nextCursor (opaque Id or null). Optional cursor is reviewer-bound. Each entry includes id, username, classificationSource fixed to ai, attributionStatus fixed to unverified, riskLevel, confidence, incidentCount, firstSeen and lastSeen (UTC), and latest maskedExcerpt. No approval status or bulk export.
+
+**PATCH /admin/watchlist** accepts id and action (dismiss or remove), returning 204. Optional dismissal hides a false positive and prevents replay of dismissed evidence. Only new qualifying evidence may create a fresh flag. Remove deletes the entry and its evidence. No confirm action. Require a dashboard session and case authorization on both admin routes. Return 401 for missing authentication, 403 for denied access and 404 for unknown IDs.
+
+**Privacy** excludes raw text and usernames from logs and telemetry. Store only the reported handle, masked evidence, event reference, source, verdict, timestamps and minimal deduplication and correction data. Expire each incident and related data within 30 days and delete empty entries. Approval of unverified handle retention and credential provisioning are rollout prerequisites. Use synthetic data until then.
+
 ## 1. Route map
 
 Paths are relative to the configured backend origin. v1 is the document version. No path prefix is required. The previous scan prototype is outside v1.

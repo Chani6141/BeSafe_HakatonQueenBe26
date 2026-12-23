@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "entry_1",
+      "username": "example_test",
+      "classificationSource": "ai",
+      "attributionStatus": "unverified",
+      "riskLevel": "critical",
+      "confidence": 0.97,
+      "incidentCount": 1,
+      "firstSeen": "2026-12-23T10:00:00Z",
+      "lastSeen": "2026-12-23T10:00:00Z",
+      "maskedExcerpt": "[masked]"
+    }
+  ],
+  "nextCursor": null
+}
