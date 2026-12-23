@@ -1,0 +1,17 @@
+{
+  "detection": {
+    "category": "harassment",
+    "severity": "medium",
+    "explanation": "This encourages exclusion.",
+    "matchedRuleIds": [
+      "harassment_001"
+    ]
+  },
+  "guidance": {
+    "whatToDo": "Consider muting this thread.",
+    "resourceIds": []
+  },
+  "suggestedResponse": "Please include everyone.",
+  "severeSexualOffense": false,
+  "confidence": 0.92
+}

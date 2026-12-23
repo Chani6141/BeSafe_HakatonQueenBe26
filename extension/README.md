@@ -117,12 +117,12 @@ Behaviour worth knowing:
 
 ## Mocks in the Playground
 
-`playground/officialMocks.ts` classifies each of the 16 files in `docs/mocks`
+`playground/officialMocks.ts` classifies every JSON file in `docs/mocks`
 (`src/ui/contract/officialMocks.test.ts` fails if one is added without being classified).
 The rule data, the sample draft texts, the report confirmation and the failure response drive
-the Playground. The backend and admin mocks are HTTP bodies with no UI state, so they are
-classified with the reason instead of being rendered. Production code in `src/` never imports
-the mocks or the Playground.
+the Playground. The coverage map explains why outgoing requests, draft AI analysis examples
+and dashboard mocks stay outside the gallery. Production code in `src/` never imports the
+mocks or the Playground.
 
 ## Verification status and limitations
 
