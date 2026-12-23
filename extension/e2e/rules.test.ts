@@ -20,7 +20,6 @@ test("after install it is off and sends nothing", async ({ extension, server }) 
     online: null,
     rulesVersion: null,
     rulesCheckedAt: null,
-    aiEnabled: false,
   });
   expect(await extension.send({ type: "GET_RULES" })).toEqual({ status: "off" });
 
