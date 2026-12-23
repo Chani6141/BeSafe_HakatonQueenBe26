@@ -12,6 +12,8 @@ import { createAdminApi } from './admin/routes';
 import { ApiError, errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
 
+import { registerWatchlist } from './watchlist';
+
 const app = express();
 
 // Behind a hosting proxy the client address is only correct if we say how many proxies to trust.
@@ -64,7 +66,7 @@ const { reloadRules, getRules } = registerExtensionRoutes(app, async (sql, param
 );
 export { reloadRules };
 
-registerAnalysis(app, {
+const analyze = registerAnalysis(app, {
     getRules,
     classify: config.LOCAL_MODEL_ENABLED ? localClassifier : undefined,
     moderate: config.AI_ENABLED && config.OPENAI_API_KEY ? openAIModerator(config.OPENAI_API_KEY) : undefined,
@@ -80,6 +82,22 @@ registerReports(app, work => prisma.$transaction(tx =>
 ));
 
 admin.routes(app);
+
+
+registerWatchlist(app, {
+    enabled: process.env.WATCHLIST_ENABLED === 'true',
+    secret: config.SESSION_SECRET,
+    query: (sql, params) => prisma.$queryRawUnsafe<unknown[]>(sql, ...params),
+    transaction: work => prisma.$transaction(tx =>
+        work((sql, params) => tx.$queryRawUnsafe<unknown[]>(sql, ...params))
+    ),
+    async analyze(input) {
+        const rules = await getRules();
+        const verdict = await analyze(input, rules, true);
+        return (await getRules()).rulesVersion === rules.rulesVersion
+            ? verdict : { severeSexualOffense: false, confidence: 0 };
+    }
+});
 
 // The built dashboard under /app (only when admin-ui/dist exists). Nothing above it changes.
 registerDashboard(app);

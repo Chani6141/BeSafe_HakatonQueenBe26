@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
 
 // A session is a stateless signed ticket: "v1.<expires, whole seconds>.<signature>".
 // The signature is an HMAC-SHA256 of the first two parts with SESSION_SECRET, so the
@@ -8,7 +8,7 @@ export const SESSION_COOKIE = 'besafe_session';
 
 const VERSION = 'v1';
 const CONTEXT = 'besafe-admin-session:';
-const TICKET = /^v1\.(\d{1,12})\.([A-Za-z0-9_-]{43})$/;
+const TICKET = /^v1\.(\d{1,12})(?:\.([a-f0-9-]{36}))?\.([A-Za-z0-9_-]{43})$/;
 const ATTRIBUTES = 'Path=/admin; HttpOnly; Secure; SameSite=Lax';
 
 export interface SessionOptions {
@@ -24,7 +24,7 @@ export function createSessions({ secret, ttlSeconds, now }: SessionOptions) {
     // Expiry moment and signature are both fixed by the server at sign-in.
     function issue(): string {
         const expires = Math.floor(now() / 1000) + ttlSeconds;
-        const payload = `${VERSION}.${expires}`;
+        const payload = `${VERSION}.${expires}` + (process.env.WATCHLIST_ENABLED === 'true' ? '.' + randomUUID() : '');
         const token = `${payload}.${sign(payload).toString('base64url')}`;
 
         return [
@@ -59,8 +59,8 @@ export function createSessions({ secret, ttlSeconds, now }: SessionOptions) {
         if (!match) return false;
 
         const expires = Number(match[1]);
-        const signature = Buffer.from(match[2], 'base64url');
-        const expected = sign(`${VERSION}.${expires}`);
+        const signature = Buffer.from(match[3], 'base64url');
+        const expected = sign(`${VERSION}.${expires}` + (match[2] ? '.' + match[2] : ''));
         // 43 base64url characters always decode to 32 bytes, as the HMAC does.
         if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) return false;
 
