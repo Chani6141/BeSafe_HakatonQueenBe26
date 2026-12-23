@@ -5,13 +5,12 @@
  *   start, off     after OFF_REMINDER_DELAY_MS, OFF_REMINDER -> maybe remind that protection is off
  *   rules change   RULES_CHANGED from the service worker -> the same, without a page refresh
  *   a detection    MATCH_EVENT (metadata only)
- *   Report         SEND_REPORT (carries text, only after the user pressed Report)
- *   Warnly AI      ANALYZE (carries text, only after the user turned Warnly AI on and opened the
- *                  explanation of one flagged item; never while scanning, never for drafts)
+ *   Report         SEND_REPORT (with text, only when she presses Report)
+ *   AI mode (T22)  ANALYZE for each new text and draft, REPORT_INCIDENT on grooming signals or unwanted sexual content
  */
-import type { EventRequest } from "@besafe/shared";
+import type { EventRequest, Source } from "@besafe/shared";
+import { detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
 import type { BackgroundMessage, ResponseTo, RulesState } from "../messages";
-import { createAnalyzer } from "./analysis";
 import { createDraftChecker } from "./draftChecker";
 import { createReporter } from "./reports";
 import { createOffReminder, createRulesNotice } from "./rulesNotice";
@@ -39,15 +38,24 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
     runtime.send({ type: "MATCH_EVENT", event }).catch(() => {});
   };
 
-  const analyzer = createAnalyzer((analysis) => runtime.send({ type: "ANALYZE", analysis }));
+  // A failure is "no verdict": the rules decide, as without AI.
+  const analyze = (text: string, source: Source) =>
+    runtime
+      .send({ type: "ANALYZE", analysis: { source, text, languageHint: detectLanguage(normalize(text)) } })
+      .then((outcome) => (outcome?.status === "ok" ? outcome.analysis : null))
+      .catch(() => null);
+
   const scanner = createScanner({
     doc,
     getPath,
     sendEvent,
     reports: createReporter((report) => runtime.send({ type: "SEND_REPORT", report })),
-    analyzer,
+    analyze,
+    sendIncident: (incident) => {
+      runtime.send({ type: "REPORT_INCIDENT", incident }).catch(() => {});
+    },
   });
-  const drafts = createDraftChecker({ doc, sendEvent });
+  const drafts = createDraftChecker({ doc, sendEvent, analyze: (text) => analyze(text, "dm_draft") });
   const notice = createRulesNotice(doc, async () => {
     await runtime.send({ type: "REFRESH_RULES" });
     apply(await runtime.send({ type: "GET_RULES" }));
@@ -66,14 +74,12 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
 
   function apply(state: RulesState): void {
     changes += 1;
-    // Rules, protection or settings changed: no old Warnly AI answer or request may be reused.
-    analyzer.reset();
     status = state.status;
     if (state.status !== "off") offReminder.hide();
     if (state.status === "ready") {
       notice.hide();
-      scanner.setRules({ version: state.rulesVersion, items: state.rules });
-      drafts.setRules({ items: state.rules });
+      scanner.setRules({ version: state.rulesVersion, items: state.rules, ai: state.ai });
+      drafts.setRules({ items: state.rules, ai: state.ai });
       return;
     }
     // Off, or no rules: nothing is checked and nothing is on the page. Instagram works as usual.

@@ -94,6 +94,7 @@ through the service worker.
 | "What is the status?" | `GET_STATUS` | On or off, connected or not, and when the rules were last checked (`ExtensionStatus`) |
 | "Turn protection on" or "Turn it off" | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
 | "Are there new rules?" Sent by itself when the popup opens and protection is on | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
+| "Turn Warnly AI on" or "off" | `SET_AI_ENABLED` with `aiEnabled` | The new status (`ExtensionStatus`) |
 
 **Scanner and service worker** (the scanner's side is in `src/content/contentScript.ts`)
 
@@ -105,13 +106,17 @@ through the service worker.
 | "There are no rules, try again" when the user presses retry in the page | `REFRESH_RULES` | The status after the check (`ExtensionStatus`) |
 | "Protection is off. May I remind the user?" | `OFF_REMINDER` | Yes once until the browser closes, otherwise no (`boolean`) |
 | "Turn protection on" when the user presses it in the reminder | `SET_ENABLED` with `enabled` | The new status (`ExtensionStatus`) |
+| AI mode: "What is this text?" (every new text, and the draft after a pause) | `ANALYZE` with `analysis` | `ok` with the server AI's answer, or `off` / `unavailable`: use the rules (`AiOutcome`). See [ai-mode.md](ai-mode.md) |
+| AI mode: "The server AI found grooming signals or unwanted sexual content" | `REPORT_INCIDENT` with `incident` (text and username) | "Got it" (`null`) |
+| "Turn Warnly AI on or off" from the popup switch | `SET_AI_ENABLED` with `aiEnabled` | The new status (`ExtensionStatus`) |
 
 **The other direction:** the service worker tells the scanner "something changed" with `RULES_CHANGED`. The message
 already has the new `state` (a `RulesState`), so the scanner does not need to ask again. There is no answer.
 
 - **`RulesState`**: may the scanner scan? `ready` (with the rules), `off`, or `unavailable` (no copy and no server:
   show a notice with retry).
-- **`ExtensionStatus`**: what the popup shows: `enabled`, `online`, `rulesVersion`, `rulesCheckedAt`.
+- **`ExtensionStatus`**: what the popup shows: `enabled`, `aiEnabled`, `online`, `rulesVersion`, `rulesCheckedAt`.
+- **`RulesState`** `ready` also has `ai`: AI mode is on.
 - **`ReportResult`**: `ok` is true only after the server confirmed.
 
 Send a message with `sendToBackground({ type: "GET_RULES" })`. TypeScript knows which answer belongs to it.
@@ -125,7 +130,7 @@ Send a message with `sendToBackground({ type: "GET_RULES" })`. TypeScript knows 
 | `index.ts` | The entry point. Connects Chrome's events (install, start, timer, message) to `worker.ts` |
 | `worker.ts` | The decisions: answers every message, refreshes the rules, turns on and off |
 | `events.ts` | The list of waiting events: sends them one by one and keeps those that failed |
-| `api.ts` | The three requests to the server, with a time limit, and which failures are worth another try |
+| `api.ts` | The requests to the server (rules, events, reports, and in AI mode `/analyze` and `/watchlist/incidents`, masked first), with a time limit, and which failures are worth another try. See [ai-mode.md](ai-mode.md) |
 | `validate.ts` | Checks that the server's answer has the right format before it is used |
 | `mockApi.ts` | Replaces `api.ts` in a mock build: answers from `docs/mocks` |
 | `storage.ts` | Reads and writes what is saved in the browser |
@@ -153,17 +158,18 @@ Send a message with `sendToBackground({ type: "GET_RULES" })`. TypeScript knows 
 
 | What | Where | Until |
 | --- | --- | --- |
-| On or off, the rules, and if the server was reached | `chrome.storage.local` | The extension is removed |
+| On or off, Warnly AI on or off, the rules, and if the server was reached | `chrome.storage.local` | The extension is removed |
 | Events that wait to be sent (no text) | `chrome.storage.session`, in memory only | The browser closes |
 | If the "protection is off" reminder was shown, or the user turned protection off | `chrome.storage.session` | The browser closes |
-| The text of a report | Nowhere | – |
+| The text of a report, an analysis or an incident | Nowhere | – |
 
 Chrome stops the service worker after about 30 seconds without work and starts it again when needed. That is why
 nothing important is kept in ordinary variables.
 
 ## Rules to keep when changing the code
 
-- Only `SEND_REPORT` may carry text from the page, and only after the user pressed Report.
+- Only `SEND_REPORT` may carry text from the page to the server, and only after the user pressed Report. AI mode
+  adds `ANALYZE` and `REPORT_INCIDENT`: masked first, and see the rules in [ai-mode.md](ai-mode.md).
 - Every detection gets a new `eventId`. Sending it again uses the same `eventId` and data.
 - The privacy text in `texts.ts` must match what the system really does. In a report only phone numbers, emails
   and @usernames are replaced (the design also says links and addresses, and that is not correct).

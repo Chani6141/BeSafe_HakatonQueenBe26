@@ -36,7 +36,7 @@ describe("Watchlist page", () => {
     expect(kpi.closest("section")).toHaveTextContent("23");
     expect(screen.queryByText(/could be loaded/)).toBeNull(); // complete: no partial note
     const incidents = demoWatchlistEntries.reduce((sum, entry) => sum + entry.incidentCount, 0);
-    expect(screen.getByText("Retained severe incidents").closest("section")).toHaveTextContent(String(incidents));
+    expect(screen.getByText("Retained incidents").closest("section")).toHaveTextContent(String(incidents));
   });
 
   it("switches views, keeps the view in the address and the reload keeps Accounts", async () => {

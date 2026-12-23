@@ -6,16 +6,22 @@
  *   popup (T12) ──────────┘
  *   content script (T11) <─ RulesChangedMessage ── service worker (T12)
  *
- * Privacy: SEND_REPORT and ANALYZE are the only messages that carry text from the page. SEND_REPORT is
- * sent only when the user presses Report; ANALYZE only when the user turned Warnly AI on and opened the
- * explanation of one flagged item.
+ * Privacy: three messages carry text from the page. SEND_REPORT, only when the user presses Report.
+ * ANALYZE and REPORT_INCIDENT, only in AI mode (T22): the service worker masks phone numbers, emails
+ * and @usernames, sends the text to the server and forgets it.
  */
-import type { AnalyzeRequest, AnalyzeResponse, EventRequest, ReportRequest, Rule } from "@besafe/shared";
+import type { AnalyzeRequest, AnalyzeResponse, EventRequest, ReportRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
 
 /** What the content script needs to know before it scans. */
 export type RulesState =
   /** Scan with these rules. Compile again when rulesVersion changes. */
-  | { status: "ready"; rulesVersion: number; rules: Rule[] }
+  | {
+      status: "ready";
+      rulesVersion: number;
+      rules: Rule[];
+      /** AI mode (T22): the AI decides, and the rules are the fallback when it has no answer. */
+      ai: boolean;
+    }
   /** The user turned the extension off: do not scan, and remove what is on the page. */
   | { status: "off" }
   /** There is no copy of the rules and the server did not answer: show a notice with retry. */
@@ -33,13 +39,17 @@ export interface ExtensionStatus {
   aiEnabled: boolean;
 }
 
-/** The answer to ANALYZE: what the popover shows in its Warnly AI block. */
+/**
+ * The answer to ANALYZE. Only "ok" is an AI answer: with "off" or "unavailable" the page uses the rules.
+ * A server answer with confidence 0 is the server's own rules fallback (contract T21), not an AI
+ * answer, so the service worker turns it into "unavailable".
+ */
 export type AiOutcome =
-  /** The server analyzed the text (contract T20, POST /analyze). */
+  /** The AI analyzed the text (contract T20/T21, POST /analyze). */
   | { status: "ok"; analysis: AnalyzeResponse }
-  /** Warnly AI is off, or protection is off: nothing is sent and the popover shows no AI block. */
+  /** Warnly AI is off, or protection is off: nothing is sent. */
   | { status: "off" }
-  /** Timeout, no connection, rate limit, server error or an invalid answer: the block offers "Try again". */
+  /** Timeout, no connection, rate limit, server error, an invalid answer or no AI verdict. */
   | { status: "unavailable" };
 
 /** `ok: false` means the server did not confirm the report, so the user may try again. */
@@ -56,11 +66,19 @@ interface BackgroundMessages {
   MATCH_EVENT: { request: { event: EventRequest }; response: null };
   /** To try again, send the same report with the same submissionId. */
   SEND_REPORT: { request: { report: ReportRequest }; response: ReportResult };
+  /**
+   * AI mode (T22): the server AI found grooming signals or unwanted sexual content (confidence 0.75 or more) in a text someone else wrote. Sent at once,
+   * with the sender's username, for the watchlist. Never for a draft.
+   */
+  REPORT_INCIDENT: { request: { incident: WatchlistIncidentRequest }; response: null };
   GET_STATUS: { request: object; response: ExtensionStatus };
   SET_ENABLED: { request: { enabled: boolean }; response: ExtensionStatus };
   /** The Warnly AI switch of the popup. */
   SET_AI_ENABLED: { request: { aiEnabled: boolean }; response: ExtensionStatus };
-  /** Sent when the reader opens the explanation of one flagged item and Warnly AI is on. Carries text. */
+  /**
+   * AI mode (T22): every new text (and a draft after a typing pause) while Warnly AI is on. Carries
+   * text. The AI's answer alone decides the badge; without an answer the page uses the rules.
+   */
   ANALYZE: { request: { analysis: AnalyzeRequest }; response: AiOutcome };
   /**
    * Asked by an Instagram page that opened while the extension is off: may it remind the user?

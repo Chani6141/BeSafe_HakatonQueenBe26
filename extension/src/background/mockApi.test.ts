@@ -14,7 +14,7 @@ describe("mockApi.analyze", () => {
     });
   });
 
-  it("rejects a draft", async () => {
-    await expect(mockApi.analyze({ source: "dm_draft", text: "hello", languageHint: "en" })).rejects.toMatchObject({ name: "ApiError", status: 400 });
+  it("answers a draft too (T22)", async () => {
+    await expect(mockApi.analyze({ source: "dm_draft", text: "hello", languageHint: "en" })).resolves.toMatchObject({ confidence: expect.any(Number) });
   });
 });

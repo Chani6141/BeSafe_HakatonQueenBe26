@@ -11,9 +11,9 @@ export const mockApi: Api = {
   },
   async sendEvent() {},
   async sendReport() {},
-  async analyze({ source, text }) {
-    if (source === "dm_draft") throw new ApiError(400, "/analyze: drafts are never sent");
+  async analyze({ text }) {
     if (text.trim() === "") throw new ApiError(400, "/analyze: blank text");
     return analysis as AnalyzeResponse;
   },
+  async reportIncident() {},
 };

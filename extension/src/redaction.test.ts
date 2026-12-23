@@ -1,15 +1,13 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { MASK, redactPersonalInfo } from "./redaction";
+import * as shared from "../../packages/shared/src/redaction";
+import { MASK, redactPersonalInfo, redactWithFocus } from "./redaction";
 
-const norm = (s: string) => s.replace(/\r\n/g, "\n");
-
-describe("redaction (copy of backend/src/redaction.ts)", () => {
-  it("stays identical to the backend helper, so both sides mask the same way", () => {
-    const backend = norm(readFileSync(resolve(__dirname, "../../backend/src/redaction.ts"), "utf8"));
-    const local = norm(readFileSync(resolve(__dirname, "redaction.ts"), "utf8"));
-    expect(local).toBe(backend);
+describe("redaction (the shared code of packages/shared/src/redaction.ts)", () => {
+  it("is the same code the backend runs, so both sides mask the same way", () => {
+    // backend/src/redaction.ts re-exports the same module.
+    expect(redactPersonalInfo).toBe(shared.redactPersonalInfo);
+    expect(redactWithFocus).toBe(shared.redactWithFocus);
+    expect(MASK).toBe(shared.MASK);
   });
 
   it("masks emails, phone numbers and @usernames, also in Hebrew and RTL text", () => {

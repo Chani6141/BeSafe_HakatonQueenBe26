@@ -28,8 +28,14 @@ import type { Category, Language, Severity } from "../contract/types";
  * categories are tracked separately in HEBREW_CATEGORIES_PROPOSED.
  */
 export const PROPOSED_MESSAGES: Record<Language, readonly string[]> = {
-  en: ["popover.showLess", "composer.hideSuggestions", "composer.copyFailed", "support.badgeAria"],
-  he: ["popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed"],
+  en: [
+    "popover.showLess", "composer.hideSuggestions", "composer.copyFailed", "support.badgeAria",
+    "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
+  ],
+  he: [
+    "popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed",
+    "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
+  ],
 };
 
 export interface SeverityMessages {
@@ -65,6 +71,10 @@ export interface Messages {
     checking: string;
     unavailable: string;
     tryAgain: string;
+    /** T22: grooming signals or unwanted sexual content, above the Report button. */
+    stronglyRecommend: string;
+    /** T22: replaces popover.privacyNote when the report carries the sender's username. */
+    privacyNoteWithUsername: string;
   };
   report: {
     default: string;
@@ -154,7 +164,7 @@ const en: Messages = {
     heading: "Why was this flagged?",
     close: "Close",
     privacyNote:
-      "Reporting sends the text and the author's username, when available, to Warnly. Nothing is sent to Instagram.",
+      "Reports go only to the Warnly team, with no usernames. Nothing is sent to Instagram.",
     severityLine: (severityName) => `Severity: ${severityName}`,
     mostSevereRule: "the most severe rule",
     showAll: (total) => `Show all (${total})`, // required by T13 and the Product Spec: approved
@@ -167,6 +177,9 @@ const en: Messages = {
     checking: "Warnly AI is checking the context…",
     unavailable: "Context analysis isn't available right now. The explanation above still applies.",
     tryAgain: "Try again",
+    stronglyRecommend: "We strongly recommend reporting this", // PROPOSED
+    privacyNoteWithUsername:
+      "This report goes only to the Warnly team, with the sender's username so the team can act. Nothing is sent to Instagram.", // PROPOSED
   },
   report: {
     default: "Report to the Warnly team",
@@ -264,7 +277,7 @@ const he: Messages = {
     dialogLabel: "למה זה סומן",
     heading: "למה זה סומן?",
     close: "סגירה",
-    privacyNote: "דיווח שולח ל־Warnly את הטקסט ואת שם המשתמש של הכותב, אם הוא זמין. שום דבר לא נשלח לאינסטגרם.",
+    privacyNote: "הדיווח נשלח רק לצוות Warnly, בלי שמות משתמש. שום דבר לא נשלח לאינסטגרם.",
     severityLine: (severityName) => `חומרה: ${severityName}`,
     mostSevereRule: "הכלל החמור ביותר",
     showAll: (total) => `הצגת הכול (${total})`, // PROPOSED
@@ -277,6 +290,9 @@ const he: Messages = {
     checking: "Warnly AI בודק את ההקשר…",
     unavailable: "ניתוח ההקשר לא זמין כרגע. ההסבר שלמעלה עדיין נכון.",
     tryAgain: "לנסות שוב",
+    stronglyRecommend: "אנחנו ממליצים מאוד לדווח על זה", // PROPOSED
+    privacyNoteWithUsername:
+      "הדיווח נשלח רק לצוות Warnly, עם שם המשתמש של השולח כדי שהצוות יוכל לטפל. שום דבר לא נשלח לאינסטגרם.", // PROPOSED
   },
   report: {
     default: "דיווח לצוות Warnly",

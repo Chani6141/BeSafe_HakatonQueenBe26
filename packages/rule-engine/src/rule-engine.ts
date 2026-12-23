@@ -85,9 +85,33 @@ export function matchText(
   source: Source,
 ): MatchResult {
   const clean = normalize(text);
-  const lang = detectLanguage(clean);
-  const matched = compiledRules
-    .filter(rule => rule.patterns.some(p => p.test(clean)))
+  return resultFor(
+    compiledRules.filter(rule => rule.patterns.some(p => p.test(clean))),
+    detectLanguage(clean),
+    source,
+  );
+}
+
+/**
+ * The result for rules that were found some other way (T22: the AI names the rules by id).
+ * Ids that are not in the rules are skipped. Same order and grouping as matchText.
+ */
+export function resultForRuleIds(
+  ruleIds: readonly string[],
+  text: string,
+  compiledRules: readonly CompiledRule[],
+  source: Source,
+): MatchResult {
+  const ids = new Set(ruleIds);
+  return resultFor(
+    compiledRules.filter(rule => ids.has(rule.ruleId)),
+    detectLanguage(normalize(text)),
+    source,
+  );
+}
+
+function resultFor(found: readonly CompiledRule[], lang: Language, source: Source): MatchResult {
+  const matched = [...found]
     .sort((a, b) => (ORDER[b.severity] ?? 0) - (ORDER[a.severity] ?? 0) || a.order - b.order);
   const top = matched[0];
   // Group for the UI without changing the ranking used for reports.

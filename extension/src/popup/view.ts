@@ -110,7 +110,8 @@ export function render(state: PopupState, language: Language): void {
     status,
     scope,
     isOffline ? texts.offlineTitle : activity,
-    state.status ? (state.status.aiEnabled ? texts.aiOn : texts.aiOff) : "",
+    // AI runs only while protection is on too.
+    state.status ? (state.status.enabled && state.status.aiEnabled ? texts.aiOn : texts.aiOff) : "",
     state.failed ? texts.actionFailed : "",
   ]);
 }

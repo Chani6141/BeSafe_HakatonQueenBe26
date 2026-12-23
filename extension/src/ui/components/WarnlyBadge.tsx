@@ -14,6 +14,9 @@ export interface WarnlyBadgeProps {
   onReport?: () => Promise<void>;
   /** Warnly AI: see BadgeHandlers.onAnalyze. Omitted = the popover has no AI block. */
   onAnalyze?: () => Promise<AiOutcome>;
+  /** T22: see BadgeHandlers.stronglyRecommendReport. */
+  stronglyRecommendReport?: boolean;
+  reportWithUsername?: boolean;
 }
 
 const NOTHING_TO_REPORT = async () => {};
@@ -23,7 +26,7 @@ const NOTHING_TO_REPORT = async () => {};
  * It owns the open/closed state, so the badge (aria-expanded) and the popover cannot disagree,
  * and the reporting state, so it survives the popover closing while a report is in flight.
  */
-export function WarnlyBadge({ view, onReport, onAnalyze }: WarnlyBadgeProps) {
+export function WarnlyBadge({ view, onReport, onAnalyze, stronglyRecommendReport, reportWithUsername }: WarnlyBadgeProps) {
   const reportButtonRef = useRef<HTMLButtonElement | null>(null);
   const badgeRef = useRef<HTMLButtonElement | null>(null);
   const { status, report } = useReport({
@@ -72,6 +75,8 @@ export function WarnlyBadge({ view, onReport, onAnalyze }: WarnlyBadgeProps) {
           anchor={anchor}
           onClose={close}
           onAnalyze={onAnalyze}
+          stronglyRecommendReport={stronglyRecommendReport}
+          reportWithUsername={reportWithUsername}
           report={
             onReport || view.alreadyReported
               ? { status, onReport: () => void report(), buttonRef: reportButtonRef }

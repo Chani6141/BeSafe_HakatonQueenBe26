@@ -46,6 +46,10 @@ export interface ExplanationPopoverProps {
   report?: { status: ReportStatus; onReport: () => void; buttonRef?: Ref<HTMLButtonElement> };
   /** Warnly AI: see BadgeHandlers.onAnalyze. Omitted = no AI block and no request. */
   onAnalyze?: () => Promise<AiOutcome>;
+  /** T22: see BadgeHandlers.stronglyRecommendReport. */
+  stronglyRecommendReport?: boolean;
+  /** T22: the report carries the sender's username: the privacy note says so. */
+  reportWithUsername?: boolean;
 }
 
 /**
@@ -63,7 +67,7 @@ export interface ExplanationPopoverProps {
 const supportsPopoverApi = () =>
   typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
 
-export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyze }: ExplanationPopoverProps) {
+export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyze, stronglyRecommendReport, reportWithUsername }: ExplanationPopoverProps) {
   const messages = getMessages(view.language);
   const ref = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -319,6 +323,14 @@ export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyz
 
           <AiInsight state={ai.state} language={view.language} onRetry={ai.retry} />
 
+          {/* Shown also when there is no Report button, so the severe warning is never hidden. */}
+          {stronglyRecommendReport && (
+            <div className="popover__strong" role="note">
+              <OctagonAlertIcon />
+              <span>{messages.ai.stronglyRecommend}</span>
+            </div>
+          )}
+
           {report && (
             <>
               <ReportButton
@@ -327,7 +339,9 @@ export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyz
                 onReport={report.onReport}
                 buttonRef={report.buttonRef}
               />
-              <div className="popover__note">{messages.popover.privacyNote}</div>
+              <div className="popover__note">
+                {reportWithUsername ? messages.ai.privacyNoteWithUsername : messages.popover.privacyNote}
+              </div>
         </>
       )}
         </>

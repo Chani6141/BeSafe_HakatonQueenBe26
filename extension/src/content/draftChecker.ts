@@ -12,8 +12,10 @@
  *   December 2026). The dashboard keeps the label "DM draft" (טיוטת הודעה) and explains next to
  *   the "Source" column that it is text she wrote in a DM or a comment.
  */
-import type { EventRequest, Rule } from "@besafe/shared";
+import type { EventRequest, MatchResult, Rule } from "@besafe/shared";
 import { compileRules, matchText } from "../../../packages/rule-engine/src/rule-engine";
+import type { AnalyzeResponse as AiVerdict } from "@besafe/shared";
+import { resultOfVerdict } from "./aiResult";
 import { renderComposerWarning, type ComposerWarningHandle } from "../ui/renderComposerWarning";
 import { createDraftBubble, type DraftBubble } from "./draftBubble";
 import { withoutMentions } from "./pageTexts";
@@ -33,6 +35,11 @@ const DRAFT_BOXES = `${SELECTORS.dmComposer}, ${SELECTORS.commentComposer}`;
 export interface DraftCheckerOptions {
   doc: Document;
   sendEvent: (event: EventRequest) => void;
+  /**
+   * AI mode (T22): the AI's verdict on a draft, or null when there is none (then the rules
+   * decide). Its safer reply comes first among the texts to copy.
+   */
+  analyze?: (text: string) => Promise<AiVerdict | null>;
 }
 
 interface FoundDraft {
@@ -84,8 +91,11 @@ export function newWords(text: string, published: string): string {
   return added.join(" ");
 }
 
-export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
+export function createDraftChecker({ doc, sendEvent, analyze }: DraftCheckerOptions) {
   let compiled: ReturnType<typeof compileRules> | null = null;
+  let aiMode = false;
+  /** Grows with every check, so an AI answer for an older text is thrown away. */
+  let checks = 0;
   let draft: Draft | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -102,6 +112,12 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
   };
 
   function waitForPause(): void {
+    // AI mode: the text changed, so an answer still on its way is for an old text.
+    // Forget the checked text too: typing back to it must ask again, not wait for the dropped answer.
+    if (aiMode && draft && findDraft()?.text !== draft.checkedText) {
+      checks += 1;
+      draft.checkedText = null;
+    }
     removeWarningIfFixed();
     if (timer !== null) clearTimeout(timer);
     timer = setTimeout(() => {
@@ -161,8 +177,29 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
       return;
     }
 
-    const result = matchText(textToCheck(found.text), compiled, "dm_draft");
-    if (result.matched) {
+    const text = textToCheck(found.text);
+    const check = (checks += 1);
+    if (!aiMode) {
+      show(found, matchText(text, compiled, "dm_draft"));
+      return;
+    }
+    // The warning waits for the AI. A newer check, or the end of AI mode, makes this answer old.
+    const rules = compiled;
+    const ask = analyze ?? (async () => null);
+    ask(text).then(
+      (verdict) => {
+        if (check !== checks || !aiMode || compiled !== rules || !draft) return;
+        show(found, verdict ? resultOfVerdict(verdict, text, rules, "dm_draft").result : matchText(text, rules, "dm_draft"));
+      },
+      () => {
+        if (check === checks && aiMode && compiled === rules && draft) show(found, matchText(text, rules, "dm_draft"));
+      },
+    );
+  }
+
+  function show(found: FoundDraft, result: MatchResult): void {
+    if (!draft) return;
+    if (result.matched && result.matchedRuleIds.length > 0) {
       const ruleGroup = result.matchedRuleIds.join(" ");
       if (!draft.eventIds.has(ruleGroup)) {
         const eventId = crypto.randomUUID();
@@ -214,7 +251,11 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
   function removeWarningIfFixed(): void {
     if (!draft?.warning || !compiled) return;
     const found = findDraft();
-    if (found?.text && matchText(textToCheck(found.text), compiled, "dm_draft").matched) return;
+    if (aiMode) {
+      // AI mode: a changed text is a new text for the AI, so the old warning goes, and the
+      // pause brings the AI's answer for the new one.
+      if (found?.text === draft.checkedText) return;
+    } else if (found?.text && matchText(textToCheck(found.text), compiled, "dm_draft").matched) return;
     removeWarning();
     // Check the next text again, even if it is the one checked before: an undo within the pause
     // brings the bad word back, and the warning must come back too (Amit's review).
@@ -237,9 +278,10 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
 
   return {
     /** Check drafts with these rules from now on. Null stops and removes the warning. */
-    setRules(next: { items: Rule[] } | null): void {
+    setRules(next: { items: Rule[]; ai?: boolean } | null): void {
       if (!next) {
         compiled = null;
+        aiMode = false;
         observer.disconnect();
         doc.removeEventListener("input", onInput, true);
         if (timer !== null) clearTimeout(timer);
@@ -248,6 +290,7 @@ export function createDraftChecker({ doc, sendEvent }: DraftCheckerOptions) {
         return;
       }
       compiled = compileRules(next.items);
+      aiMode = next.ai === true;
       observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
       doc.addEventListener("input", onInput, true);
       // New rules: check the text that is in the box now again.

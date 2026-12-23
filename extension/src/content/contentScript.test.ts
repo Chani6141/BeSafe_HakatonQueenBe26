@@ -6,18 +6,6 @@ import type { BackgroundMessage, RulesState } from "../messages";
 import { OFF_REMINDER_DELAY_MS, startContentScript, type Runtime } from "./contentScript";
 import { NOTICE_TEXTS, OFF_REMINDER_TEXTS } from "./noticeTexts";
 
-const resets = vi.hoisted(() => ({ count: 0 }));
-vi.mock("./analysis", async (original) => {
-  const real = await original<typeof import("./analysis")>();
-  return {
-    ...real,
-    createAnalyzer: (...args: Parameters<typeof real.createAnalyzer>) => {
-      const analyzer = real.createAnalyzer(...args);
-      return { ...analyzer, reset: () => (resets.count++, analyzer.reset()) };
-    },
-  };
-});
-
 const INSULT: Rule = {
   ruleId: "insult",
   category: "harassment",
@@ -26,7 +14,7 @@ const INSULT: Rule = {
   explanationsByLanguage: { he: "עלבון", en: "An insult" },
   alternativesByLanguage: { he: [], en: [] },
 };
-const READY: RulesState = { status: "ready", rulesVersion: 1, rules: [INSULT] };
+const READY: RulesState = { status: "ready", rulesVersion: 1, rules: [INSULT], ai: false };
 
 /**
  * A service worker in memory: answers GET_RULES with `state`, OFF_REMINDER with `remind`, and
@@ -107,18 +95,18 @@ it("sends no text, except in a report", async () => {
   await worker.tell({ status: "off" });
 });
 
-it("forgets Warnly AI answers every time the rules or the on/off state change", async () => {
+it("AI off: sends no ANALYZE while scanning", async () => {
   const worker = await open(READY);
-  const before = resets.count;
-  await worker.tell({ status: "off" });
-  await worker.tell(READY);
-  expect(resets.count).toBe(before + 2);
+  expect(worker.of("ANALYZE")).toHaveLength(0);
   await worker.tell({ status: "off" });
 });
 
-it("sends no ANALYZE while scanning", async () => {
-  const worker = await open(READY);
-  expect(worker.of("ANALYZE")).toHaveLength(0);
+it("AI on (T22): each new text goes to ANALYZE, with only source, text and languageHint", async () => {
+  const worker = await open({ ...READY, ai: true });
+  await vi.waitFor(() => expect(worker.of("ANALYZE").length).toBeGreaterThan(0));
+  for (const message of worker.of("ANALYZE")) {
+    expect(Object.keys((message as { analysis: object }).analysis).sort()).toEqual(["languageHint", "source", "text"]);
+  }
   await worker.tell({ status: "off" });
 });
 
@@ -146,7 +134,7 @@ it("starts and stops when the user turns it on and off, without a page refresh",
 
 it("checks again when new rules arrive", async () => {
   const worker = await open(READY);
-  await worker.tell({ status: "ready", rulesVersion: 2, rules: [] });
+  await worker.tell({ status: "ready", rulesVersion: 2, rules: [], ai: false });
   expect(badges()).toHaveLength(0);
   await worker.tell({ status: "off" });
 });

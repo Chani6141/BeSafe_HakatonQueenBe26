@@ -5,6 +5,7 @@ import event from "../../../docs/mocks/event.request.json";
 import report from "../../../docs/mocks/report.request.json";
 import confirmation from "../../../docs/mocks/report.confirmation.json";
 import analysis from "../../../docs/mocks/analyze.response.json";
+import { readWatchlistToken } from "../config";
 import { ApiError, createApi } from "./api";
 
 const api = createApi("https://server.test/");
@@ -171,9 +172,76 @@ describe("analyze outbound masking", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("never sends a draft", async () => {
-    await expect(api.analyze({ source: "dm_draft", text: "hello", languageHint: "en" })).rejects.toMatchObject({ name: "ApiError", status: 400 });
+  it("sends a draft too (T22), masked like every text", async () => {
+    fetchMock.mockResolvedValue(Response.json(analysis));
+    await api.analyze({ source: "dm_draft", text: "call 050-123-4567", languageHint: "en" });
+    expect(sent().body).toEqual({ source: "dm_draft", text: "call [REDACTED]", languageHint: "en" });
+  });
+});
+
+describe("reportIncident (T22)", () => {
+  const incident = {
+    source: "dm_incoming", text: "secret words", languageHint: "en", eventId: "evt_9", username: "demo_suspect",
+  } as const;
+  const token = "A".repeat(40) + "b-_";
+  const api = createApi("https://server.test/", { watchlistToken: token });
+
+  it("sends the watchlist token as a Bearer header", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident(incident);
+    expect(sent().headers.get("Authorization")).toBe(`Bearer ${token}`);
+  });
+
+  it("without a token sends nothing at all: the watchlist is off", async () => {
+    await expect(createApi("https://server.test/", { watchlistToken: null }).reportIncident(incident)).resolves.toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("the token goes to no other route", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.sendEvent(event as EventRequest);
+    expect(sent().headers.has("Authorization")).toBe(false);
+  });
+
+  it("the token is not in the error message", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    const error = await api.reportIncident(incident).catch((failure: unknown) => failure);
+    expect(error).toMatchObject({ status: 401 });
+    expect(String((error as Error).message)).not.toContain(token);
+  });
+
+  it("posts exactly the contract's fields and accepts 204", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident({ ...incident, extra: "no" } as never);
+    expect(sent().url).toBe("https://server.test/watchlist/incidents");
+    expect(sent().body).toEqual(incident);
+  });
+
+  it("masks the text, but keeps the username field", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident({ ...incident, text: "call 050-123-4567 @someone" });
+    expect(sent().body).toEqual({ ...incident, text: "call [REDACTED] [REDACTED]" });
+  });
+
+  it("never sends a draft", async () => {
+    await expect(api.reportIncident({ ...incident, source: "dm_draft" } as never)).rejects.toMatchObject({ status: 400 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 400, 404, 429, 500])("fails on %i", async (status) => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
+    await expect(api.reportIncident(incident)).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("readWatchlistToken", () => {
+  it("accepts 43-128 base64url characters", () => {
+    expect(readWatchlistToken("a".repeat(43))).toBe("a".repeat(43));
+    expect(readWatchlistToken(` ${"Z9_-".repeat(32)} `)).toBe("Z9_-".repeat(32));
+  });
+
+  it.each([undefined, "", "a".repeat(42), "a".repeat(129), `${"a".repeat(42)}=`, `${"a".repeat(42)}+`])("%s is null", (value) => {
+    expect(readWatchlistToken(value)).toBeNull();
   });
 });
 

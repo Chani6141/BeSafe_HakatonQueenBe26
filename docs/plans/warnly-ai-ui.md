@@ -37,3 +37,10 @@ Integrated checks: typecheck clean; extension suite 634 tests plus 54 selector t
 - Hebrew AI wording needs a native review. The mascot illustration of the design is replaced by an inline sparkle icon.
 - `/analyze` response checks are a hand-written guard (`validate.ts`); keep it in sync with `AnalyzeResponseSchema`.
 - Resolving `resourceIds` to contact details locally is not built.
+
+## Later change (T22, 23 Dec 2026)
+
+T22 moved the analysis from on demand to scan time, by Eden's decision: with Warnly AI on, every new text (and the
+DM draft after a typing pause) goes to `POST /analyze`, and the server AI's answer alone decides the badge; with no
+answer the rules decide. The on-demand analyzer (`src/content/analysis.ts`) was removed. The popover still shows
+the answer in the `AiInsight` block, given as an `onAnalyze` that resolves at once. See `extension/docs/ai-mode.md`.

@@ -38,6 +38,10 @@ export const CategorySchema = z.enum([
 export const IdSchema = z.string()
     .regex(/^[A-Za-z0-9_-]{1,64}$/);
 
+/** An Instagram username: 1-30 ASCII letters, digits, periods or underscores. */
+export const UsernameSchema = z.string()
+    .regex(/^[a-zA-Z0-9_.]{1,30}$/);
+
 export function nonEmptyText(maxLength: number) {
     return z.string()
         .refine(value => value.trim().length > 0, {

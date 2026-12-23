@@ -272,6 +272,28 @@ function isIncoming(
   return new Set(lastWords).size < lastWords.length ? true : null;
 }
 
+/**
+ * The username of whoever wrote a caption or a comment (T22: only for grooming signals or unwanted sexual content).
+ * It climbs from the text while the block holds no other comment, and takes the first link to a
+ * profile in it: Instagram puts the author's name before the text. Null when there is none.
+ */
+export function findAuthor(text: Element): string | null {
+  const comments = (element: Element) => element.querySelectorAll(SELECTORS.commentLink).length;
+  let block = text;
+  while (block.parentElement && block.parentElement !== text.ownerDocument.body && comments(block.parentElement) <= 1) {
+    block = block.parentElement;
+    if (block.matches('article, [role="dialog"]')) break;
+  }
+  for (const link of block.querySelectorAll('a[href]')) {
+    const username = readUsername(link);
+    if (username && !NOT_PROFILES.has(username)) return username;
+  }
+  return null;
+}
+
+/** Links that look like "/name/" but are pages of Instagram. */
+const NOT_PROFILES = new Set(['explore', 'reels', 'direct', 'accounts', 'stories', 'p', 'reel']);
+
 /** "/demo_friend/" gives "demo_friend". */
 function readUsername(link: Element | null | undefined): string | null {
   return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;

@@ -40,6 +40,7 @@ const schemas: Record<string, ZodTypeAny> = {
     'report.request.json': ReportRequestSchema,
 
     'report.without-event.request.json': ReportRequestSchema,
+    'report.with-username.request.json': ReportRequestSchema,
 
     'report.confirmation.json': ReportConfirmationSchema,
 

@@ -15,7 +15,8 @@ import { mountInShadow, type ShadowMount } from "./shadow/mountInShadow";
  * "You already reported this"), rejecting means "failed" (error snackbar with "Try again").
  */
 export interface BadgeHandlers {
-  onReport: () => Promise<void>;
+  /** Omitted: no Report button (T22: an AI finding that names no known rule has nothing to report with). */
+  onReport?: () => Promise<void>;
   /**
    * PROPOSAL, not decided (open question with Noa: "already reported" and who holds it): the
    * item was reported before, so the button starts as "You already reported this".
@@ -27,6 +28,13 @@ export interface BadgeHandlers {
    * as unavailable. Omitted = no AI block and no request.
    */
   onAnalyze?: () => Promise<AiOutcome>;
+  /**
+   * T22: the AI found grooming signals or unwanted sexual content. The popover strongly recommends reporting, and the
+   * privacy note says the report carries the sender's username (Eden, 23 Dec 2026).
+   */
+  stronglyRecommendReport?: boolean;
+  /** T22: the report will carry the sender's username, so the privacy note says so. */
+  reportWithUsername?: boolean;
 }
 
 /**
@@ -87,7 +95,7 @@ export function renderBadge(
       return;
     }
     const view = { ...baseView, alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported };
-    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} onAnalyze={currentHandlers.onAnalyze} />;
+    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} onAnalyze={currentHandlers.onAnalyze} stronglyRecommendReport={currentHandlers.stronglyRecommendReport} reportWithUsername={currentHandlers.reportWithUsername} />;
     if (mount && mountedLanguage === view.language) {
       mount.update(node);
       return;
