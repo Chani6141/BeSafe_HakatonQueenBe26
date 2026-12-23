@@ -274,7 +274,7 @@ describe("Hebrew dashboard (RTL)", () => {
     const nav = screen.getByRole("navigation", { name: "ניווט ראשי" });
     expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["כללים", "דיווחים", "סטטיסטיקה"]);
     expect(await screen.findByText("8 כללים · 7 פעילים")).toBeInTheDocument();
-    expect(screen.getByText("הטרדה ובריונות")).toBeInTheDocument();
+    expect(within(rows()[0]!).getByText("הטרדה ובריונות")).toBeInTheDocument();
     expect(within(rows()[0]!).getByText("בינונית")).toBeInTheDocument();
     expect(within(rows()[6]!).getByText("גבוהה · תמיכה")).toBeInTheDocument();
     expect(within(rows()[7]!).getByText("כבוי")).toBeInTheDocument();

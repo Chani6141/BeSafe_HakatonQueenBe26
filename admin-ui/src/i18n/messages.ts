@@ -71,6 +71,25 @@ export type Messages = {
     refresh: string;
     emptyTitle: string;
     emptyHint: string;
+    /** The filter bar above the table. */
+    filters: {
+      label: string;
+      search: string;
+      searchPlaceholder: string;
+      category: string;
+      allCategories: string;
+      severity: string;
+      allSeverities: string;
+      status: string;
+      allStatuses: string;
+      active: string;
+      inactive: string;
+      clear: string;
+      /** "12 of 44 rules": the rules that match the filters out of all the rules. */
+      count: (matching: number, total: number) => string;
+      noMatchTitle: string;
+      noMatchHint: string;
+    };
   };
   severity: Record<Severity, string> & { support: string };
   categories: Record<Category, string>;
@@ -271,6 +290,23 @@ export const messages: Record<Language, Messages> = {
       refresh: "Refresh",
       emptyTitle: "No rules yet.",
       emptyHint: "Rules will appear here once they are added.",
+      filters: {
+        label: "Filter rules",
+        search: "Rule ID",
+        searchPlaceholder: "Search by rule ID",
+        category: "Category",
+        allCategories: "All categories",
+        severity: "Severity",
+        allSeverities: "All severities",
+        status: "Status",
+        allStatuses: "All statuses",
+        active: "Active",
+        inactive: "Inactive",
+        clear: "Clear filters",
+        count: (matching, total) => `${matching} of ${total} ${total === 1 ? "rule" : "rules"}`,
+        noMatchTitle: "No matching rules",
+        noMatchHint: "Try a different search or clear the filters.",
+      },
     },
     severity: { low: "Low", medium: "Medium", high: "High", support: "support" },
     categories: {
@@ -514,6 +550,23 @@ export const messages: Record<Language, Messages> = {
       refresh: "רענון",
       emptyTitle: "אין כללים עדיין.",
       emptyHint: "הכללים יופיעו כאן אחרי שיתווספו.",
+      filters: {
+        label: "סינון כללים",
+        search: "מזהה כלל",
+        searchPlaceholder: "חיפוש לפי מזהה כלל",
+        category: "קטגוריה",
+        allCategories: "כל הקטגוריות",
+        severity: "חומרה",
+        allSeverities: "כל רמות החומרה",
+        status: "מצב",
+        allStatuses: "כל המצבים",
+        active: "פעיל",
+        inactive: "כבוי",
+        clear: "ניקוי מסננים",
+        count: (matching, total) => `${matching} מתוך ${total === 1 ? "כלל אחד" : `${total} כללים`}`,
+        noMatchTitle: "לא נמצאו כללים מתאימים",
+        noMatchHint: "אפשר לנסות חיפוש אחר או לנקות את המסננים.",
+      },
     },
     severity: { low: "נמוכה", medium: "בינונית", high: "גבוהה", support: "תמיכה" },
     categories: {

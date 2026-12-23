@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import type { AdminRule } from "@besafe/shared";
 import { useApiClient } from "../api";
@@ -9,11 +9,23 @@ import { CheckIcon } from "../components/icons";
 import { ToggleSwitch } from "../components/ToggleSwitch";
 import { SeverityPill } from "../components/SeverityPill";
 import { AsyncView } from "../components/states/AsyncView";
+import { EmptyState } from "../components/states/EmptyState";
 import { useAuth } from "../auth/AuthProvider";
 import { failureKind, isSessionExpired, type FailureKind } from "../editor/saveFailure";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
 import { clampPage, pageFromSearch, pageItems, pageRange } from "../pagination";
+import {
+  CATEGORY_OPTIONS,
+  SEVERITY_OPTIONS,
+  applyFilters,
+  hasFilters,
+  matchesFilters,
+  parseFilters,
+  withFilters,
+  withoutFilters,
+  type RulesFilters,
+} from "../rulesFilters";
 import "./RulesPage.css";
 
 /** How long the "saved" notice stays, and how long its fade-out takes (see RulesPage.css). */
@@ -133,18 +145,47 @@ export function RulesPage() {
     }
   }
 
-  // The page lives in the address (?page=3): the list is cut after the server's own order, and a status
-  // change or a refresh never touches it. If fewer rules remain than the page needs, the last page is shown.
+  // The filters and the page live in the address (?q=…&status=active&page=3), so a reload, Back and the way
+  // back from the editor all land on the same view. The list is filtered first and cut into pages after
+  // the server's own order. A rule whose status change is still running, or failed, stays on the screen even
+  // if the new status no longer matches, so its progress and its error are not hidden; once the update
+  // succeeds it follows the filters again. If fewer rules remain than the page needs, the last page is shown.
   const [searchParams, setSearchParams] = useSearchParams();
+  // Two quick changes (typing, then picking a status) can arrive before the first one is rendered, and the
+  // router would build the second from the old address. This keeps the address the last change asked for.
+  const latestParams = useRef(searchParams);
+  useEffect(() => {
+    latestParams.current = searchParams;
+  }, [searchParams]);
+  const changeAddress = useCallback(
+    (change: (current: URLSearchParams) => URLSearchParams, replace = false) => {
+      const next = change(latestParams.current);
+      latestParams.current = next;
+      setSearchParams(next, { replace });
+    },
+    [setSearchParams],
+  );
+  const filters = parseFilters(searchParams);
+  const filtering = hasFilters(filters);
+  const matching = applyFilters(items, filters);
+  const visible = filtering
+    ? items.filter((rule) => matchesFilters(rule, filters) || pending.has(rule.ruleId) || failures[rule.ruleId] !== undefined)
+    : items;
   const requestedPage = pageFromSearch(searchParams.toString());
-  const page = clampPage(requestedPage, items.length);
+  const page = clampPage(requestedPage, visible.length);
+  const withPage = (current: URLSearchParams, next: number) => {
+    const params = new URLSearchParams(current);
+    if (next > 0) params.set("page", String(next + 1));
+    else params.delete("page");
+    return params;
+  };
   const resultsRef = useRef<HTMLDivElement>(null);
   const focusResults = useRef(false);
   useEffect(() => {
     if (base && page !== requestedPage && requestedPage > 0) {
-      setSearchParams(page > 0 ? { page: String(page + 1) } : {}, { replace: true });
+      changeAddress((current) => withPage(current, page), true);
     }
-  }, [base, page, requestedPage, setSearchParams]);
+  }, [base, page, requestedPage, changeAddress]);
   // After Next/Previous the pressed button may have just been disabled (the last page): focus moves to the list.
   useEffect(() => {
     if (focusResults.current) {
@@ -154,7 +195,14 @@ export function RulesPage() {
   }, [page]);
   function goToPage(next: number) {
     focusResults.current = true;
-    setSearchParams(next > 0 ? { page: String(next + 1) } : {});
+    changeAddress((current) => withPage(current, next));
+  }
+  // The search box replaces the history entry as you type; the selects and the clear button add one.
+  function changeFilters(patch: Partial<RulesFilters>) {
+    changeAddress((current) => withFilters(current, patch), "q" in patch);
+  }
+  function clearFilters() {
+    changeAddress((current) => withoutFilters(current));
   }
 
   const subtitle = base && items.length > 0 ? t.rules.count(items.length, items.filter((rule) => rule.active).length) : undefined;
@@ -189,12 +237,27 @@ export function RulesPage() {
         emptyDescription={t.rules.emptyHint}
       >
         {() => {
-          const shown = pageItems(items, page);
+          const shown = pageItems(visible, page);
           const { from, to } = pageRange(page, shown.length);
           return (
-            <div ref={resultsRef} className="rules-results" tabIndex={-1}>
-              <RulesTable rules={shown} page={page} pending={pending} failures={failures} onToggle={(rule) => void toggle(rule)} />
-              <Pagination page={page} total={items.length} summary={t.rules.showing(from, to, items.length)} onPage={goToPage} />
+            <div className="rules-body">
+              <RulesFilterBar filters={filters} filtering={filtering} matching={matching.length} total={items.length} onChange={changeFilters} onClear={clearFilters} />
+              {visible.length === 0 ? (
+                <EmptyState
+                  title={t.rules.filters.noMatchTitle}
+                  description={t.rules.filters.noMatchHint}
+                  action={
+                    <button type="button" className="rules-clear rules-clear--button" onClick={clearFilters}>
+                      {t.rules.filters.clear}
+                    </button>
+                  }
+                />
+              ) : (
+                <div ref={resultsRef} className="rules-results" tabIndex={-1}>
+                  <RulesTable rules={shown} page={page} search={location.search} pending={pending} failures={failures} onToggle={(rule) => void toggle(rule)} />
+                  <Pagination page={page} total={visible.length} summary={t.rules.showing(from, to, visible.length)} onPage={goToPage} />
+                </div>
+              )}
             </div>
           );
         }}
@@ -204,9 +267,94 @@ export function RulesPage() {
   );
 }
 
+/** The filter bar above the table: search by rule ID, category, severity, status, clear, and the match count. */
+function RulesFilterBar({
+  filters,
+  filtering,
+  matching,
+  total,
+  onChange,
+  onClear,
+}: {
+  filters: RulesFilters;
+  filtering: boolean;
+  matching: number;
+  total: number;
+  onChange: (patch: Partial<RulesFilters>) => void;
+  onClear: () => void;
+}) {
+  const { t } = useLanguage();
+  const f = t.rules.filters;
+  const id = useId();
+  // What is typed stays as typed (spaces included); the address follows it, and follows Back or Clear too.
+  const [text, setText] = useState(filters.q);
+  useEffect(() => {
+    setText((current) => (current.trim() === filters.q.trim() ? current : filters.q));
+  }, [filters.q]);
+  return (
+    <section className="rules-filters" aria-label={f.label}>
+      <div className="rules-field rules-field--search">
+        <label htmlFor={`${id}-q`}>{f.search}</label>
+        <input
+          id={`${id}-q`}
+          type="search"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={64}
+          placeholder={f.searchPlaceholder}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            onChange({ q: event.target.value });
+          }}
+        />
+      </div>
+      <div className="rules-field">
+        <label htmlFor={`${id}-category`}>{f.category}</label>
+        <select id={`${id}-category`} value={filters.category} onChange={(event) => onChange({ category: event.target.value as RulesFilters["category"] })}>
+          <option value="">{f.allCategories}</option>
+          {CATEGORY_OPTIONS.map((category) => (
+            <option key={category} value={category}>
+              {t.categories[category]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="rules-field">
+        <label htmlFor={`${id}-severity`}>{f.severity}</label>
+        <select id={`${id}-severity`} value={filters.severity} onChange={(event) => onChange({ severity: event.target.value as RulesFilters["severity"] })}>
+          <option value="">{f.allSeverities}</option>
+          {SEVERITY_OPTIONS.map((severity) => (
+            <option key={severity} value={severity}>
+              {t.severity[severity]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="rules-field">
+        <label htmlFor={`${id}-status`}>{f.status}</label>
+        <select id={`${id}-status`} value={filters.status} onChange={(event) => onChange({ status: event.target.value as RulesFilters["status"] })}>
+          <option value="">{f.allStatuses}</option>
+          <option value="active">{f.active}</option>
+          <option value="inactive">{f.inactive}</option>
+        </select>
+      </div>
+      <div className="rules-filters__clear">
+        <button type="button" className="rules-clear" disabled={!filtering} onClick={onClear}>
+          {f.clear}
+        </button>
+      </div>
+      <p className="rules-filters__count" aria-live="polite">
+        {f.count(matching, total)}
+      </p>
+    </section>
+  );
+}
+
 function RulesTable({
   rules,
   page,
+  search,
   pending,
   failures,
   onToggle,
@@ -214,6 +362,8 @@ function RulesTable({
   rules: AdminRule[];
   /** The page this table shows (0-based); the Edit links hand it to the editor so it can come back here. */
   page: number;
+  /** The list's address parameters (filters and page), handed to the editor so it can come back to this view. */
+  search: string;
   pending: ReadonlySet<string>;
   failures: Readonly<Record<string, FailureKind>>;
   onToggle: (rule: AdminRule) => void;
@@ -269,7 +419,7 @@ function RulesTable({
                 )}
               </td>
               <td className="rules-table__actions">
-                <Link to={`/rules/${encodeURIComponent(rule.ruleId)}`} state={{ rulesPage: page }} className="rules-table__edit" aria-label={t.rules.editLabel(rule.ruleId)}>
+                <Link to={`/rules/${encodeURIComponent(rule.ruleId)}`} state={{ rulesPage: page, rulesSearch: search }} className="rules-table__edit" aria-label={t.rules.editLabel(rule.ruleId)}>
                   {t.rules.edit}
                 </Link>
               </td>
