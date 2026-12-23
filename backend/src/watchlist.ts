@@ -25,6 +25,8 @@ interface Dependencies {
 // Leave a margin for the hourly sweep even if one run fails.
 export async function sweepWatchlist(query: Query) {
     await query("DELETE FROM watch_incidents WHERE seen <= now() - interval '717 hours'", []);
+    await query(`DELETE FROM watch_entries e WHERE NOT EXISTS
+        (SELECT 1 FROM watch_incidents i WHERE i.entry=e.id)`, []);
     await query('DELETE FROM watch_grants WHERE expires <= now()', []);
 }
 
@@ -95,12 +97,13 @@ export function registerWatchlist(app: Express, deps: Dependencies) {
                 await transaction(async run => {
                     await lock(run);
                     if (!(await run(eventCheck + ' FOR SHARE', event)).length) return;
-                    await run(`INSERT INTO watch_incidents
-                        (event_key,message_key,entry,username,source,confidence,excerpt)
-                        VALUES ($1,$2,COALESCE((SELECT entry FROM watch_incidents
-                            WHERE username=$3 AND ${active} LIMIT 1),$4),$3,$5,$6,$7)
-                        ON CONFLICT DO NOTHING`,
-                        [eventKey, messageKey, username, randomUUID(), source, result.confidence,
+                    if ((await run('SELECT 1 FROM watch_incidents WHERE event_key=$1 OR message_key=$2',
+                        [eventKey, messageKey])).length) return;
+                    await run(`INSERT INTO watch_entries (id,username) VALUES ($1,$2)
+                        ON CONFLICT (username) DO NOTHING`, [randomUUID(), username]);
+                    await run(`INSERT INTO watch_incidents (event_key,message_key,entry,source,confidence,excerpt)
+                        SELECT $1,$2,id,$4,$5,$6 FROM watch_entries WHERE username=$3`,
+                        [eventKey, messageKey, username, source, result.confidence,
                             Array.from(text).slice(0, 250).join('')]);
                 });
             }
@@ -115,7 +118,7 @@ export function registerWatchlist(app: Express, deps: Dependencies) {
         const rows = await query(`SELECT entry AS id, username, max(confidence) AS confidence,
                 count(*)::int AS "incidentCount", min(seen) AS first, max(seen) AS last,
                 (array_agg(excerpt ORDER BY seen DESC,event_key))[1] AS "maskedExcerpt"
-            FROM watch_incidents WHERE entry > $1 AND ${active}
+            FROM watch_incidents JOIN watch_entries ON entry=watch_entries.id WHERE entry > $1 AND ${active}
             GROUP BY entry,username ORDER BY entry LIMIT 21`, [after]) as {
                 id: string; confidence: number; first: Date; last: Date
             }[];
@@ -133,10 +136,14 @@ export function registerWatchlist(app: Express, deps: Dependencies) {
         const { id, action } = req.body;
         const found = await transaction(async run => {
             await lock(run);
-            const change = action === 'remove' ? 'DELETE FROM watch_incidents' :
-                'UPDATE watch_incidents SET entry=NULL,username=NULL,source=NULL,confidence=NULL,excerpt=NULL';
-            const changed = await run(change + ' WHERE entry=$1 AND ' + active + ' RETURNING 1', [id]);
-            return changed.length > 0;
+            const exists = await run('SELECT 1 FROM watch_incidents WHERE entry=$1 AND ' + active + ' LIMIT 1', [id]);
+            if (!exists.length) return false;
+            if (action === 'dismiss') {
+                await run(`UPDATE watch_incidents SET entry=NULL,source=NULL,confidence=NULL,excerpt=NULL
+                    WHERE entry=$1`, [id]);
+            }
+            await run('DELETE FROM watch_entries WHERE id=$1', [id]);
+            return true;
         });
         res.status(found ? 204 : 404).end();
     });

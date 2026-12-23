@@ -1,8 +1,8 @@
 # Watchlist server operations
 
 Use synthetic data only until privacy approval and trusted credential provisioning are in place.
-Deploy the Prisma migration before starting this version, including when intake is disabled.
-Use a dedicated backend database role that owns the two RLS-protected tables.
+Deploy both Prisma migrations before starting this version, including when intake is disabled.
+Use a dedicated backend database role that owns the three RLS-protected tables.
 Keep WATCHLIST_ENABLED unset to deny access. For a synthetic deployment set it to true,
 terminate TLS at a trusted proxy and configure TRUST_PROXY for that topology. Sign in again
 after enabling the feature so the signed dashboard cookie has a unique session nonce.
@@ -32,10 +32,11 @@ Use one instance or enforce shared limits at ingress.
 ## Retention
 
 The server sweeps on startup and hourly, even with intake disabled. Monitor cleanup failures.
-For downtime coverage, schedule these statements hourly in the database as the table owner.
+For downtime coverage, schedule npm run db:cleanup hourly from backend or run these statements as the table owner.
 
 ```sql
 DELETE FROM watch_incidents WHERE seen <= now() - interval '717 hours';
+DELETE FROM watch_entries e WHERE NOT EXISTS (SELECT 1 FROM watch_incidents i WHERE i.entry=e.id);
 DELETE FROM watch_grants WHERE expires <= now();
 ```
 

@@ -97,17 +97,25 @@ model WatchGrant {
   @@map("watch_grants")
 }
 
+model WatchEntry {
+  id        String @id
+  username  String @unique
+  incidents WatchIncident[]
+
+  @@map("watch_entries")
+}
+
 model WatchIncident {
   eventKey   String   @id @map("event_key")
   messageKey String   @unique @map("message_key")
   seen       DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
   entry      String?
-  username   String?
+  account    WatchEntry? @relation(fields: [entry], references: [id], onDelete: Cascade)
   source     String?
   confidence Float?
   excerpt    String?
 
   @@index([seen], map: "watch_seen")
-  @@index([username], map: "watch_username")
+  @@index([entry], map: "watch_entry")
   @@map("watch_incidents")
 }
