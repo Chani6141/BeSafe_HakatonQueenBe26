@@ -4,6 +4,7 @@ import rules from "../../../docs/mocks/rules.response.json";
 import event from "../../../docs/mocks/event.request.json";
 import report from "../../../docs/mocks/report.request.json";
 import confirmation from "../../../docs/mocks/report.confirmation.json";
+import analysis from "../../../docs/mocks/analyze.response.json";
 import { ApiError, createApi } from "./api";
 
 const api = createApi("https://server.test/");
@@ -64,6 +65,37 @@ describe("getRules", () => {
     const empty = { rulesVersion: 3, items: [] };
     fetchMock.mockResolvedValue(json(empty));
     await expect(api.getRules(null)).resolves.toEqual({ status: "updated", response: empty });
+  });
+});
+
+describe("analyze", () => {
+  const request = { source: "dm_draft", text: "hello there", languageHint: "en" } as const;
+
+  it("posts only source, text and languageHint, and returns a valid answer", async () => {
+    fetchMock.mockResolvedValue(json(analysis));
+    await expect(api.analyze({ ...request, username: "x" } as typeof request)).resolves.toEqual(analysis);
+    expect(sent().url).toBe("https://server.test/analyze");
+    expect(sent().init?.method).toBe("POST");
+    expect(sent().body).toEqual(request);
+  });
+
+  it.each([
+    ["wrong shape", { detection: "yes" }],
+    ["missing fields", {}],
+    ["unknown extra field", { ...analysis, extra: 1 }],
+  ])("rejects an invalid answer: %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: 200 });
+  });
+
+  it.each([404, 500])("status %i becomes an ApiError", async (status) => {
+    fetchMock.mockResolvedValue(json({}, status));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status });
+  });
+
+  it("no connection becomes an ApiError", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: null });
   });
 });
 

@@ -10,6 +10,7 @@ import type { EventRequest, Rule } from "@besafe/shared";
 import { compileRules } from "../../../packages/rule-engine/src/rule-engine";
 import { renderBadge, type BadgeHandle } from "../ui/renderBadge";
 import { readPage, type PageText } from "./pageTexts";
+import type { createAnalyzer } from "./analysis";
 import { forReader } from "./readerExplanations";
 import type { Reporter } from "./reports";
 import { createResultMemory, type ActiveRules, type CheckedText } from "./resultMemory";
@@ -28,6 +29,8 @@ export interface ScannerOptions {
   sendEvent: (event: EventRequest) => void;
   /** Sends the report when the user presses Report, and knows what was already reported. */
   reports: Reporter;
+  /** Asks Warnly AI about one item, only when the user opens it in the badge. */
+  analyzer?: ReturnType<typeof createAnalyzer>;
 }
 
 interface ShownBadge {
@@ -38,7 +41,7 @@ interface ShownBadge {
   checked: CheckedText;
 }
 
-export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptions) {
+export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: ScannerOptions) {
   const memory = createResultMemory();
   /** By the element of the text: when Instagram deletes it, its badge goes too. */
   const shown = new Map<Element, ShownBadge>();
@@ -97,6 +100,7 @@ export function createScanner({ doc, getPath, sendEvent, reports }: ScannerOptio
     const badge: ShownBadge = { container, item, checked, handle: null! };
     badge.handle = renderBadge(container, checked.result, {
       onReport: () => reports.send(badge.item, badge.checked),
+      ...(analyzer && { onAnalyze: () => analyzer.analyze(badge.item, badge.checked) }),
       // Instagram built a reported item again: its new badge starts as "already reported".
       alreadyReported: checked.eventId !== null && reports.isReported(checked.eventId),
     });

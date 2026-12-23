@@ -139,7 +139,8 @@ button:disabled {
   font-size: 12px;
 }
 
-#enabled-switch {
+#enabled-switch,
+#ai-switch {
   flex: none;
   display: flex;
   width: 47px;
@@ -150,12 +151,14 @@ button:disabled {
   background: var(--switch-off);
 }
 
-#enabled-switch[aria-checked="true"] {
+#enabled-switch[aria-checked="true"],
+#ai-switch[aria-checked="true"] {
   justify-content: flex-end;
   background: var(--primary);
 }
 
-#enabled-switch:disabled {
+#enabled-switch:disabled,
+#ai-switch:disabled {
   opacity: 0.6;
 }
 
@@ -164,6 +167,69 @@ button:disabled {
   height: 23px;
   border-radius: 50%;
   background: var(--surface);
+}
+
+#ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+[data-state="off"] #ai-card {
+  background: var(--tint-off);
+}
+
+.ai-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-row > div {
+  flex: 1;
+}
+
+.ai-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+/* Protection off: the mascot fades but keeps its colors (as in the design). */
+[data-state="off"] .ai-icon {
+  opacity: 0.55;
+}
+
+#ai-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#ai-description,
+#ai-privacy,
+#ai-hint {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+#ai-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+#ai-privacy .icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+#ai-hint {
+  font-weight: 600;
 }
 
 #activity {
@@ -296,7 +362,8 @@ button:disabled {
 }
 
 @media (forced-colors: active) {
-  #enabled-switch {
+  #enabled-switch,
+  #ai-switch {
     border: 1px solid ButtonText;
   }
 

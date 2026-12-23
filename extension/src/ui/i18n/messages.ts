@@ -58,6 +58,14 @@ export interface Messages {
     showAll: (total: number) => string;
     showLess: string;
   };
+  ai: {
+    regionLabel: string;
+    title: string;
+    subtitle: string;
+    checking: string;
+    unavailable: string;
+    tryAgain: string;
+  };
   report: {
     default: string;
     pending: string;
@@ -151,6 +159,14 @@ const en: Messages = {
     mostSevereRule: "the most severe rule",
     showAll: (total) => `Show all (${total})`, // required by T13 and the Product Spec: approved
     showLess: "Show less", // PROPOSED
+  },
+  ai: {
+    regionLabel: "Warnly AI context insight",
+    title: "Warnly AI",
+    subtitle: "AI insight • may be inaccurate",
+    checking: "Warnly AI is checking the context…",
+    unavailable: "Context analysis isn't available right now. The explanation above still applies.",
+    tryAgain: "Try again",
   },
   report: {
     default: "Report to the Warnly team",
@@ -253,6 +269,14 @@ const he: Messages = {
     mostSevereRule: "הכלל החמור ביותר",
     showAll: (total) => `הצגת הכול (${total})`, // PROPOSED
     showLess: "הצגת פחות", // PROPOSED
+  },
+  ai: {
+    regionLabel: "תובנת הקשר של Warnly AI",
+    title: "Warnly AI",
+    subtitle: "תובנת AI • ייתכן שהיא לא מדויקת",
+    checking: "Warnly AI בודק את ההקשר…",
+    unavailable: "ניתוח ההקשר לא זמין כרגע. ההסבר שלמעלה עדיין נכון.",
+    tryAgain: "לנסות שוב",
   },
   report: {
     default: "דיווח לצוות Warnly",

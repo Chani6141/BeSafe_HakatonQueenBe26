@@ -1,5 +1,5 @@
-import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
-import { isReportConfirmation, isRulesResponse } from "./validate";
+import type { AnalyzeRequest, AnalyzeResponse, EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
+import { isAnalyzeResponse, isReportConfirmation, isRulesResponse } from "./validate";
 
 export type RulesAnswer = { status: "updated"; response: RulesResponse } | { status: "unchanged" };
 
@@ -10,6 +10,8 @@ export interface Api {
   sendEvent(event: EventRequest): Promise<void>;
   /** Resolves only after the server confirmed that the report was saved. */
   sendReport(report: ReportRequest): Promise<void>;
+  /** Opt-in AI analysis of one text. */
+  analyze(request: AnalyzeRequest): Promise<AnalyzeResponse>;
 }
 
 export class ApiError extends Error {
@@ -76,6 +78,14 @@ export function createApi(baseUrl: string): Api {
       if (!isReportConfirmation(body, report.eventId ?? report.submissionId)) {
         throw new ApiError(response.status, "/reports: invalid confirmation");
       }
+    },
+
+    async analyze({ source, text, languageHint }) {
+      // Only these three fields, so nothing else can slip in with the text.
+      const response = await post("/analyze", { source, text, languageHint });
+      const body = await readBody(response, "/analyze");
+      if (!isAnalyzeResponse(body)) throw new ApiError(response.status, "/analyze: invalid answer");
+      return body;
     },
   };
 }

@@ -95,6 +95,12 @@ it("sends no text, except in a report", async () => {
   await worker.tell({ status: "off" });
 });
 
+it("sends no ANALYZE while scanning", async () => {
+  const worker = await open(READY);
+  expect(worker.of("ANALYZE")).toHaveLength(0);
+  await worker.tell({ status: "off" });
+});
+
 it("does nothing while the extension is off", async () => {
   const worker = await open({ status: "off" });
   expect(badges()).toHaveLength(0);

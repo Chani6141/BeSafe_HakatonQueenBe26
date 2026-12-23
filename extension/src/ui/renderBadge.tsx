@@ -1,3 +1,5 @@
+import type { AiOutcome } from "../messages";
+import aiCss from "./components/AiInsight.css?inline";
 import popoverCss from "./components/ExplanationPopover.css?inline";
 import reportCss from "./components/ReportButton.css?inline";
 import supportCss from "./components/SelfHarmCard.css?inline";
@@ -19,6 +21,12 @@ export interface BadgeHandlers {
    * item was reported before, so the button starts as "You already reported this".
    */
   alreadyReported?: boolean;
+  /**
+   * Warnly AI: called once each time the (regular, non-support) popover opens, and again on
+   * "Try again". Resolves with the outcome and never rejects in practice; a rejection is treated
+   * as unavailable. Omitted = no AI block and no request.
+   */
+  onAnalyze?: () => Promise<AiOutcome>;
 }
 
 /**
@@ -79,14 +87,14 @@ export function renderBadge(
       return;
     }
     const view = { ...baseView, alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported };
-    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} />;
+    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} onAnalyze={currentHandlers.onAnalyze} />;
     if (mount && mountedLanguage === view.language) {
       mount.update(node);
       return;
     }
     // lang/dir are set when a host is created, so a language change needs a fresh host.
     teardown();
-    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, reportCss, supportCss] });
+    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, aiCss, reportCss, supportCss] });
     mountedLanguage = view.language;
   };
 
