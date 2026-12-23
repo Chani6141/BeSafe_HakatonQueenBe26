@@ -66,3 +66,46 @@ it("does not pass onAnalyze without an analyzer", async () => {
   expect(handlersSeen[0]!.onAnalyze).toBeUndefined();
   await act(async () => scanner.setRules(null));
 });
+
+const commentSpan = () =>
+  document.querySelector('a[href*="/c/1004/"]')!.closest("li")!.querySelector('span[dir="auto"]')!;
+
+it("keeps the same onAnalyze when nothing changed and gives a new one for a new text", async () => {
+  const { scanner, sendAnalyze } = open(true);
+  await act(async () => scanner.setRules({ version: 1, items: [INSULT] }));
+  const first = handlersSeen.at(-1)!.onAnalyze!;
+
+  await act(async () => scanner.scan());
+  expect(handlersSeen.at(-1)!.onAnalyze).toBe(first);
+
+  commentSpan().textContent = "you idiot, again";
+  await act(async () => scanner.scan());
+  const second = handlersSeen.at(-1)!.onAnalyze!;
+  expect(second).not.toBe(first);
+  await second();
+  expect(sendAnalyze).toHaveBeenLastCalledWith({ source: "comment", text: "you idiot, again", languageHint: "en" });
+  await act(async () => scanner.setRules(null));
+});
+
+it("resets the analyzer when the page address changes", async () => {
+  handlersSeen.length = 0;
+  document.body.innerHTML = readFileSync(path.join("test", "fixtures", "post-popup.html"), "utf8");
+  commentSpan().textContent = "you idiot";
+  const analyzer = createAnalyzer(vi.fn(async () => ({ status: "off" }) as const));
+  const reset = vi.spyOn(analyzer, "reset");
+  let address = "/p/DEMOPOST/";
+  const scanner = createScanner({
+    doc: document,
+    getPath: () => address,
+    sendEvent: () => {},
+    reports: createReporter(async () => ({ ok: true })),
+    analyzer,
+  });
+  await act(async () => scanner.setRules({ version: 1, items: [INSULT] }));
+  await act(async () => scanner.scan());
+  expect(reset).not.toHaveBeenCalled();
+  address = "/p/OTHER/";
+  await act(async () => scanner.scan());
+  expect(reset).toHaveBeenCalledTimes(1);
+  await act(async () => scanner.setRules(null));
+});

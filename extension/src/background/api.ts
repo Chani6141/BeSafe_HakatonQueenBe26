@@ -1,4 +1,5 @@
 import type { AnalyzeRequest, AnalyzeResponse, EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
+import { redactPersonalInfo } from "../redaction";
 import { isAnalyzeResponse, isReportConfirmation, isRulesResponse } from "./validate";
 
 export type RulesAnswer = { status: "updated"; response: RulesResponse } | { status: "unchanged" };
@@ -33,6 +34,7 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 8_000;
+const MAX_TEXT_POINTS = 5000;
 
 export function createApi(baseUrl: string): Api {
   const base = baseUrl.replace(/\/+$/, "");
@@ -81,8 +83,13 @@ export function createApi(baseUrl: string): Api {
     },
 
     async analyze({ source, text, languageHint }) {
+      // A draft is never sent, whatever the caller does.
+      if (source === "dm_draft") throw new ApiError(400, "/analyze: drafts are never sent");
+      // Mask personal details first, then limit, so a mask is never cut and nothing raw leaves the browser.
+      const masked = Array.from(redactPersonalInfo(String(text)).trim()).slice(0, MAX_TEXT_POINTS).join("").trim();
+      if (masked === "") throw new ApiError(400, "/analyze: blank text");
       // Only these three fields, so nothing else can slip in with the text.
-      const response = await post("/analyze", { source, text, languageHint });
+      const response = await post("/analyze", { source, text: masked, languageHint });
       const body = await readBody(response, "/analyze");
       if (!isAnalyzeResponse(body)) throw new ApiError(response.status, "/analyze: invalid answer");
       return body;

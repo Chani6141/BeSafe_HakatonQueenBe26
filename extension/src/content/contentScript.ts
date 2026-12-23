@@ -39,12 +39,13 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
     runtime.send({ type: "MATCH_EVENT", event }).catch(() => {});
   };
 
+  const analyzer = createAnalyzer((analysis) => runtime.send({ type: "ANALYZE", analysis }));
   const scanner = createScanner({
     doc,
     getPath,
     sendEvent,
     reports: createReporter((report) => runtime.send({ type: "SEND_REPORT", report })),
-    analyzer: createAnalyzer((analysis) => runtime.send({ type: "ANALYZE", analysis })),
+    analyzer,
   });
   const drafts = createDraftChecker({ doc, sendEvent });
   const notice = createRulesNotice(doc, async () => {
@@ -65,6 +66,8 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
 
   function apply(state: RulesState): void {
     changes += 1;
+    // Rules, protection or settings changed: no old Warnly AI answer or request may be reused.
+    analyzer.reset();
     status = state.status;
     if (state.status !== "off") offReminder.hide();
     if (state.status === "ready") {

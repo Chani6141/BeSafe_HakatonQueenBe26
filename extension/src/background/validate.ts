@@ -79,7 +79,7 @@ function isGuidance(value: unknown): value is Guidance {
 }
 
 function isMessage(value: unknown): value is string {
-  return isText(value) && value.length <= 500 && !CONTACT.test(value);
+  return isText(value) && Array.from(value).length <= 500 && !CONTACT.test(value);
 }
 
 function hasOnly(value: object, keys: string[]): boolean {

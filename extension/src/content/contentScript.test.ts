@@ -6,6 +6,18 @@ import type { BackgroundMessage, RulesState } from "../messages";
 import { OFF_REMINDER_DELAY_MS, startContentScript, type Runtime } from "./contentScript";
 import { NOTICE_TEXTS, OFF_REMINDER_TEXTS } from "./noticeTexts";
 
+const resets = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./analysis", async (original) => {
+  const real = await original<typeof import("./analysis")>();
+  return {
+    ...real,
+    createAnalyzer: (...args: Parameters<typeof real.createAnalyzer>) => {
+      const analyzer = real.createAnalyzer(...args);
+      return { ...analyzer, reset: () => (resets.count++, analyzer.reset()) };
+    },
+  };
+});
+
 const INSULT: Rule = {
   ruleId: "insult",
   category: "harassment",
@@ -92,6 +104,15 @@ it("sends no text, except in a report", async () => {
   const worker = await open(READY);
   const withText = worker.sent.filter((message) => JSON.stringify(message).includes("idiot"));
   expect(withText).toEqual([]);
+  await worker.tell({ status: "off" });
+});
+
+it("forgets Warnly AI answers every time the rules or the on/off state change", async () => {
+  const worker = await open(READY);
+  const before = resets.count;
+  await worker.tell({ status: "off" });
+  await worker.tell(READY);
+  expect(resets.count).toBe(before + 2);
   await worker.tell({ status: "off" });
 });
 

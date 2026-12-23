@@ -123,16 +123,22 @@ export function createWorker(api: Api) {
   }
 
   async function setAiEnabled(aiEnabled: boolean): Promise<ExtensionStatus> {
+    const before = (await readSaved()).aiEnabled;
     await save({ aiEnabled });
+    // Pages drop their remembered AI answers when the setting changes (the same signal as a rules change).
+    if (before !== aiEnabled) await tellInstagramTabs(await currentRules());
     return getStatus();
   }
 
   /** Nothing is sent unless protection and AI are both on. The text is never logged or saved. */
   async function analyze(request: AnalyzeRequest): Promise<AiOutcome> {
+    // A draft is never sent. Decided before anything else, without looking at the text.
+    if (request.source === "dm_draft") return { status: "off" };
     const { enabled, aiEnabled } = await readSaved();
     if (!enabled || !aiEnabled) return { status: "off" };
+    // Not rememberOnline: a failing AI endpoint must not mark the rules server as offline.
     try {
-      return { status: "ok", analysis: await rememberOnline(api.analyze(request)) };
+      return { status: "ok", analysis: await api.analyze(request) };
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
       return { status: "unavailable" };

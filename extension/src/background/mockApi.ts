@@ -1,8 +1,7 @@
 import type { AnalyzeResponse, RulesResponse } from "@besafe/shared";
 import rules from "../../../docs/mocks/rules.response.json";
 import analysis from "../../../docs/mocks/analyze.response.json";
-import safe from "../../../docs/mocks/analyze.safe.response.json";
-import type { Api } from "./api";
+import { ApiError, type Api } from "./api";
 
 /** Answers from docs/mocks without a server (`npm run build:ext:mock`). Events and reports always succeed. */
 export const mockApi: Api = {
@@ -12,7 +11,9 @@ export const mockApi: Api = {
   },
   async sendEvent() {},
   async sendReport() {},
-  async analyze({ text }) {
-    return (text.trim() === "" ? safe : analysis) as AnalyzeResponse;
+  async analyze({ source, text }) {
+    if (source === "dm_draft") throw new ApiError(400, "/analyze: drafts are never sent");
+    if (text.trim() === "") throw new ApiError(400, "/analyze: blank text");
+    return analysis as AnalyzeResponse;
   },
 };

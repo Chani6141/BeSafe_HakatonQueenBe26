@@ -2,7 +2,7 @@ import type { AiOutcome } from "../src/messages";
 
 /**
  * Simulated Warnly AI answers for the Playground. Pick one with `?ai=` in the address:
- * ok, slow (loading for 4 s, then ok), unavailable, flaky (unavailable first, ok after Try again), clean, off.
+ * ok, slow (loading for 4 s, then ok), unavailable, flaky (unavailable first, ok after Try again), clean, selfharm, off.
  * Without `?ai=` the popover has no AI block, as when the AI switch is off.
  */
 const mode = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("ai");
@@ -51,6 +51,19 @@ export function aiHandler(getLanguage: () => "he" | "en"): (() => Promise<AiOutc
         return calls % 2 === 1 ? { status: "unavailable" } : language === "he" ? okHe : ok;
       case "clean":
         return { status: "ok", analysis: { detection: null, guidance: null, suggestedResponse: null, severeSexualOffense: false, confidence: 0.98 } };
+      case "selfharm":
+        // Synthetic: the model prose and the draft below must never appear; the popover shows the local support card.
+        await wait(600);
+        return {
+          status: "ok",
+          analysis: {
+            detection: { category: "self_harm", severity: "high", explanation: "MODEL PROSE call 03-1234567", matchedRuleIds: ["selfharm_001"] },
+            guidance: { whatToDo: "MODEL ADVICE", resourceIds: ["eran", "sahar"] },
+            suggestedResponse: null,
+            severeSexualOffense: false,
+            confidence: 0.95,
+          },
+        };
       case "off":
         return { status: "off" };
       default:

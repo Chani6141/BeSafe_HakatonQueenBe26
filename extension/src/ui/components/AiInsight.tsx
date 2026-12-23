@@ -14,7 +14,7 @@ export interface AiInsightProps {
 /** The "Warnly AI" block of the explanation popover: success, loading or unavailable. */
 export function AiInsight({ state, language, onRetry }: AiInsightProps) {
   const ref = useRef<HTMLDivElement>(null);
-  if (state.kind === "hidden") return null;
+  if (state.kind === "hidden" || state.kind === "support") return null;
   const t = getMessages(language).ai;
   const loading = state.kind === "loading";
   const unavailable = state.kind === "unavailable";

@@ -6,10 +6,16 @@ export type AiState =
   | { kind: "hidden" }
   | { kind: "loading" }
   | { kind: "ready"; explanation: string; whatToDo: string | null }
+  /**
+   * The AI classified the text as self_harm: the popover shows the local support card instead.
+   * Nothing the model wrote (explanation, guidance, contacts, drafts) is carried here.
+   */
+  | { kind: "support" }
   | { kind: "unavailable" };
 
 const HIDDEN: AiState = { kind: "hidden" };
 const LOADING: AiState = { kind: "loading" };
+const SUPPORT: AiState = { kind: "support" };
 const UNAVAILABLE: AiState = { kind: "unavailable" };
 
 export function toAiState(outcome: AiOutcome): AiState {
@@ -18,17 +24,27 @@ export function toAiState(outcome: AiOutcome): AiState {
   const { detection, guidance } = outcome.analysis;
   // A clean result keeps the original popover. Contacts, resourceIds and drafts are never shown.
   if (!detection) return HIDDEN;
+  // self_harm: the model's prose and contacts are never shown; the local support card is.
+  if (detection.category === "self_harm") return SUPPORT;
   return { kind: "ready", explanation: detection.explanation, whatToDo: guidance?.whatToDo || null };
 }
 
+type Analyze = () => Promise<AiOutcome>;
+
 /**
  * Asks `onAnalyze` once when `enabled` becomes true (the popover opened) and again on `retry()`.
- * Answers that arrive after unmount or after a newer attempt are ignored. A rejection counts as
- * "unavailable". Without a handler nothing is requested and the state stays "hidden".
+ * The IDENTITY of `onAnalyze` is the identity of the analysis target: a new function means the
+ * item changed, so the old answer is discarded at once and (while active) a fresh request starts.
+ * Callers must therefore keep `onAnalyze` stable across unrelated re-renders.
+ * Answers that arrive after unmount, deactivation, a target change or a newer attempt are ignored.
+ * A rejection counts as "unavailable". Without a handler nothing is requested: "hidden".
  */
-export function useAiAnalysis(onAnalyze: (() => Promise<AiOutcome>) | undefined, enabled: boolean) {
+export function useAiAnalysis(onAnalyze: Analyze | undefined, enabled: boolean) {
   const active = enabled && !!onAnalyze;
-  const [state, setState] = useState<AiState>(active ? LOADING : HIDDEN);
+  // The state remembers which handler it belongs to, so a stale one is never shown.
+  const [stored, setStored] = useState<{ fn: Analyze | undefined; state: AiState } | null>(
+    active ? { fn: onAnalyze, state: LOADING } : null,
+  );
   const handler = useRef(onAnalyze);
   const attempt = useRef(0);
   useLayoutEffect(() => {
@@ -39,20 +55,26 @@ export function useAiAnalysis(onAnalyze: (() => Promise<AiOutcome>) | undefined,
     const fn = handler.current;
     if (!fn) return;
     const id = ++attempt.current;
-    setState(LOADING);
+    setStored({ fn, state: LOADING });
     new Promise<AiOutcome>((resolve) => resolve(fn())).then(
-      (outcome) => id === attempt.current && setState(toAiState(outcome)),
-      () => id === attempt.current && setState(UNAVAILABLE),
+      (outcome) => id === attempt.current && setStored({ fn, state: toAiState(outcome) }),
+      () => id === attempt.current && setStored({ fn, state: UNAVAILABLE }),
     );
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      attempt.current++; // a pending answer must not resurface later
+      setStored(null);
+      return;
+    }
     run();
     return () => {
       attempt.current++; // invalidate any pending answer
     };
-  }, [active, run]);
+  }, [active, onAnalyze, run]);
 
+  // Derived, so a stale state is never exposed, not even for one render.
+  const state = !active ? HIDDEN : stored && stored.fn === onAnalyze ? stored.state : LOADING;
   return { state, retry: run };
 }

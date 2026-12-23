@@ -152,3 +152,50 @@ describe("Warnly AI block rules", () => {
     row.remove();
   });
 });
+
+describe.each(["en", "he"] as const)("Warnly AI self_harm answer (%s)", (language) => {
+  const text = getMessages(language).support;
+  const selfHarm = () =>
+    ({
+      status: "ok",
+      analysis: {
+        detection: {
+          category: "self_harm",
+          severity: "high",
+          explanation: "MODEL SELF HARM PROSE call 0500000000",
+          matchedRuleIds: [],
+        },
+        guidance: { whatToDo: "MODEL TODO call 0500000000", resourceIds: ["eran", "sahar"] },
+        suggestedResponse: "MODEL DRAFT",
+        severeSexualOffense: false,
+        confidence: 0.95,
+      },
+    }) as unknown as AiOutcome;
+
+  it("switches to the local support card (ERAN and SAHAR from the local catalog), no model text", async () => {
+    await open(vi.fn(async () => selfHarm()), "medium", language); // local rules: not self_harm
+    const eran = await screen.findByRole("link", { name: new RegExp(text.eran.description) });
+    expect(eran).toHaveAttribute("href", "tel:1201");
+    const sahar = screen.getByRole("link", { name: new RegExp(text.sahar.description) });
+    expect(sahar).toHaveAttribute("href", "https://sahar.org.il/help/");
+    expect(screen.getByRole("dialog", { name: text.dialogLabel })).toBeInTheDocument();
+    expect(region(language)).toBeNull();
+    expect(screen.queryByText(/MODEL/)).toBeNull();
+    expect(screen.queryByText(/0500000000/)).toBeNull();
+    expect(screen.queryByText("MODEL DRAFT")).toBeNull();
+    expect(screen.queryByText(text.close)).toBeNull();
+    expect(screen.getByRole("button", { name: text.close })).toBeInTheDocument();
+  });
+
+  it("keeps focus inside the dialog after the switch", async () => {
+    await open(vi.fn(async () => selfHarm()), "medium", language);
+    const dialog = await screen.findByRole("dialog", { name: text.dialogLabel });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("a non-self_harm answer keeps the normal explanation", async () => {
+    await open(vi.fn(async () => ok()), "medium", language);
+    expect(await screen.findByText("AI says: isolation.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: new RegExp(text.eran.description) })).toBeNull();
+  });
+});

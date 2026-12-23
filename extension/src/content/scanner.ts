@@ -8,7 +8,7 @@
  */
 import type { EventRequest, Rule } from "@besafe/shared";
 import { compileRules } from "../../../packages/rule-engine/src/rule-engine";
-import { renderBadge, type BadgeHandle } from "../ui/renderBadge";
+import { renderBadge, type BadgeHandle, type BadgeHandlers } from "../ui/renderBadge";
 import { readPage, type PageText } from "./pageTexts";
 import type { createAnalyzer } from "./analysis";
 import { forReader } from "./readerExplanations";
@@ -39,6 +39,7 @@ interface ShownBadge {
   /** The latest of both, so Report always sends what the badge shows now. */
   item: PageText;
   checked: CheckedText;
+  handlers: BadgeHandlers;
 }
 
 export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: ScannerOptions) {
@@ -47,6 +48,8 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: Sc
   const shown = new Map<Element, ShownBadge>();
   let rules: ActiveRules | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** The page address of the last scan. A new address is a new page: old AI answers are dropped. */
+  let lastPath: string | null = null;
 
   const observer = new MutationObserver((changes) => {
     if (changes.some((change) => !isOurs(change))) scheduleScan();
@@ -62,7 +65,10 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: Sc
 
   function scan(): void {
     if (!rules) return;
-    const texts = readPage(doc, getPath());
+    const path = getPath();
+    if (lastPath !== null && lastPath !== path) analyzer?.reset();
+    lastPath = path;
+    const texts = readPage(doc, path);
     const onPage = new Set<Element>();
 
     for (const item of texts) {
@@ -82,7 +88,17 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: Sc
   function showBadge(item: PageText, checked: CheckedText): void {
     const old = shown.get(item.element);
     if (old && old.container.isConnected) {
-      if (old.checked.result !== checked.result) old.handle.update(checked.result);
+      const changed = old.checked.result !== checked.result || old.item.text !== item.text;
+      if (changed) {
+        // The text or its result changed in the same element: the AI answer of the old text must not
+        // stay. A NEW onAnalyze (bound to this text) is the identity the UI uses to drop its AI state.
+        old.handlers = {
+          ...old.handlers,
+          ...analyzeFor(old, item, checked),
+          alreadyReported: checked.eventId !== null && reports.isReported(checked.eventId),
+        };
+        old.handle = renderBadge(old.container, checked.result, old.handlers);
+      }
       // The chat became narrow or wide: the same badge moves, it is not built again.
       if (old.item.badgeSpot !== item.badgeSpot || old.item.badgePosition !== item.badgePosition) {
         place(old.container, item);
@@ -97,14 +113,19 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyzer }: Sc
     const container = doc.createElement("div");
     container.setAttribute(BADGE_ATTRIBUTE, "");
     place(container, item);
-    const badge: ShownBadge = { container, item, checked, handle: null! };
-    badge.handle = renderBadge(container, checked.result, {
+    const badge: ShownBadge = { container, item, checked, handle: null!, handlers: null! };
+    badge.handlers = {
       onReport: () => reports.send(badge.item, badge.checked),
-      ...(analyzer && { onAnalyze: () => analyzer.analyze(badge.item, badge.checked) }),
+      ...analyzeFor(badge, item, checked),
       // Instagram built a reported item again: its new badge starts as "already reported".
       alreadyReported: checked.eventId !== null && reports.isReported(checked.eventId),
-    });
+    };
+    badge.handle = renderBadge(container, checked.result, badge.handlers);
     shown.set(item.element, badge);
+  }
+  /** A new function for every distinct text; it asks about exactly this text and result. */
+  function analyzeFor(_badge: ShownBadge, item: PageText, checked: CheckedText): Pick<BadgeHandlers, "onAnalyze"> {
+    return analyzer ? { onAnalyze: () => analyzer.analyze(item, checked) } : {};
   }
   function place(container: HTMLElement, item: PageText): void {
     const space = item.badgeSpace ?? {};
