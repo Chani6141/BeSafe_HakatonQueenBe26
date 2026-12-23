@@ -73,6 +73,17 @@ test('The route rejects bad T20 inputs before any provider call', async () => {
     assert.ok(!('needsReview' in ok.body));
 });
 
+test('Masking can expand a valid 5000-code-point message without dropping its ending', async () => {
+    const prefix = 'x'.repeat(4993) + ' ';
+    let analyzed = '';
+    const app = appFor({ classify: async (_, message) => {
+        analyzed = message.text;
+        return clean;
+    } });
+    await request(app).post('/analyze').send({ ...input, text: prefix + '@a end' }).expect(200);
+    assert.equal(analyzed, prefix + '[REDACTED] end');
+});
+
 test('Local mode uses active reader/writer copy, prioritizes support and cannot flag accounts', async () => {
     const app = appFor();
     const analyze = async (text: string, source: string) => AnalyzeResponseSchema.parse(

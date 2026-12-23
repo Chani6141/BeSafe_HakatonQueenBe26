@@ -115,7 +115,7 @@ export function createAnalysisService(options: AnalysisOptions) {
 
     return async function analyze(request: AnalyzeRequest, rules: RulesResponse): Promise<AnalyzeResponse> {
         const text = redactPersonalInfo(request.text);
-        if (!text.trim() || Array.from(text).length > 5000) throw new ApiError(400);
+        if (!text.trim()) throw new ApiError(400);
         if (!classify || !rules.items.length) return localVerdict(request, rules.items);
 
         // Never cache raw inputs, unvalidated output or infrastructure failures.
