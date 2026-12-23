@@ -9,6 +9,7 @@ const errors = {
         code: 'UNAUTHENTICATED',
         message: 'Authentication required.'
     },
+    403: { code: 'FORBIDDEN', message: 'Access denied.' },
     404: {
         code: 'NOT_FOUND',
         message: 'Rule not found.'

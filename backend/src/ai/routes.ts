@@ -38,4 +38,5 @@ export function registerAnalysis(app: Express, deps: Dependencies) {
         const current = await deps.getRules();
         res.json(current.rulesVersion === rules.rulesVersion ? result : await localVerdict(req.body, current.items));
     });
+    return analyze;
 }
