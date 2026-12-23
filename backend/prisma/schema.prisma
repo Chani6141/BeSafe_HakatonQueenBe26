@@ -89,6 +89,7 @@ model FlagEventRule {
 }
 
 model WatchGrant {
+  demoUntil DateTime? @map("demo_until") @db.Timestamptz(6)
   digest    String   @id
   scope     String
   principal String

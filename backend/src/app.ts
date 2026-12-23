@@ -42,7 +42,10 @@ app.use(cors({
 
 // Admin authentication runs here, BEFORE the body parser: a request without a valid session is
 // answered 401 before its body is read, so malformed or oversized JSON cannot get a 400 first.
+const enabled = process.env.WATCHLIST_ENABLED === 'true';
+const demoReview = enabled && process.env.WATCHLIST_AUTO_GRANT_REVIEW === 'true';
 const admin = createAdminApi({
+    demoReview,
     config,
     query: (sql, params) => prisma.$queryRawUnsafe<unknown[]>(sql, ...params),
     transaction: work => prisma.$transaction(tx =>
@@ -87,7 +90,7 @@ admin.routes(app);
 
 
 registerWatchlist(app, {
-    enabled: process.env.WATCHLIST_ENABLED === 'true',
+    enabled, demoReview,
     secret: config.SESSION_SECRET,
     query: (sql, params) => prisma.$queryRawUnsafe<unknown[]>(sql, ...params),
     transaction: work => prisma.$transaction(tx =>

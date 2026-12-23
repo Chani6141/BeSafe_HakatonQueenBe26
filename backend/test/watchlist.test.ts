@@ -13,6 +13,47 @@ import { errorHandler } from '../src/middleware/errorHandler';
 import { createSessions } from '../src/admin/session';
 import { requireSession } from '../src/admin/requireSession';
 import type { Query } from '../src/admin/types';
+import { createAdminApi } from '../src/admin/routes';
+
+test('demo review renews after idle and logout prevents replay', async t => {
+    const db = new PGlite();
+    t.after(() => db.close());
+    for (const migration of ['20261223000100_watchlist','20261223000200_watch_entries','20261223000300_demo_review']) {
+        await db.exec(readFileSync('prisma/migrations/' + migration + '/migration.sql','utf8'));
+    }
+    const query: Query = async (sql, params) => (await db.query(sql, params)).rows;
+    const config = { ADMIN_PASSWORD: 'synthetic', SESSION_SECRET: 'example', SESSION_TTL_HOURS: 1 };
+    function build(demoReview?: boolean) {
+        const app = express();
+        app.set('trust proxy', 1);
+        const deps = { config, demoReview, query, transaction: async <T>(work: (q: Query) => Promise<T>) => work(query),
+            reloadRules: async () => {} };
+        const admin = createAdminApi(deps);
+        admin.protect(app);
+        app.use(express.json());
+        admin.routes(app);
+        registerWatchlist(app, { ...deps, enabled: true, secret: config.SESSION_SECRET,
+            analyze: async () => ({ confidence: 0, detection: null }) });
+        app.use(errorHandler);
+        return request(app);
+    }
+    const client = build(true), manual = build();
+    const path = '/admin/session';
+    const https = { 'X-Forwarded-Proto': 'https' };
+    const login = { password: config.ADMIN_PASSWORD };
+    await manual.post(path).set(https).send(login).expect(204);
+    await client.post(path).send(login).expect(204);
+    assert.deepEqual(await query('SELECT * FROM watch_grants', []), []);
+    const result = await client.post(path).set(https).send(login).expect(204);
+    const headers = { ...https, Cookie: result.headers['set-cookie'][0].split(';')[0] };
+    await manual.get('/admin/watchlist').set(headers).expect(403);
+    await db.exec("UPDATE watch_grants SET expires=now()-interval '1 minute'");
+    await sweepWatchlist(query);
+    await client.get('/admin/watchlist').set(headers).expect(200);
+    await client.delete(path).set(headers).expect(204);
+    await client.get('/admin/watchlist').set(headers).expect(403);
+    assert.deepEqual(await query('SELECT * FROM watch_grants', []), []);
+});
 
 test('watchlist intake, grants, masking, correction and expiry', async t => {
     const db = new PGlite();
@@ -21,6 +62,7 @@ test('watchlist intake, grants, masking, correction and expiry', async t => {
     await db.exec(`INSERT INTO watch_incidents(event_key,message_key,entry,username,seen)
         VALUES ('old','old','existing','synthetic',now()-interval '31 days')`);
     await db.exec(readFileSync('prisma/migrations/20261223000200_watch_entries/migration.sql','utf8'));
+    await db.exec(readFileSync('prisma/migrations/20261223000300_demo_review/migration.sql','utf8'));
     await db.exec(`CREATE TABLE flag_events ("eventId" text PRIMARY KEY, source text);
         INSERT INTO flag_events SELECT 'e'||i,'post' FROM generate_series(1,10) i`);
     const query: Query = async (sql, params) => (await db.query(sql, params)).rows;
