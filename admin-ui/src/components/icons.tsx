@@ -73,6 +73,12 @@ export const ReportsIcon = ({ size = 18 }: { size?: number }) => (
     <path d="M5 21V4h11l-1.5 4L16 12H5" />
   </Icon>
 );
+export const WatchlistIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z" />
+    <path d="M12 8.5v4M12 15.6v.01" />
+  </Icon>
+);
 export const ChevronDownIcon = ({ size = 16 }: { size?: number }) => (
   <Icon size={size} strokeWidth={2.2}>
     <path d="m6 9 6 6 6-6" />

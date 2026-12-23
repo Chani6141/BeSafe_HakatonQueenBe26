@@ -2,7 +2,7 @@ import { NavLink, Outlet } from "react-router";
 import { useAuth } from "../../auth/AuthProvider";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { LanguageSwitcher } from "../LanguageSwitcher";
-import { ReportsIcon, RulesIcon, SignOutIcon, StatsIcon } from "../icons";
+import { ReportsIcon, RulesIcon, SignOutIcon, StatsIcon, WatchlistIcon } from "../icons";
 import { ShieldPattern } from "../ShieldPattern";
 import { Wordmark } from "../Wordmark";
 import "./DashboardLayout.css";
@@ -21,6 +21,7 @@ export function DashboardLayout() {
     { to: "/rules", label: t.nav.rules, Icon: RulesIcon },
     { to: "/reports", label: t.nav.reports, Icon: ReportsIcon },
     { to: "/statistics", label: t.nav.statistics, Icon: StatsIcon },
+    { to: "/watchlist", label: t.nav.watchlist, Icon: WatchlistIcon },
   ];
 
   return (

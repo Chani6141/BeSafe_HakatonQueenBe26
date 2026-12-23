@@ -1,0 +1,179 @@
+/* Accounts view: the Rules list's toolbar, table card and footer look. Logical properties only (RTL/LTR). */
+.accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.accounts-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 18px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+}
+.accounts-field {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.accounts-field--search {
+  flex-basis: 240px;
+  flex-grow: 2;
+}
+.accounts-field label {
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text);
+}
+.accounts-field select,
+.accounts-search input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-text);
+  font: inherit;
+  font-size: var(--a-fs-body);
+}
+.accounts-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.accounts-search input {
+  padding-inline-start: 36px;
+}
+.accounts-search__icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  color: var(--a-text-secondary);
+  pointer-events: none;
+}
+.accounts-note {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--a-medium-border);
+  border-radius: var(--a-radius-control);
+  background: var(--a-medium-bg);
+  color: var(--a-medium-fg);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+}
+.accounts-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.accounts-results:focus {
+  outline: none;
+}
+.accounts-card {
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+  box-shadow: 0 10px 30px rgba(46, 12, 70, 0.08);
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+.accounts-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.accounts-table th,
+.accounts-table td {
+  padding: 16px 20px;
+  text-align: start;
+  border-bottom: 1px solid var(--a-divider);
+  white-space: nowrap;
+}
+.accounts-table th {
+  background: var(--a-surface-quiet);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text-secondary);
+}
+.accounts-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.accounts-num {
+  font-variant-numeric: tabular-nums;
+}
+.accounts-user {
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--a-primary);
+  font: inherit;
+  font-size: var(--a-fs-body);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.accounts-user:hover {
+  background: var(--a-surface-quiet);
+}
+.accounts-user:focus-visible {
+  outline: 3px solid var(--a-primary);
+  outline-offset: 2px;
+}
+.accounts-risk,
+.accounts-unverified {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 13px;
+  font-size: var(--a-fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Color is never the only signal: the pill always carries the level as text. */
+.accounts-risk--medium {
+  background: var(--a-medium-bg);
+  color: var(--a-medium-fg);
+  border-color: var(--a-medium-border);
+}
+.accounts-risk--high {
+  background: var(--a-high-bg);
+  color: var(--a-high-fg);
+  border-color: var(--a-high-border);
+}
+.accounts-risk--critical {
+  background: var(--a-high-fg);
+  color: #fff;
+  border-color: var(--a-high-fg);
+}
+.accounts-unverified {
+  background: var(--a-low-bg);
+  color: var(--a-low-fg);
+  border-color: var(--a-low-border);
+}
+.accounts-clear {
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--a-primary);
+  border-radius: var(--a-radius-control);
+  background: none;
+  color: var(--a-primary);
+  font: inherit;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.accounts-clear:hover {
+  background: var(--a-surface-quiet);
+}

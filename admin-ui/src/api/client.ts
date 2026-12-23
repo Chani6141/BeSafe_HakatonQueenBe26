@@ -3,6 +3,7 @@ import {
   AdminRuleSchema,
   AdminRulesResponseSchema,
   AdminStatsResponseSchema,
+  AdminWatchlistResponseSchema,
   ErrorResponseSchema,
   type AdminLoginRequest,
   type AdminReportsQuery,
@@ -12,6 +13,8 @@ import {
   type AdminRulesResponse,
   type AdminStatsQuery,
   type AdminStatsResponse,
+  type AdminWatchlistPatch,
+  type AdminWatchlistResponse,
 } from "@besafe/shared";
 import { ApiError } from "./errors";
 
@@ -39,6 +42,10 @@ export interface ApiClient {
   listReports(query?: Partial<AdminReportsQuery>): Promise<AdminReportsResponse>;
   /** GET /admin/stats, optionally limited to a creation-time window (`from` inclusive, `to` exclusive). */
   getStats(query?: AdminStatsQuery): Promise<AdminStatsResponse>;
+  /** GET /admin/watchlist: up to 20 AI-flagged accounts and the cursor of the next page (null at the end). */
+  listWatchlist(cursor?: string): Promise<AdminWatchlistResponse>;
+  /** PATCH /admin/watchlist: dismiss or remove one entry. Resolves on 204; throws ApiError (401, 403, 404, 500). */
+  updateWatchlist(patch: AdminWatchlistPatch): Promise<void>;
 }
 
 export type TransportRequest = {
@@ -157,6 +164,20 @@ export function createApiClient(transport: Transport): ApiClient {
         AdminStatsResponseSchema,
         "The statistics response is invalid.",
       );
+    },
+
+    listWatchlist(cursor) {
+      return fetchValidated(
+        transport,
+        { method: "GET", path: "/admin/watchlist", query: toQuery({ cursor }) },
+        AdminWatchlistResponseSchema,
+        "The watchlist response is invalid.",
+      );
+    },
+
+    async updateWatchlist(patch) {
+      const response = await send(transport, { method: "PATCH", path: "/admin/watchlist", body: patch });
+      if (response.status !== 204) throw toApiError(response);
     },
   };
 }
