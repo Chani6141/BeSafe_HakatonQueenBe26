@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { readPage, readPostCode, type PageText } from '../src/content/pageTexts.ts';
+import { findReportUsername } from '../src/content/selectors.ts';
 
 const load = (name: string): Document =>
   new JSDOM(readFileSync(new URL(`./fixtures/${name}.html`, import.meta.url), 'utf8')).window
@@ -22,10 +23,36 @@ const addBadges = (doc: Document, texts: PageText[]): void => {
 
 const POST = [
   { text: 'Demo caption line one\nline two', source: 'post', key: 'caption:DEMOPOST' },
-  // The @username is left out: it is not part of what was said, and reports carry no usernames.
+  // The @mention is separate from the author's profile link.
   { text: 'Great photo, look', source: 'comment' },
   { text: 'First line\nsecond line', source: 'comment' },
 ];
+
+describe('author lookup on explicit report', () => {
+  const authors = (items: PageText[]) =>
+    items.map(item => findReportUsername(item.element, item.badgeSpot, item.source));
+  for (const [fixture, path, expected] of [
+    ['post-popup', '/p/DEMOPOST/', ['demo_user_2', 'demo_user_3', 'demo_user_5']],
+    ['post-full-page', '/p/DEMOPOST/', ['demo_user_1', 'demo_user_2', 'demo_user_4']],
+    ['feed', '/', ['demo_user_1', 'demo_user_2', 'demo_shop']],
+    ['dm-thread', '/direct/t/1/', ['demo_friend', 'demo_friend']],
+  ] as const) {
+    it(`${fixture}: uses the author of this item even with badges present`, () => {
+      const doc = load(fixture);
+      const items = readPage(doc, path);
+      addBadges(doc, items);
+      assert.deepEqual(authors(items), expected);
+    });
+  }
+  it('omits the name in group chats and never falls back to mentions', () => {
+    const chat = load('dm-thread');
+    chat.querySelector('h2')!.parentElement!.removeAttribute('href');
+    assert.deepEqual(authors(readPage(chat, '/direct/t/1/')), [undefined, undefined]);
+    const post = load('post-popup');
+    post.querySelector('h3 a')!.removeAttribute('href');
+    assert.equal(authors(readPage(post, '/p/DEMOPOST/'))[1], undefined);
+  });
+});
 
 describe('post', () => {
   for (const [fixture, ids] of [

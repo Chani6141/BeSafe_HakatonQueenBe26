@@ -2,6 +2,7 @@
   "submissionId": "rep_456",
   "eventId": "evt_123",
   "source": "comment",
+  "username": "demo.author_1",
   "text": "את מטומטמת @demo",
   "matchedRuleIds": [
     "rule_12"

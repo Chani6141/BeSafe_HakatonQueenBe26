@@ -123,7 +123,7 @@ export function readPostCode(path: string): string | null {
 /**
  * The text without @usernames. Instagram puts one at the start of every reply, and it is not
  * part of what was said: with it, a Hebrew reply was taken as English (more Latin letters), and
- * the username went into the report, which promises no usernames (Eden, 21 December 2026).
+ * mentions could be mistaken for the author. Reports read the author from a separate profile link.
  * Only a word that starts with @: an email address stays. Line breaks stay too.
  */
 export function withoutMentions(text: string): string {

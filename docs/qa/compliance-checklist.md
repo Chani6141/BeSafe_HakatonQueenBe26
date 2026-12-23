@@ -76,7 +76,7 @@
 
 | ID | What must be true | How to check | Status | Proof |
 |---|---|---|---|---|
-| PRV-8.1 | No usernames, profile links or post links are sent as fields or stored as fields | Review the database tables and the requests | Not checked | |
+| PRV-8.1 | Only explicit reports may carry a separate optional author username in the current scanner. No report username is stored. Events and analysis omit it. No profile or post links as fields. | Inspect the requests, SQL and logs | Not checked | |
 | PRV-8.2 | No full conversation is stored | Report one message and look at the saved text | Not checked | |
 | PRV-8.3 | No device or location data is stored by the app | Review the database tables and the server log, including IP addresses | Not checked | |
 | PRV-8.4 | The keys that remember checked texts stay in the page's memory | Look in the extension's storage. The keys can have a username and message text | Not checked | |

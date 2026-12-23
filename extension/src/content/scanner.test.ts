@@ -132,7 +132,7 @@ describe("comments", () => {
     expect(sendReport).not.toHaveBeenCalled();
     await pressReport();
     expect(sendReport).toHaveBeenCalledWith(
-      expect.objectContaining({ eventId: events[0]!.eventId, source: "comment", text: "you idiot" }),
+      expect.objectContaining({ eventId: events[0]!.eventId, source: "comment", username: "demo_user_3", text: "you idiot" }),
     );
   });
 

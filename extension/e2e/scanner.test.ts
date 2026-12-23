@@ -175,6 +175,7 @@ test.describe("reporting", () => {
     expect(report?.body).toMatchObject({
       eventId: (events(server)[0] as { eventId: string }).eventId,
       source: "comment",
+      username: "demo_user_3",
       text: HARMFUL.en,
       matchedRuleIds: ["rule_12"],
     });

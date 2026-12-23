@@ -42,7 +42,28 @@ function expectInvalid(field: keyof typeof valid, value: string | undefined) {
 }
 
 test('Valid configuration loads and converts the port to a number', () => {
-    assert.deepEqual(loadConfig(), { ...valid, PORT: 4100, SESSION_TTL_HOURS: 8, TRUST_PROXY: 0 });
+    assert.deepEqual(loadConfig(), {
+        ...valid, PORT: 4100, SESSION_TTL_HOURS: 8, TRUST_PROXY: 0,
+        LOCAL_MODEL_ENABLED: true, AI_ENABLED: false,
+        AI_TIMEOUT_MS: 5000, AI_CACHE_TTL_SECONDS: 300, AI_ESCALATION_THRESHOLD: 0.75,
+        AI_REQUESTS_PER_MINUTE: 60, AI_CALLS_PER_MINUTE: 120
+    });
+});
+
+test('A key alone never sends text externally and hybrid mode needs both engines', () => {
+    assert.equal(loadConfig({ OPENAI_API_KEY: 'test' }).AI_ENABLED, false);
+    assert.equal(loadConfig({ LOCAL_MODEL_ENABLED: 'false' }).LOCAL_MODEL_ENABLED, false);
+    assert.equal(loadConfig({ OPENAI_API_KEY: 'test', AI_ENABLED: 'true' }).AI_ENABLED, true);
+    assert.throws(() => loadConfig({ AI_ENABLED: 'true', OPENAI_API_KEY: ' ' }), /OPENAI_API_KEY/);
+    assert.throws(() => loadConfig({
+        AI_ENABLED: 'true', OPENAI_API_KEY: 'test', LOCAL_MODEL_ENABLED: 'false'
+    }), /LOCAL_MODEL_ENABLED/);
+    for (const [field, value] of Object.entries({
+        AI_ENABLED: 'yes', LOCAL_MODEL_ENABLED: 'no', AI_ESCALATION_THRESHOLD: '1.2', AI_TIMEOUT_MS: '0',
+        AI_CACHE_TTL_SECONDS: '-1', AI_REQUESTS_PER_MINUTE: '0', AI_CALLS_PER_MINUTE: '0'
+    })) {
+        assert.throws(() => loadConfig({ [field]: value }), new RegExp(field));
+    }
 });
 
 test('A missing database URL stops configuration loading', () => {

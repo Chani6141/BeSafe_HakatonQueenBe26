@@ -277,6 +277,35 @@ function readUsername(link: Element | null | undefined): string | null {
   return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;
 }
 
+/** Only for a user-initiated report. Never treat a mention in the message as its author. */
+export function findReportUsername(element: Element, badgeSpot: Element, source: 'comment' | 'post' | 'dm_incoming') {
+  if (!element.isConnected || !badgeSpot.contains(element)) return;
+  const doc = element.ownerDocument;
+  let author: string | null;
+  if (source === 'dm_incoming') {
+    author = findDmUser(doc);
+    const group = element.closest(SELECTORS.dmMessageGroup);
+    if (!author || !group) return;
+    // Require the chat header and this bubble's sender labels to agree.
+    const labels = [...group.querySelectorAll(SELECTORS.labeledIcon)];
+    if (labels.filter(icon => icon.getAttribute('aria-label')?.match(/[\w.]+$/)?.[0] === author).length < 2) return;
+  } else {
+    let row = badgeSpot.previousElementSibling;
+    if (row?.matches(SELECTORS.ownBadge)) row = row.previousElementSibling;
+    if (!row) return;
+    if (source === 'comment' && !row.matches('h3') && !row.querySelector(SELECTORS.commentLink)) return;
+    const links = [...row.querySelectorAll('a[href]')].filter(link => {
+      const handle = readUsername(link);
+      return handle && readText(link).toLowerCase() === handle.toLowerCase();
+    });
+    if (links.length !== 1) return;
+    author = readUsername(links[0]);
+  }
+  if (!author || author.length > 30 || !/^\w+(?:\.\w+)*$/.test(author)) return;
+  if (author.toLowerCase() === findMyUsername(doc)?.toLowerCase()) return;
+  return author;
+}
+
 /** The DM box and the current draft. We only read it and never write in it. */
 export function findDmDraft(root: ParentNode): FoundText | null {
   const element = root.querySelector(SELECTORS.dmComposer);
