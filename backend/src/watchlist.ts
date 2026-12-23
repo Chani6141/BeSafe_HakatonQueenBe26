@@ -15,6 +15,7 @@ import { validateQuery, parsedQuery } from './middleware/validateQuery';
 import { redactPersonalInfo } from './redaction';
 
 interface Dependencies {
+    demoReview?: boolean;
     enabled: boolean;
     secret: string;
     query: Query;
@@ -32,7 +33,7 @@ export async function sweepWatchlist(query: Query) {
     await query("DELETE FROM watch_incidents WHERE seen <= now() - interval '717 hours'", []);
     await query(`DELETE FROM watch_entries e WHERE NOT EXISTS
         (SELECT 1 FROM watch_incidents i WHERE i.entry=e.id)`, []);
-    await query('DELETE FROM watch_grants WHERE expires <= now()', []);
+    await query('DELETE FROM watch_grants WHERE COALESCE(demo_until,expires) <= now()', []);
 }
 
 const active = "seen > now() - interval '717 hours'";
@@ -69,8 +70,16 @@ export function registerWatchlist(app: Express, deps: Dependencies) {
                 : /^Bearer ([A-Za-z0-9_-]{43,128})$/i.exec(req.headers.authorization ?? '')?.[1];
             if (!token) throw new ApiError(401);
             const digest = createHash('sha256').update(token).digest('hex');
-            const [grant] = await query('SELECT principal, scope FROM watch_grants WHERE digest=$1 AND expires>now()',
-                [digest]) as { principal: string; scope: string }[];
+            // Only renew existing demo rows. Logout and operator deletion must win over retries.
+            const demo = review && !!deps.demoReview;
+            if (demo) {
+                await query(`UPDATE watch_grants SET expires=LEAST(now()+interval '15 minutes',demo_until)
+                    WHERE digest=$1 AND demo_until>now() AND expires<demo_until
+                    AND expires<=now()+interval '5 minutes'`, [digest]);
+            }
+            const [grant] = await query(`SELECT principal, scope FROM watch_grants
+                WHERE digest=$1 AND expires>now() AND (demo_until IS NULL OR $2)`,
+                [digest, demo]) as { principal: string; scope: string }[];
             if (!grant) throw new ApiError(review ? 403 : 401);
             if (grant.scope !== (review ? 'watchlist:review' : 'watchlist:incident')) throw new ApiError(403);
             if (!review && !limit('enrollment:' + grant.principal, 12)) {

@@ -22,17 +22,18 @@ export function createSessions({ secret, ttlSeconds, now }: SessionOptions) {
         createHmac('sha256', secret).update(CONTEXT + payload).digest();
 
     // Expiry moment and signature are both fixed by the server at sign-in.
-    function issue(): string {
+    function issueTicket() {
         const expires = Math.floor(now() / 1000) + ttlSeconds;
         const payload = `${VERSION}.${expires}` + (process.env.WATCHLIST_ENABLED === 'true' ? '.' + randomUUID() : '');
         const token = `${payload}.${sign(payload).toString('base64url')}`;
 
-        return [
+        const cookie = [
             `${SESSION_COOKIE}=${token}`,
             `Max-Age=${ttlSeconds}`,
             `Expires=${new Date(expires * 1000).toUTCString()}`,
             ATTRIBUTES
         ].join('; ');
+        return { cookie, token, until: new Date(expires * 1000) };
     }
 
     // Same name and Path as the cookie it replaces, or the browser keeps the old one.
@@ -69,7 +70,7 @@ export function createSessions({ secret, ttlSeconds, now }: SessionOptions) {
         return expires > seconds && expires <= seconds + ttlSeconds;
     }
 
-    return { issue, clear, isValid };
+    return { issue: () => issueTicket().cookie, issueTicket, clear, isValid };
 }
 
 export type Sessions = ReturnType<typeof createSessions>;
