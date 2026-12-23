@@ -1,0 +1,65 @@
+/*
+ * Severity badge. Dimensions, spacing and colors come from the approved design
+ * ("Severity badges and placement"); see tokens.css for the token sources.
+ * Only an inline pill next to the Instagram item: nothing here highlights, borders or tints
+ * Instagram's own content.
+ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--w-badge-height);
+  padding: 0 10px;
+  border: 1px solid var(--badge-border);
+  border-radius: var(--w-radius-pill);
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+  font-family: var(--w-font);
+  font-size: var(--w-fs-label);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  /* A badge is a flex item in Instagram's rows: never let the row squash it. */
+  flex-shrink: 0;
+}
+
+.badge--low {
+  --badge-bg: var(--w-low-bg);
+  --badge-fg: var(--w-low-fg);
+  --badge-border: var(--w-low-border);
+}
+
+.badge--medium {
+  --badge-bg: var(--w-medium-bg);
+  --badge-fg: var(--w-medium-fg);
+  --badge-border: var(--w-medium-border);
+}
+
+/* High: "a stronger label (heavier weight and border)". */
+.badge--high {
+  --badge-bg: var(--w-high-bg);
+  --badge-fg: var(--w-high-fg);
+  --badge-border: var(--w-high-border);
+  border-width: 1.5px;
+  font-weight: 600;
+}
+
+/* self_harm: warm purple instead of red. The design shows only the open state (2px);
+   the closed border width (1.5px, same weight as high) is an assumption. */
+.badge--support {
+  --badge-bg: var(--w-support-bg);
+  --badge-fg: var(--w-support-fg);
+  --badge-border: var(--w-support-border);
+  border-width: 1.5px;
+  font-weight: 600;
+}
+
+/* Open state (popover shown): 2px primary border, as in the design. */
+.badge[aria-expanded="true"] {
+  border-width: 2px;
+  border-color: var(--w-primary);
+}
+
+.badge__icon {
+  flex: none;
+}

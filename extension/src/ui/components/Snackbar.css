@@ -1,0 +1,79 @@
+/*
+ * Snackbar (design section D): 24px above the bottom of the window, centered, width follows the
+ * content (max 88%), 12px radius, 1px border, own colored shadow. Values are exact.
+ */
+.snackbar {
+  /* Replaces the browser's [popover] defaults (centered, bordered, Canvas colors). */
+  position: fixed;
+  inset: auto;
+  bottom: var(--w-snackbar-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  z-index: var(--w-popover-z);
+  width: max-content;
+  max-width: 88vw;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  padding-inline-start: 14px;
+  border: 1px solid;
+  border-radius: var(--w-radius-control);
+  font-family: var(--w-font);
+  font-size: var(--w-fs-body);
+  font-weight: 600;
+  line-height: var(--w-lh-body);
+}
+
+.snackbar--success {
+  background: var(--w-success-bg);
+  color: var(--w-success-fg);
+  border-color: var(--w-success-border);
+  box-shadow: var(--w-shadow-success);
+}
+
+.snackbar--error {
+  /* The design gives the error snackbar 2px less padding because of the 32px action button. */
+  padding: 8px;
+  padding-inline-start: 14px;
+  background: var(--w-error-bg);
+  color: var(--w-error-fg);
+  border-color: var(--w-error-border);
+  box-shadow: var(--w-shadow-error);
+}
+
+.snackbar__icon {
+  flex: none;
+}
+
+.snackbar__text {
+  min-width: 0;
+}
+
+.snackbar__retry {
+  flex: none;
+  height: var(--w-snackbar-action-height);
+  padding: 0 12px;
+  border: 1px solid var(--w-error-fg);
+  border-radius: var(--w-radius-xs);
+  background: var(--w-surface);
+  color: var(--w-error-fg);
+  font-size: var(--w-fs-label);
+  font-weight: 600;
+}
+
+.snackbar__close {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w-snackbar-close-size);
+  height: var(--w-snackbar-close-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--w-radius-xs);
+  background: transparent;
+  color: inherit;
+}

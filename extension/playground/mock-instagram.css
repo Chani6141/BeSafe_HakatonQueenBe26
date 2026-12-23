@@ -1,0 +1,212 @@
+/*
+ * A fake Instagram comment list. It stands in for the real page so we can check,
+ * in a real browser, that Warnly (a) leaves Instagram's nodes and layout alone and
+ * (b) is not affected by Instagram's CSS.
+ *
+ * ".hostile" adds aggressive global rules on purpose, the kind a big site can have:
+ * they target "*", so they also match our <warnly-ui> host element. If the Shadow DOM
+ * isolation works, nothing inside the shadow tree changes.
+ */
+.ig-mock {
+  background: #fff;
+  border: 1px solid #dbdbdb;
+  border-radius: 8px;
+  padding: 16px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  color: #262626;
+}
+
+.ig-comment {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ig-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #d9cbe6;
+}
+
+.ig-text strong {
+  margin-inline-end: 6px;
+}
+
+.ig-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  color: #737373;
+  font-size: 12px;
+}
+
+.hostile,
+.hostile * {
+  font-family: "Times New Roman", serif !important;
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  color: #d40000 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 4px !important;
+  line-height: 2.6 !important;
+  text-align: center !important;
+  text-shadow: 1px 1px 0 #0a0 !important;
+}
+
+.hostile button,
+.hostile span {
+  background: #7CFC00 !important;
+  border: 3px dashed #00f !important;
+}
+
+/* ---- Post (action bar) and DM bubbles, used to check badge placement ---- */
+.ig-post {
+  margin-bottom: 18px;
+  border: 1px solid #dbdbdb;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ig-post-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.ig-post-image {
+  height: 90px;
+  background: #e9e4ee;
+}
+
+.ig-actions {
+  min-height: 44px; /* Instagram's real action row is taller than a 28px badge */
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+}
+
+/* Save (bookmark) stays pinned to the far end; the badge sits in the gap before it. */
+.ig-actions > .ig-icon {
+  margin-inline-start: auto;
+}
+
+.ig-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ig-badge-gap {
+  display: contents;
+}
+
+.ig-caption {
+  padding: 0 12px 12px;
+  line-height: 1.45;
+}
+
+.ig-dm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.ig-dm-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ig-bubble {
+  max-width: 220px;
+  padding: 8px 12px;
+  border-radius: 18px;
+  background: #efefef;
+}
+
+/* A container that clips and creates a containing block for fixed descendants. */
+.ig-scroller {
+  height: 90px;
+  margin-top: 12px;
+  overflow: auto;
+  transform: translateZ(0);
+  border: 1px dashed #bbb;
+  border-radius: 6px;
+}
+
+.ig-scroller-pad {
+  padding: 24px 10px;
+  color: #737373;
+  font-size: 12px;
+}
+
+/* ---- DM composer area (Stage 7): thread, warning slot, message box ---- */
+.ig-dmbox {
+  width: 100%;
+  border: 1px solid #dbdbdb;
+  border-radius: 8px;
+  background: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+
+.ig-dmbox-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid #efefef;
+  font-weight: 600;
+}
+
+.ig-dmbox-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.ig-bubble-mine {
+  align-self: flex-end;
+  background: #5b2a86;
+  color: #fff;
+}
+
+/* The design leaves 12px at each side of the warning. */
+.ig-dmbox-slot {
+  padding: 0 12px;
+}
+
+.ig-dmbox-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+
+.ig-dmbox-input input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #dbdbdb;
+  border-radius: 22px;
+  font: inherit;
+  color: #262626;
+}
+
+.ig-dmbox-input button {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #5b2a86;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

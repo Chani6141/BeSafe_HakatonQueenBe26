@@ -1,0 +1,33 @@
+/* Colors from the rules-list boards; low reuses the extension's low-severity colors. */
+.severity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 13px;
+  font-size: var(--a-fs-small);
+  font-weight: 600;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.severity-pill--low {
+  background: var(--a-low-bg);
+  color: var(--a-low-fg);
+  border-color: var(--a-low-border);
+}
+.severity-pill--medium {
+  background: var(--a-medium-bg);
+  color: var(--a-medium-fg);
+  border-color: var(--a-medium-border);
+}
+.severity-pill--high {
+  background: var(--a-high-bg);
+  color: var(--a-high-fg);
+  border-color: var(--a-high-border);
+}
+.severity-pill--support {
+  background: var(--a-support-bg);
+  color: var(--a-support-fg);
+  border-color: #7a55a0;
+}

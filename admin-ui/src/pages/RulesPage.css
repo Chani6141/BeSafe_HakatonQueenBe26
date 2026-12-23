@@ -1,0 +1,156 @@
+/* Table from the "Rules list" boards (EN + HE): the Edit button is there, "New rule" is outside the MVP. */
+.rules-card {
+  /* The card's own width, not the window's, decides when the table gets compact (see the end). */
+  container: rules-card / inline-size;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+  box-shadow: 0 10px 30px rgba(46, 12, 70, 0.08);
+  overflow-x: auto;
+}
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rules-table th,
+.rules-table td {
+  padding: 16px 22px;
+  text-align: start;
+  border-bottom: 1px solid var(--a-divider);
+}
+.rules-table th {
+  background: var(--a-surface-quiet);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  color: var(--a-text-secondary);
+}
+.rules-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.rules-table__row--off {
+  background: #faf8fb;
+}
+.rules-table__id {
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #f3eef7;
+  color: var(--a-primary);
+  font-family: var(--a-font-mono);
+  font-size: var(--a-fs-label);
+}
+.rules-table__category {
+  font-weight: 500;
+}
+.rules-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rules-status__label {
+  font-size: var(--a-fs-label);
+  font-weight: 500;
+}
+.rules-status__label--on {
+  color: var(--a-primary);
+}
+.rules-status__label--off {
+  color: #5e5469;
+}
+.rules-table__actions {
+  width: 1%;
+  white-space: nowrap;
+}
+.rules-table__edit {
+  display: inline-block;
+  padding: 8px 18px;
+  border: 1px solid var(--a-border-control);
+  border-radius: 10px;
+  background: var(--a-surface);
+  color: var(--a-primary);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+.rules-table__edit:hover {
+  border-color: var(--a-primary);
+  background: var(--a-surface-quiet);
+}
+
+/* Eden's review note: at 1024px the table scrolled sideways and hid the On/Off label (and now the
+   Edit button). Below this card width the cells get tighter padding, so every column (the long
+   Category and Keywords text wraps) fits without horizontal scrolling. Nothing else changes. */
+@container rules-card (max-width: 880px) {
+  .rules-table th,
+  .rules-table td {
+    padding: 14px 10px;
+  }
+  .rules-table th:first-child,
+  .rules-table td:first-child {
+    padding-inline-start: 16px;
+  }
+  .rules-table th:last-child,
+  .rules-table td:last-child {
+    padding-inline-end: 16px;
+  }
+  .rules-table__edit {
+    padding: 7px 12px;
+  }
+  .keywords {
+    max-width: none;
+  }
+}
+
+/* Status switch feedback: a failed change is explained under its row's switch, and a failed refresh
+   (after a stored change) is a notice above the table. */
+.rules-status__error {
+  margin: 6px 0 0;
+  max-width: 200px;
+  font-size: var(--a-fs-small);
+  font-weight: 500;
+  color: var(--a-error-fg);
+}
+.rules-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--a-medium-border);
+  border-radius: var(--a-radius-control);
+  background: var(--a-medium-bg);
+  color: var(--a-medium-fg);
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+}
+.rules-notice--success {
+  background: var(--a-success-bg);
+  border-color: var(--a-success-border);
+  color: var(--a-success-fg);
+  /* Fit the content, at the inline start: right in Hebrew, left in English. */
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  transition: opacity 400ms ease;
+}
+.rules-notice--fading {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rules-notice--success {
+    transition: none;
+  }
+}
+.rules-notice svg {
+  flex: none;
+}
+
+/* The table card and its footer, one block (the footer is components/Pagination). */
+.rules-results {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.rules-results:focus {
+  outline: none;
+}

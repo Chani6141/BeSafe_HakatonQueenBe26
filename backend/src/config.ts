@@ -1,0 +1,52 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+const envSchema = z.object({
+    DATABASE_URL: z.string().url().regex(/^postgres(ql)?:\/\//),
+
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+
+    DASHBOARD_ORIGIN: z.string().url().refine(value => {
+        try {
+            const url = new URL(value);
+
+            return url.origin === value &&
+                (url.protocol === 'https:' ||
+                    (url.protocol === 'http:' &&
+                        ['localhost', '127.0.0.1'].includes(url.hostname)));
+        } catch {
+            return false;
+        }
+    }),
+
+    EXTENSION_ID: z.string()
+        .regex(/^[a-p]{32}$/)
+        .or(z.literal(''))
+        .optional(),
+
+    // The one password the team shares for the dashboard. Never logged or sent anywhere.
+    ADMIN_PASSWORD: z.string().refine(value => value.trim().length > 0),
+
+    // Signs the session cookie. A long random value, different from every password.
+    SESSION_SECRET: z.string().min(32),
+
+    SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(8),
+
+    // Number of reverse proxies in front of the server (0 = none). The sign-in
+    // limiter needs the real client address, so this must match the hosting setup.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0)
+});
+
+const result = envSchema.safeParse(process.env);
+
+if (!result.success) {
+    const missingFields = Object.keys(
+        result.error.flatten().fieldErrors
+    );
+
+    throw new Error(
+        `Missing or invalid environment variables: ${missingFields.join(', ')}`
+    );
+}
+
+export const config = result.data;

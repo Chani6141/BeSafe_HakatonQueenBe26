@@ -1,0 +1,78 @@
+<!--
+  Instagram DM thread with a draft in the box. Checked on 2026-12-12.
+  Rebuilt by hand from the structure we measured, to keep real messages out of the repo.
+  Every name and message is invented.
+-->
+<div>
+  <!-- The side menu. The last link is the user's own profile -->
+  <div><a href="/reels/"></a><a href="/direct/t/1/"></a><a href="/explore/"></a><a href="/demo_me/"><img alt="profile photo" /></a></div>
+
+  <!-- The buttons next to each message have the sender's username in their label -->
+
+  <!-- The top of the chat. The name is a link to the person's profile -->
+  <div><a href="/demo_friend/" role="link"><h2><span>Demo Friend</span></h2></a></div>
+
+  <!-- 1. Plain message from the other person -->
+  <div role="group">
+    <div><div><div><div>
+      <div role="article">
+        <div role="none"><div role="none"><div>
+          <div><div><div><div><a href="/demo_friend/" role="link"><div><img alt="profile photo" /></div></a></div></div></div></div>
+          <div><div role="presentation"><span dir="auto"><div dir="auto">Hi, how are you?</div></span></div></div>
+        </div></div></div>
+      </div>
+    </div></div></div></div>
+    <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_friend"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_friend"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_friend"></svg></div></div>
+  </div>
+
+  <!-- 2. Text with an emoji. In messages the emoji is an image -->
+  <div role="group">
+    <div><div><div><div>
+      <div role="article"><div role="none"><div role="none"><div>
+        <div role="presentation"><span dir="auto"><div dir="auto">See you soon <span><img alt="😀" /></span></div></span></div>
+      </div></div></div></div>
+    </div></div></div></div>
+    <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_me"></svg></div></div>
+  </div>
+
+  <!-- 3. Reply. The quote is outside role=article -->
+  <div role="group">
+    <div role="button"><div role="presentation"><span dir="auto"><div dir="auto">Quoted old message</div></span></div></div>
+    <div><div><div><div>
+      <div role="article"><div role="none"><div role="none"><div>
+        <div role="presentation"><span dir="auto"><div dir="auto">This is my reply</div></span></div>
+      </div></div></div></div>
+    </div></div></div></div>
+    <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_me"></svg></div></div>
+  </div>
+
+  <!-- 4. Emoji only, more than one -->
+  <div role="group">
+    <div><div><div><div>
+      <div role="article"><div role="none"><div role="none"><div>
+        <div role="presentation"><span dir="auto"><div dir="auto"><span><img alt="😂" /></span><span><img alt="😂" /></span></div></span></div>
+      </div></div></div></div>
+    </div></div></div></div>
+    <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_friend"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_friend"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_friend"></svg></div></div>
+  </div>
+
+  <!-- 5. One big emoji. No bubble -->
+  <div role="group">
+    <div><div><div><div>
+      <div role="article"><div role="none"><div role="none"><span>❤️</span></div></div></div>
+    </div></div></div></div>
+    <div role="group"><div role="button"><svg aria-label="להוסיף רגש להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="להשיב להודעה מאת demo_me"></svg></div><div role="button"><svg aria-label="הצגת אפשרויות נוספות להודעה מאת demo_me"></svg></div></div>
+  </div>
+
+  <!-- The box. Here emoji are plain text and line breaks are <br>.
+       It sits in one row with the emoji button and the send button (real Instagram, 21 December 2026). -->
+  <div>
+    <div class="composer-row">
+      <div role="button"><svg aria-label="Choose an emoji"></svg></div>
+      <div>
+        <div role="textbox" contenteditable="true" data-lexical-editor="true"><p dir="auto"><span data-lexical-text="true">First draft line</span><br /><span data-lexical-text="true">Second draft line 😀</span></p></div>
+      </div>
+      <div role="button">Send</div>
+    </div>
+  </div>
+</div>

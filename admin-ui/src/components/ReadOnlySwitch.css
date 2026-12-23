@@ -1,0 +1,24 @@
+/* Track and knob from the rules-list boards; the knob sits at flex-end, which mirrors in RTL. */
+.ro-switch {
+  display: flex;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 13px;
+  justify-content: flex-start;
+  background: #9a8fa6;
+  opacity: 1; /* disabled but fully legible: it is information, not a dimmed control */
+  cursor: default;
+}
+.ro-switch--on {
+  justify-content: flex-end;
+  background: var(--a-primary);
+  box-shadow: 0 0 10px rgba(190, 110, 255, 0.55);
+}
+.ro-switch__knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+}

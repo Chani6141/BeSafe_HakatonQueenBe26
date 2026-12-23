@@ -16,6 +16,7 @@ Paths are relative to the configured backend origin. v1 is the document version.
 | Extension | POST /reports | 200 | Report incoming content to BeSafe |
 | Dashboard | POST /admin/session | 204 | Sign in |
 | Dashboard | DELETE /admin/session | 204 | Sign out |
+| Dashboard | GET /admin/session | 204 | Check that the session is still valid |
 | Dashboard | GET /admin/reports | 200 | Browse reports or all flags |
 | Dashboard | GET /admin/rules | 200 | Read all seeded rules |
 | Dashboard | PATCH /admin/rules/{ruleId} | 200 | Edit a seeded rule |
@@ -25,23 +26,33 @@ Use UTF-8 `application/json` for bodies. GET and DELETE have no request body. 20
 
 ## 2. Shared values and validation
 
-**Review convention.** The product fixes the 200-character storage limit, Hebrew and English support, severity levels and supported surfaces. The wire names, numeric input limits, defaults and tie-breaks below are proposals pending review. Count Unicode code points before normalization.
+**Review convention.** The product fixes the 200-character storage limit, Hebrew and English support, severity levels and supported surfaces. Wire names, input limits, pagination defaults and the stats tie-break remain proposals pending review. Count Unicode code points before normalization.
 
 | Field | Contract |
 |---|---|
 | source | `post`, `comment`, `dm_incoming`, `dm_draft`. Reports exclude `dm_draft`. |
-| language | `he` or `en`. For mixed text use the language of the highest-ranked match, preferring Hebrew if that rule matches both. |
+| language | Use `detectLanguage(normalize(text))` on the full message for event metadata, explanations and alternatives. Count Hebrew (א–ת) and English (a–z) letters. Choose `he` when Hebrew leads or the counts tie above zero. Otherwise choose `en`, including when neither alphabet occurs. |
 | severity | `high` > `medium` > `low`. The server derives the maximum at creation and preserves it after edits. |
 | category | `harassment`, `hate_speech`, `threats`, `personal_info`, `grooming_signals`, `sexual_content`, `self_harm`, `scam` |
 | eventId, submissionId, ruleId | Opaque case-sensitive strings matching `^[A-Za-z0-9_-]{1,64}$`. Generate fresh globally unique event and submission IDs. |
-| matchedRuleIds | 1–50 distinct known IDs, highest severity first, then ascending ASCII ruleId. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
+| matchedRuleIds | 1–50 distinct known IDs, highest severity first. For equal severity preserve the order in the client's cached GET /rules items. Accept previously cached rules since disabled. Reject unknown IDs with 400. Keep the active set within 50 rules so a match never needs truncation. |
 | text | Nonblank incoming text, 1–5,000 characters. For longer content send a window around the first highest-ranked match, preserving complete contact details for masking. |
 | localized fields | Both `he` and `en` required. Per language supply 1–50 literal patterns of 1–100 characters each, one explanation of 1–500 characters and 0–5 alternatives of 1–300 characters each. No blank strings. |
 | timestamps | Server-generated UTC ISO 8601 strings. A missing report has `reportedAt: null`. |
 
+### Separate writer and reader explanations (22 December 2026)
+
+`GET /admin/rules`, `PATCH /admin/rules/:ruleId` and `GET /rules` use `explanationsByLanguage` for outgoing DM drafts and `readerExplanationsByLanguage` for posts, comments and incoming DMs. Each supplied map must include both `he` and `en`, each with 1–500 nonblank characters. A PATCH replaces only the supplied maps. A changed rule increments `rulesVersion` once.
+
+The browser accepts older rules without the reader map and uses the existing explanation or the bundled reader wording for five harassment rules. Saved reader text takes precedence. Rewrites remain draft-only. Dedicated self-harm support cards retain their existing behavior.
+
 ## 3. Extension
 
 ### GET /rules · BE-1, EXT-13
+
+Return active items by ascending database `sortOrder`, then ascending ASCII `ruleId` for equal positions. Change rulesVersion whenever the order changes. Preserve this order when caching and compiling. The array carries the ordering without an extra JSON field. The source names for messages are `dm_incoming` and `dm_draft`. Only incoming messages can be reported.
+
+Persist each event's original `matchedRuleIds` array positions as zero-based `matchOrder` on the rule links, including report-first creation. Return historical IDs in this order after rule edits. This is internal storage metadata. No HTTP fields change. Keep at most 50 active rules, including during seed transitions.
 
 On startup, every five minutes and on “Refresh rules now”, the service worker requests the active set. First request has no validator. A 200 response includes `ETag: "17"` for this example.
 
@@ -87,7 +98,7 @@ Only an explicit Report action sends incoming text. Disable the button while pen
 
 1. Resolve the event key as `eventId ?? submissionId`. Omit an unavailable eventId entirely. Reject null.
 2. Before any write, replace Israeli and international phone numbers, emails and @handles with `[REDACTED]`. Keep at most 200 characters around the match after masking. Never persist the original. Names, addresses and links may remain. The example saves `את מטומטמת [REDACTED]`.
-3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language from the matched text. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
+3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language in memory from the full message before masking using section 2. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
 4. Confirm only after commit. On failure retain the request in page memory and allow manual retry with the **same submissionId and identical payload**. Return the original confirmation on replay. Never queue raw text to disk.
 
 **Proposed conflict handling.** Enforce uniqueness for eventId and submissionId. Compare retries using a server-keyed digest of canonical request fields, without storing raw text. Reject changed payloads under the same submissionId or conflicting event sources or rule sets with 400. A second submission for an already reported event keeps the first excerpt and counts once.
@@ -105,6 +116,10 @@ Sign in with the following body using a nonblank password. The example is a plac
 ```
 
 Rate-limit attempts and slow repeated failures. Compare fixed-length digests in constant time. On success return 204 and set a signed, expiring cookie with HttpOnly, Secure, SameSite=Lax and Path=/admin. On DELETE verify the session, expire that cookie with the same path and return 204. Wrong credentials return 401.
+
+### GET /admin/session
+
+Lets the dashboard learn, for example after a page reload, whether the browser still holds a valid session cookie. It needs no body or query. Return 204 with no body for a valid session and 401 with the standard error for a missing, altered or expired one. It is never cached, never sets or renews a cookie and is not a sign-in attempt.
 
 ### GET /admin/reports · ADM-3
 
@@ -177,6 +192,10 @@ All endpoints return the same error envelope. Branch on code. Never echo input o
 
 ## 6. Shared browser interfaces · T06 and UI kit
 
+### Admin extension connection check
+
+undefined
+
 Proposed TypeScript definitions for packages/shared. These calls run locally. DOM references and handlers never enter JSON.
 
 ```ts
@@ -186,6 +205,9 @@ type Category = "harassment" | "hate_speech" | "threats" | "personal_info"
   | "grooming_signals" | "sexual_content" | "self_harm" | "scam"
 type MatchResult = {
   matched: boolean
+  language: "he" | "en"
+  hasSelfHarm: boolean
+  displayCategories: { category: Category; severity: Severity; explanations: string[] }[]
   severity: Severity | null
   category: Category | null
   matchedRuleIds: string[]
@@ -202,19 +224,24 @@ declare function renderComposerWarning(anchor: HTMLElement, result: MatchResult,
 
 CompiledRule is internal to the shared matcher. Both clients use the same compiler. Normalize case, repeated letters, common substitutions, Hebrew niqqud and final letters per BE-2. Handle Hebrew prefixes within keyword boundaries. Never strip prefixes globally.
 
-- No match returns false, null severity and category, and three empty arrays. Remove stale UI.
-- For matches, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines severity and category. Display its explanation first and expose “Show all (N)” for multiple matches.
+- Always return the detected text language in `language`, including when no rule matches. Use it for localized UI.
+- Set `hasSelfHarm` to true if any matching rule has category `self_harm`. Show the support card even when another category wins. Keep `alternatives` empty in this case.
+- No match returns `matched: false`, `hasSelfHarm: false`, null severity and category, and empty arrays. Remove stale UI.
+- For reporting, order IDs as in section 2. Return one localized explanation per ID in the same order. The first rule determines the top-level severity and category.
+- Render `displayCategories[0]` first. For `self_harm`, render the support card once. Each category groups its localized explanations and uses its highest matching severity. Self-harm always comes first regardless of severity. Remaining categories follow their first appearance in ranked matches.
+- For incoming items, offer “Show all (N)” when there are at least two explanations. Count every nonblank explanation across groups, including the first. A regular popover shows the first explanation and expands the rest. A support popover shows the support card and expands all explanations, including those for self-harm.
 - Incoming items get an accessible icon and Report action. Keep original styling. Return no alternatives.
-- Check outgoing DMs after about one second of inactivity. Offer localized alternatives from the winning rule via Copy only. Never write to the composer. If any self_harm rule matches, suppress alternatives and show supportive guidance.
+- Check outgoing DMs after about one second of inactivity. For `dm_draft`, the matcher returns localized alternatives from all matched rules in match order. Preserve each rule's list order and keep only the first occurrence of each distinct string.
+- The UI displays at most the first three alternatives via Copy only. Never write to the composer.
+- If any matched rule has category `self_harm`, the matcher returns no alternatives. Use hasSelfHarm directly. For drafts show only the support card, without Copy or an expansion toggle.
 
 ## 7. Review and verification
 
 **Open questions for Devory and Eden**
 
 1. Confirm the source strings, limits, pagination defaults, full-map PATCH semantics and conflict behavior proposed above against the seeded dataset.
-2. Confirm integer rulesVersion with ETag, the stats shape and tie-breaks. T01 specifies the version field and BE-1 requires 304.
-3. POST /reports carries neither language nor match offsets. Confirm the fallback language and how to locate the excerpt if cached patterns have changed. Proposed fallback when the match cannot be located is the first 200 masked characters.
-4. Confirm that both clients use the same language selector for event metadata and matcher output. The fixed matchText result has no language field.
+2. Confirm integer rulesVersion with ETag, the stats shape and the topRule tie-break. T01 specifies the version field and BE-1 requires 304.
+3. POST /reports carries no match offsets. Confirm how to locate the excerpt if cached patterns have changed. Proposed fallback when the match cannot be located is the first 200 masked characters.
 
 **Implementation checklist for T01**
 

@@ -1,0 +1,64 @@
+/* Report button (design section B). Heights, radii, colors and weights are exact. */
+.report {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--w-button-height);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--w-radius-control);
+  font-family: var(--w-font);
+  font-size: var(--w-fs-title);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.report--idle {
+  background: var(--w-primary);
+  color: var(--w-on-primary);
+}
+
+/* Support card (design 4): a quiet outlined button, since the card is about support, not reporting. */
+.report--idle.report--quiet {
+  height: 40px;
+  border: 1px solid var(--w-border-control);
+  border-radius: var(--w-radius-row);
+  background: var(--w-surface);
+  color: var(--w-text-muted);
+  font-size: var(--w-fs-body);
+  font-weight: 500;
+}
+
+.report--pending {
+  background: var(--w-primary-pending);
+  color: var(--w-on-primary);
+  cursor: default;
+}
+
+.report--reported {
+  border: 1px solid var(--w-border-control);
+  background: var(--w-tint-quiet);
+  color: var(--w-text-muted);
+  font-size: var(--w-fs-body);
+  font-weight: 500;
+  cursor: default;
+}
+
+.report__spinner {
+  animation: report-spin 0.9s linear infinite;
+}
+
+@keyframes report-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Motion is decorative: with "reduce motion" the arc stays still; "Sending…" says the rest. */
+@media (prefers-reduced-motion: reduce) {
+  .report__spinner {
+    animation: none;
+  }
+}

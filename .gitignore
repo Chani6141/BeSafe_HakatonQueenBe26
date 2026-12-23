@@ -1,6 +1,14 @@
+# IDE
 .idea/
-backend/.env
-backend/node_modules/
+
+# Dependencies
 node_modules/
 
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build output
 dist/
+coverage/

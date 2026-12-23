@@ -1,0 +1,26 @@
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.page-header__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--a-shell);
+}
+.page-header__subtitle {
+  margin: 0;
+  font-size: 15px;
+  color: var(--a-text-secondary);
+}
+.back-link {
+  align-self: flex-start;
+  color: var(--a-primary);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.back-link:hover {
+  text-decoration: underline;
+}

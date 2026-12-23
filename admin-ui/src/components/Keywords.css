@@ -1,0 +1,45 @@
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  max-width: 340px;
+  font-size: var(--a-fs-label);
+  color: var(--a-text-secondary);
+}
+/* One language: its keywords, then (only when some are hidden) its "Show more" button. */
+.keywords__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.keywords__run {
+  min-width: 0;
+  max-width: 100%;
+  /* A very long keyword breaks inside the cell instead of widening the table. */
+  overflow-wrap: anywhere;
+}
+.keywords__sep {
+  color: var(--a-text-placeholder);
+}
+.keywords__toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--a-primary);
+  font: inherit;
+  font-weight: 600;
+  /* May wrap in a narrow cell: a no-wrap label would widen the table past its card at about 1024px. */
+  cursor: pointer;
+}
+.keywords__toggle:hover {
+  text-decoration: underline;
+}
+.keywords__toggle:focus-visible {
+  outline: 2px solid var(--a-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}

@@ -28,6 +28,7 @@ export const RuleFieldsSchema = z.object({
     severity: SeveritySchema,
     patternsByLanguage: PatternsByLanguageSchema,
     explanationsByLanguage: ExplanationsByLanguageSchema,
+    readerExplanationsByLanguage: ExplanationsByLanguageSchema.optional(),
     alternativesByLanguage: AlternativesByLanguageSchema
 }).strict();
 
