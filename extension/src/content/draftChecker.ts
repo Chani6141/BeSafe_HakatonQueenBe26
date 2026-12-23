@@ -14,7 +14,7 @@
  */
 import type { EventRequest, MatchResult, Rule } from "@besafe/shared";
 import { compileRules, matchText } from "../../../packages/rule-engine/src/rule-engine";
-import type { AiVerdict } from "../ai/verdict";
+import type { AnalyzeResponse as AiVerdict } from "@besafe/shared";
 import { resultOfVerdict } from "./aiResult";
 import { renderComposerWarning, type ComposerWarningHandle } from "../ui/renderComposerWarning";
 import { createDraftBubble, type DraftBubble } from "./draftBubble";
@@ -113,7 +113,11 @@ export function createDraftChecker({ doc, sendEvent, analyze }: DraftCheckerOpti
 
   function waitForPause(): void {
     // AI mode: the text changed, so an answer still on its way is for an old text.
-    if (aiMode && draft && findDraft()?.text !== draft.checkedText) checks += 1;
+    // Forget the checked text too: typing back to it must ask again, not wait for the dropped answer.
+    if (aiMode && draft && findDraft()?.text !== draft.checkedText) {
+      checks += 1;
+      draft.checkedText = null;
+    }
     removeWarningIfFixed();
     if (timer !== null) clearTimeout(timer);
     timer = setTimeout(() => {

@@ -52,8 +52,7 @@ export function startPopup(): Promise<void> {
     if (status) update({ status });
   }
 
-  /** Both switches work the same way. While one waits for an answer, both are disabled. */
-  async function toggle(message: StatusMessage, switchId: string): Promise<void> {
+  async function change(message: StatusMessage, switchId: string): Promise<void> {
     update({ switching: true, failed: false });
     try {
       const status = await requestStatus(message, ACTION_TIMEOUT_MS);
@@ -68,13 +67,11 @@ export function startPopup(): Promise<void> {
   }
 
   async function toggleEnabled(): Promise<void> {
-    if (!state.status) return;
-    await toggle({ type: "SET_ENABLED", enabled: !state.status.enabled }, "enabled-switch");
+    if (state.status) await change({ type: "SET_ENABLED", enabled: !state.status.enabled }, "enabled-switch");
   }
 
   async function toggleAi(): Promise<void> {
-    if (!state.status?.enabled) return;
-    await toggle({ type: "SET_AI_ENABLED", aiEnabled: !state.status.aiEnabled }, "ai-switch");
+    if (state.status?.enabled) await change({ type: "SET_AI_ENABLED", aiEnabled: !state.status.aiEnabled }, "ai-switch");
   }
 
   async function retry(): Promise<void> {

@@ -6,6 +6,7 @@ import type {
   RulesResponse,
   WatchlistIncidentRequest,
 } from "@besafe/shared";
+import { redactPersonalInfo } from "../redaction";
 import { isAnalyzeResponse, isReportConfirmation, isRulesResponse } from "./validate";
 
 export type RulesAnswer = { status: "updated"; response: RulesResponse } | { status: "unchanged" };
@@ -17,7 +18,7 @@ export interface Api {
   sendEvent(event: EventRequest): Promise<void>;
   /** Resolves only after the server confirmed that the report was saved. */
   sendReport(report: ReportRequest): Promise<void>;
-  /** AI mode (T22): the server's verdict on one text. The text is never kept or logged here. */
+  /** Opt-in AI analysis of one text (T22: also drafts). The text is masked here and never kept. */
   analyze(request: AnalyzeRequest): Promise<AnalyzeResponse>;
   /** AI mode (T22): a severe sexual offense, with the sender's username, for the watchlist. */
   reportIncident(incident: WatchlistIncidentRequest): Promise<void>;
@@ -42,6 +43,7 @@ export class ApiError extends Error {
 }
 
 const TIMEOUT_MS = 8_000;
+const MAX_TEXT_POINTS = 5000;
 
 export function createApi(baseUrl: string): Api {
   const base = baseUrl.replace(/\/+$/, "");
@@ -90,16 +92,23 @@ export function createApi(baseUrl: string): Api {
     },
 
     async analyze({ source, text, languageHint }) {
-      // Only these three fields: no username, no thread and no account (T20).
-      const response = await post("/analyze", { source, text, languageHint });
+      // Mask personal details first, then limit, so a mask is never cut and nothing raw leaves the browser.
+      const masked = Array.from(redactPersonalInfo(String(text)).trim()).slice(0, MAX_TEXT_POINTS).join("").trim();
+      if (masked === "") throw new ApiError(400, "/analyze: blank text");
+      // Only these three fields, so nothing else can slip in with the text.
+      const response = await post("/analyze", { source, text: masked, languageHint });
       const body = await readBody(response, "/analyze");
       if (!isAnalyzeResponse(body)) throw new ApiError(response.status, "/analyze: invalid answer");
       return body;
     },
 
     async reportIncident({ source, text, languageHint, eventId, username }) {
+      // Never a draft, whatever the caller does (contract T20).
+      if ((source as string) === "dm_draft") throw new ApiError(400, "/watchlist/incidents: drafts are never sent");
+      const masked = Array.from(redactPersonalInfo(String(text)).trim()).slice(0, MAX_TEXT_POINTS).join("").trim();
+      if (masked === "") throw new ApiError(400, "/watchlist/incidents: blank text");
       // Exactly the contract's fields: the server checks the text again by itself.
-      const response = await post("/watchlist/incidents", { source, text, languageHint, eventId, username });
+      const response = await post("/watchlist/incidents", { source, text: masked, languageHint, eventId, username });
       if (response.status !== 204) {
         throw new ApiError(response.status, `/watchlist/incidents: status ${response.status}`);
       }

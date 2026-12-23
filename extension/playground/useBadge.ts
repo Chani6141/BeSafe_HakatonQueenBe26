@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { MatchResult } from "../src/ui/contract/types";
 import { renderBadge, type BadgeHandle } from "../src/ui/renderBadge";
+import { aiHandler } from "./aiSim";
 import { simulateReport } from "./reportSim";
 
 /**
@@ -23,6 +24,7 @@ export function useBadge(
     handle.current = renderBadge(elRef.current, latest.current, {
       onReport: simulateReport, // simulated: no backend in Stage 6
       alreadyReported: options.alreadyReported,
+      onAnalyze: aiHandler(() => (latest.current.matched ? latest.current.language : "en")), // simulated, only with ?ai=
     });
     return () => {
       handle.current?.unmount();

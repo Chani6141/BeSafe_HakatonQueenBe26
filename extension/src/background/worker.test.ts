@@ -1,21 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type {
-  AnalyzeRequest,
-  AnalyzeResponse,
-  EventRequest,
-  ReportRequest,
-  RulesResponse,
-  WatchlistIncidentRequest,
-} from "@besafe/shared";
+import type { EventRequest, ReportRequest, RulesResponse } from "@besafe/shared";
 import mockRules from "../../../docs/mocks/rules.response.json";
-import analyzeRequest from "../../../docs/mocks/analyze.request.json";
-import analyzeFinding from "../../../docs/mocks/analyze.response.json";
 import mockEvent from "../../../docs/mocks/event.request.json";
 import mockReport from "../../../docs/mocks/report.request.json";
-import type { ExtensionStatus } from "../messages";
+import type { AiOutcome, ExtensionStatus } from "../messages";
 import { ApiError, type Api } from "./api";
-import { createFakeModel } from "../ai/fakeModel";
-import type { LocalModel } from "../ai/localModel";
 import { createFakeChrome } from "./fakeChrome";
 import { mockApi } from "./mockApi";
 import { readUnsentEvents } from "./storage";
@@ -29,7 +18,6 @@ const down = () => Promise.reject(new ApiError(null, "down"));
 let chrome: ReturnType<typeof createFakeChrome>;
 let api: { [K in keyof Api]: ReturnType<typeof vi.fn<Api[K]>> };
 let worker: ReturnType<typeof createWorker>;
-let model: { judge: ReturnType<typeof vi.fn<LocalModel["judge"]>> };
 
 beforeEach(() => {
   chrome = createFakeChrome();
@@ -40,8 +28,7 @@ beforeEach(() => {
     analyze: vi.fn(mockApi.analyze),
     reportIncident: vi.fn(mockApi.reportIncident),
   };
-  model = { judge: vi.fn(createFakeModel().judge) };
-  worker = createWorker(api, model);
+  worker = createWorker(api);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -56,20 +43,7 @@ const offReminder = () => worker.answer({ type: "OFF_REMINDER" });
 const refresh = () => worker.answer({ type: "REFRESH_RULES" });
 const sendReport = () => worker.answer({ type: "SEND_REPORT", report });
 const match = (eventId: string) => worker.answer({ type: "MATCH_EVENT", event: { ...event, eventId } });
-const analyze = (text = analyzeRequest.text, source: AnalyzeRequest["source"] = "comment") =>
-  worker.answer({ type: "ANALYZE_TEXT", request: { source, text, languageHint: "he" } });
-const setAi = (aiEnabled: boolean) => worker.answer({ type: "SET_AI_ENABLED", aiEnabled });
-const incident = (source: WatchlistIncidentRequest["source"] = "dm_incoming") =>
-  worker.answer({
-    type: "REPORT_INCIDENT",
-    incident: { ...(analyzeRequest as AnalyzeRequest), source, eventId: "evt_9", username: "demo_suspect" },
-  });
-const requests = () =>
-  api.getRules.mock.calls.length +
-  api.sendEvent.mock.calls.length +
-  api.sendReport.mock.calls.length +
-  api.analyze.mock.calls.length +
-  api.reportIncident.mock.calls.length;
+const requests = () => api.getRules.mock.calls.length + api.sendEvent.mock.calls.length + api.sendReport.mock.calls.length + api.analyze.mock.calls.length;
 const sentIds = () => api.sendEvent.mock.calls.map(([sent]) => sent.eventId);
 const tabStates = () => chrome.tabs.sendMessage.mock.calls.map(([, message]) => (message as { state: { status: string } }).state.status);
 const ready = { status: "ready", rulesVersion: 17, rules: rules.items, ai: false };
@@ -132,7 +106,7 @@ describe("rules", () => {
   it("the saved copy is still there for a new service worker", async () => {
     await turnOn();
     api.getRules.mockImplementation(down);
-    await expect(createWorker(api, model).answer({ type: "GET_RULES" })).resolves.toEqual(ready);
+    await expect(createWorker(api).answer({ type: "GET_RULES" })).resolves.toEqual(ready);
   });
 
   it("no change: keeps the copy, updates the time and does not bother the tabs", async () => {
@@ -213,7 +187,7 @@ describe("off reminder", () => {
 
   it("is remembered by a new service worker, until the browser closes", async () => {
     await offReminder();
-    await expect(createWorker(api, model).answer({ type: "OFF_REMINDER" })).resolves.toBe(false);
+    await expect(createWorker(api).answer({ type: "OFF_REMINDER" })).resolves.toBe(false);
   });
 
   it("never right after she turned it off", async () => {
@@ -266,7 +240,7 @@ describe("events", () => {
     api.sendEvent.mockImplementationOnce(down);
     await match("evt_1");
     await vi.waitFor(async () => expect(await getStatus()).toMatchObject({ online: false }));
-    await createWorker(api, model).refreshRules();
+    await createWorker(api).refreshRules();
     await vi.waitFor(() => expect(sentIds()).toEqual(["evt_1", "evt_1"]));
   });
 
@@ -310,48 +284,148 @@ describe("reports", () => {
     await expect(sendReport()).resolves.toEqual({ ok: true });
     expect(api.sendReport.mock.calls).toEqual([[report], [report]]);
   });
-
-  it("never saves the text", async () => {
-    api.sendReport.mockImplementationOnce(down);
-    await sendReport();
-    const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
-    expect(writes).not.toContain(report.text);
-  });
 });
 
-describe("AI mode", () => {
-  const finding = analyzeFinding as AnalyzeResponse;
-  /** A text the fake model is not sure about, so it goes to the server. */
-  const unsure = "maybe you should come alone";
+describe("AI analysis", () => {
+  const analysis = { source: "comment", text: "secret words 12345", languageHint: "en" } as const;
+  const setAi = (aiEnabled: boolean) => worker.answer({ type: "SET_AI_ENABLED", aiEnabled }) as Promise<ExtensionStatus>;
+  const analyze = () => worker.answer({ type: "ANALYZE", analysis }) as Promise<AiOutcome>;
 
-  it("is off after install, also when protection is on", async () => {
+  it("is off by default", async () => {
+    await expect(getStatus()).resolves.toMatchObject({ aiEnabled: false });
+  });
+
+  it("the choice is saved, returned in the status and survives turning protection off", async () => {
+    await expect(setAi(true)).resolves.toMatchObject({ aiEnabled: true });
     await turnOn();
-    await expect(getStatus()).resolves.toMatchObject({ enabled: true, aiEnabled: false });
-    await expect(getRules()).resolves.toMatchObject({ status: "ready", ai: false });
-    await expect(analyze()).resolves.toBeNull();
-    expect(model.judge).not.toHaveBeenCalled();
+    await turnOff();
+    await expect(getStatus()).resolves.toMatchObject({ enabled: false, aiEnabled: true });
+    await expect(setAi(false)).resolves.toMatchObject({ aiEnabled: false });
+  });
+
+  it("changing the AI setting tells the tabs (so pages drop remembered answers); no change does not", async () => {
+    await turnOn();
+    chrome.tabs.sendMessage.mockClear();
+    await setAi(true);
+    expect(chrome.tabs.sendMessage).toHaveBeenCalled();
+    chrome.tabs.sendMessage.mockClear();
+    await setAi(true);
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
+    await setAi(false);
+    expect(chrome.tabs.sendMessage).toHaveBeenCalled();
+  });
+
+  it("sends nothing while AI is off", async () => {
+    await turnOn();
+    await expect(analyze()).resolves.toEqual({ status: "off" });
     expect(api.analyze).not.toHaveBeenCalled();
   });
 
-  it("the switch is saved, and the open pages are told", async () => {
-    await turnOn();
-    chrome.tabs.sendMessage.mockClear();
-    await expect(setAi(true)).resolves.toMatchObject({ aiEnabled: true });
-    expect(chrome.tabs.sendMessage).toHaveBeenCalledWith(
-      expect.any(Number),
-      expect.objectContaining({ state: expect.objectContaining({ status: "ready", ai: true }) }),
-    );
-    await expect(createWorker(api, model).answer({ type: "GET_RULES" })).resolves.toMatchObject({ ai: true });
+  it("sends nothing while protection is off, even if AI is on", async () => {
+    await setAi(true);
+    await expect(analyze()).resolves.toEqual({ status: "off" });
+    expect(api.analyze).not.toHaveBeenCalled();
   });
 
-  it("protection off: no AI, even with the switch on", async () => {
+  it("returns the analysis when both are on, and remembers the server answered", async () => {
     await turnOn();
     await setAi(true);
-    await turnOff();
-    await expect(analyze()).resolves.toBeNull();
+    const outcome = await analyze();
+    expect(outcome).toMatchObject({ status: "ok", analysis: { confidence: expect.any(Number) } });
+    expect(api.analyze).toHaveBeenCalledWith(analysis);
+    await expect(getStatus()).resolves.toMatchObject({ online: true });
+  });
+
+  it("is unavailable when the server fails, and a plain error is not hidden", async () => {
+    await turnOn();
+    await setAi(true);
+    api.analyze.mockRejectedValue(new ApiError(404, "/analyze: status 404"));
+    await expect(analyze()).resolves.toEqual({ status: "unavailable" });
+    api.analyze.mockRejectedValue(new ApiError(null, "no answer"));
+    await expect(analyze()).resolves.toEqual({ status: "unavailable" });
+    api.analyze.mockRejectedValue(new TypeError("bug"));
+    await expect(analyze()).rejects.toThrow("bug");
+  });
+
+  it("a draft is analyzed too (T22: the AI decides drafts as well)", async () => {
+    await turnOn();
+    await setAi(true);
+    const draft = worker.answer({ type: "ANALYZE", analysis: { ...analysis, source: "dm_draft" } }) as Promise<AiOutcome>;
+    await expect(draft).resolves.toMatchObject({ status: "ok" });
+    expect(api.analyze).toHaveBeenCalledWith({ ...analysis, source: "dm_draft" });
+  });
+
+  it("confidence 0 is the server's rules fallback, not an AI verdict: unavailable, so the page uses its rules", async () => {
+    await turnOn();
+    await setAi(true);
+    api.analyze.mockResolvedValueOnce({
+      detection: null, guidance: null, suggestedResponse: null, severeSexualOffense: false, confidence: 0,
+    });
+    await expect(analyze()).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("never saves the text", async () => {
+    await turnOn();
+    await setAi(true);
+    api.analyze.mockImplementationOnce(down);
+    await analyze();
+    const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
+    expect(writes).not.toContain(analysis.text);
+  });
+
+  it.each([
+    ["a timeout", new ApiError(null, "/analyze: no answer")],
+    ["502", new ApiError(502, "/analyze: status 502")],
+    ["503", new ApiError(503, "/analyze: status 503")],
+    ["504", new ApiError(504, "/analyze: status 504")],
+    ["a malformed answer", new ApiError(200, "/analyze: invalid answer")],
+  ])("%s on /analyze does not flip online, and rules, events and reports still work", async (_name, failure) => {
+    await turnOn();
+    await setAi(true);
+    await expect(getStatus()).resolves.toMatchObject({ online: true });
+    api.analyze.mockRejectedValue(failure);
+    await expect(analyze()).resolves.toEqual({ status: "unavailable" });
+    await expect(getStatus()).resolves.toMatchObject({ online: true });
+    await refresh();
+    expect(api.getRules).toHaveBeenCalledTimes(2);
+    await match("evt_ai");
+    await vi.waitFor(() => expect(sentIds()).toContain("evt_ai"));
+    await expect(sendReport()).resolves.toEqual({ ok: true });
+    await expect(getStatus()).resolves.toMatchObject({ online: true });
+  });
+
+  it("the text is never saved", async () => {
+    await turnOn();
+    await setAi(true);
+    await analyze();
+    for (const area of [chrome.storage.local, chrome.storage.session]) {
+      expect(JSON.stringify(area.set.mock.calls)).not.toContain("secret words");
+    }
+  });
+  it("a successful analysis does not set the online status", async () => {
+    await turnOn();
+    await setAi(true);
+    api.getRules.mockImplementation(down);
+    await refresh();
+    await expect(getStatus()).resolves.toMatchObject({ online: false });
+    await analyze();
+    await expect(getStatus()).resolves.toMatchObject({ online: false });
+  });
+});
+
+describe("watchlist incidents (T22)", () => {
+  const incident = (source: "dm_incoming" | "comment" | "dm_draft" = "dm_incoming") =>
+    worker.answer({
+      type: "REPORT_INCIDENT",
+      incident: { source: source as "dm_incoming", text: "secret words", languageHint: "en", eventId: "evt_9", username: "demo_suspect" },
+    });
+  const setAi = (aiEnabled: boolean) => worker.answer({ type: "SET_AI_ENABLED", aiEnabled });
+
+  it("nothing while AI or protection is off", async () => {
     await expect(incident()).resolves.toBeNull();
-    expect(model.judge).not.toHaveBeenCalled();
-    expect(requests()).toBe(1); // Only the rules, when it was turned on.
+    await turnOn();
+    await expect(incident()).resolves.toBeNull();
+    expect(api.reportIncident).not.toHaveBeenCalled();
   });
 
   describe("on", () => {
@@ -360,108 +434,14 @@ describe("AI mode", () => {
       await setAi(true);
     });
 
-    it("the browser is sure: its verdict, and nothing is sent", async () => {
-      await expect(analyze("את מטומטמת")).resolves.toMatchObject({
-        origin: "browser",
-        detection: { category: "harassment", severity: "medium", explanation: null },
-        severeSexualOffense: false,
-      });
-      await expect(analyze("what a nice photo")).resolves.toMatchObject({ origin: "browser", detection: null });
-      expect(api.analyze).not.toHaveBeenCalled();
-    });
-
-    it("the browser is not sure: the server decides", async () => {
-      api.analyze.mockResolvedValueOnce(finding);
-      await expect(analyze(unsure)).resolves.toMatchObject({
-        origin: "server",
-        confidence: finding.confidence,
-        detection: { explanation: finding.detection!.explanation },
-        guidance: { whatToDo: finding.guidance!.whatToDo },
-      });
-      expect(api.analyze).toHaveBeenCalledWith({ source: "comment", text: unsure, languageHint: "he" });
-    });
-
-    it("exactly 0.7 is not sure enough", async () => {
-      model.judge.mockResolvedValueOnce({ harmful: true, confidence: 0.7, ruleIds: ["rule_12"], closest: null });
-      await analyze("את מטומטמת");
-      expect(api.analyze).toHaveBeenCalledOnce();
-    });
-
-    it("the model failed: the server decides", async () => {
-      model.judge.mockRejectedValueOnce(new Error("no model"));
-      await expect(analyze("את מטומטמת")).resolves.toMatchObject({ origin: "server" });
-    });
-
-    it("the model is not sure and the server is down: null, so the page uses the rules", async () => {
-      api.analyze.mockImplementationOnce(down);
-      await expect(analyze(unsure)).resolves.toBeNull();
-      await expect(getStatus()).resolves.toMatchObject({ online: false });
-    });
-
-    it("an invalid answer from the server: null, but the server is online", async () => {
-      api.analyze.mockRejectedValueOnce(new ApiError(200, "/analyze: invalid answer"));
-      await expect(analyze(unsure)).resolves.toBeNull();
-      await expect(getStatus()).resolves.toMatchObject({ online: true });
-    });
-
-    it("personal details are masked before the model and the server see the text", async () => {
-      await analyze("maybe call me 050-123-4567 or write to dana@example.com @dana_k");
-      const masked = "maybe call me [REDACTED] or write to [REDACTED] [REDACTED]";
-      expect(model.judge.mock.calls[0]![0]).toBe(masked);
-      expect(api.analyze.mock.calls[0]![0].text).toBe(masked);
-    });
-
-    it("only personal details: nothing to judge", async () => {
-      await expect(analyze("dana@example.com")).resolves.toBeNull();
-      expect(model.judge).not.toHaveBeenCalled();
-    });
-
-    it("maybe a severe sexual offense: the server decides, even when the browser is sure", async () => {
-      model.judge.mockResolvedValueOnce({
-        harmful: true,
-        confidence: 0.99,
-        ruleIds: ["sexual_x"],
-        closest: { ruleId: "sexual_x", category: "grooming_signals", severity: "high", similarity: 0.99 },
-      });
-      await analyze("text");
-      expect(api.analyze).toHaveBeenCalledOnce();
-    });
-
-    it("a draft never waits for the server only because it looks sexual", async () => {
-      model.judge.mockResolvedValueOnce({
-        harmful: true,
-        confidence: 0.99,
-        ruleIds: ["rule_12"],
-        closest: { ruleId: "rule_12", category: "grooming_signals", severity: "high", similarity: 0.99 },
-      });
-      await expect(analyze("text", "dm_draft")).resolves.toMatchObject({ origin: "browser" });
-      expect(api.analyze).not.toHaveBeenCalled();
-    });
-
-    it("never saves the text", async () => {
-      api.analyze.mockImplementationOnce(down);
-      await analyze(unsure);
-      const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
-      expect(writes).not.toContain(unsure);
-    });
-
-    it("an incident goes to the server with the username", async () => {
+    it("goes to the server with the username", async () => {
       await expect(incident()).resolves.toBeNull();
       await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
       expect(api.reportIncident.mock.calls[0]![0]).toMatchObject({ eventId: "evt_9", username: "demo_suspect" });
     });
 
-    it("the incident's text is masked too", async () => {
-      await worker.answer({
-        type: "REPORT_INCIDENT",
-        incident: { source: "dm_incoming", text: "call 050-123-4567", languageHint: "en", eventId: "evt_9", username: "demo_suspect" },
-      });
-      await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
-      expect(api.reportIncident.mock.calls[0]![0].text).toBe("call [REDACTED]");
-    });
-
-    it("never an incident for a draft", async () => {
-      await incident("dm_draft" as WatchlistIncidentRequest["source"]);
+    it("never for a draft", async () => {
+      await incident("dm_draft");
       expect(api.reportIncident).not.toHaveBeenCalled();
     });
 
@@ -469,7 +449,8 @@ describe("AI mode", () => {
       api.reportIncident.mockImplementationOnce(down);
       await incident();
       await vi.waitFor(() => expect(api.reportIncident).toHaveBeenCalledOnce());
-      expect(JSON.stringify(chrome.storage.session.set.mock.calls)).not.toContain("demo_suspect");
+      const writes = JSON.stringify([chrome.storage.local.set.mock.calls, chrome.storage.session.set.mock.calls]);
+      expect(writes).not.toContain("demo_suspect");
     });
   });
 });

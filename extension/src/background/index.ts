@@ -4,19 +4,14 @@
  * Chrome stops it when it is idle and starts it again for the next event. So listeners must be
  * registered here at the top level, and anything that has to survive goes to chrome.storage.
  */
-import { API_MODE, BACKEND_URL, LOCAL_DASHBOARD, LOCAL_MODEL } from "../config";
+import { API_MODE, BACKEND_URL, LOCAL_DASHBOARD } from "../config";
 import type { BackgroundMessage } from "../messages";
-import { createFakeModel } from "../ai/fakeModel";
 import { createApi } from "./api";
 import { mockApi } from "./mockApi";
-import { createOffscreenModel } from "./offscreenModel";
 import { readSaved } from "./storage";
 import { createWorker, inBackground, REFRESH_ALARM } from "./worker";
 
-const worker = createWorker(
-  API_MODE === "mock" ? mockApi : createApi(BACKEND_URL),
-  LOCAL_MODEL === "fake" ? createFakeModel() : createOffscreenModel(),
-);
+const worker = createWorker(API_MODE === "mock" ? mockApi : createApi(BACKEND_URL));
 
 chrome.runtime.onInstalled.addListener(() => inBackground(worker.refreshRules()));
 chrome.runtime.onStartup.addListener(() => inBackground(worker.refreshRules()));
@@ -24,9 +19,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === REFRESH_ALARM) inBackground(worker.refreshRules());
 });
 
-chrome.runtime.onMessage.addListener((message: BackgroundMessage | { type: "CHECK_DASHBOARD_CONNECTION" } | { target: "offscreen" }, sender, sendResponse) => {
-  // For the model's hidden page (T22), not for the service worker.
-  if ("target" in message) return false;
+chrome.runtime.onMessage.addListener((message: BackgroundMessage | { type: "CHECK_DASHBOARD_CONNECTION" }, sender, sendResponse) => {
   if (message.type === "CHECK_DASHBOARD_CONNECTION") {
     if (sender.frameId !== 0 || !sender.url ||
         !["http://127.0.0.1:5188/app/", "https://warnly.onrender.com/app/"].some(prefix => sender.url!.startsWith(prefix))) {

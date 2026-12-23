@@ -1,41 +1,33 @@
 /**
- * AI mode (T22): turns the AI's verdict into the same MatchResult the rules give, so the badge,
+ * AI mode (T22): turns the server AI's verdict (POST /analyze) into the same MatchResult the rules give, so the badge,
  * the popover, the draft warning, events and reports all work as before.
  *
  * - The AI names rules: the result is built from them (their explanations and safer texts).
  * - The server names rules this copy does not know: the result is built from its own words.
  * - Nothing harmful: an empty result, and the item gets no badge.
  */
-import type { MatchResult, Source } from "@besafe/shared";
+import type { AnalyzeResponse, MatchResult, Source } from "@besafe/shared";
 import { compileRules, detectLanguage, normalize, resultForRuleIds } from "../../../packages/rule-engine/src/rule-engine";
-import type { AiVerdict } from "../ai/verdict";
 
-/** What only the AI adds, for the "Warnly AI" part of the popover. */
-export interface AiInsight {
-  /** The server's explanation and advice. Null when the browser decided: the rule explains. */
-  text: string | null;
+export interface AiResult {
+  result: MatchResult;
+  /** The server's answer, for the "Warnly AI" block of the popover. */
+  analysis: AnalyzeResponse;
   /** A severe sexual offense: the warning strongly recommends reporting (Eden, 23 Dec 2026). */
   stronglyRecommendReport: boolean;
 }
 
-export interface AiResult {
-  result: MatchResult;
-  insight: AiInsight;
-}
-
 export function resultOfVerdict(
-  verdict: AiVerdict,
+  verdict: AnalyzeResponse,
   text: string,
   compiled: ReturnType<typeof compileRules>,
   source: Source,
 ): AiResult {
-  const insight: AiInsight = {
-    text: [verdict.detection?.explanation, verdict.guidance?.whatToDo].filter(Boolean).join(" ") || null,
-    stronglyRecommendReport: verdict.severeSexualOffense && source !== "dm_draft",
-  };
+  const stronglyRecommendReport = verdict.severeSexualOffense && source !== "dm_draft";
+  const answer = (result: MatchResult): AiResult => ({ result, analysis: verdict, stronglyRecommendReport });
   const language = detectLanguage(normalize(text));
   const detection = verdict.detection;
-  if (!detection) return { result: emptyResult(language), insight };
+  if (!detection) return answer(emptyResult(language));
 
   let result = resultForRuleIds(detection.matchedRuleIds, text, compiled, source);
   if (!result.matched) {
@@ -56,11 +48,7 @@ export function resultOfVerdict(
   if (source === "dm_draft" && verdict.suggestedResponse && !result.hasSelfHarm) {
     result = { ...result, alternatives: [verdict.suggestedResponse, ...result.alternatives] };
   }
-  // The explanation is already the main text of the popover: do not say it twice.
-  if (insight.text && result.explanations[0] === detection.explanation) {
-    insight.text = verdict.guidance?.whatToDo ?? null;
-  }
-  return { result, insight };
+  return answer(result);
 }
 
 export function emptyResult(language: MatchResult["language"]): MatchResult {

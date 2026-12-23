@@ -12,48 +12,31 @@ async function turnOnProtection(popup: Page): Promise<void> {
   await expect(enabled).toHaveAttribute("aria-checked", "true");
 }
 
+// Turning it on, the saved choice and the /analyze request body are in rules.test.ts (Maayan, PR #32).
 test.describe("in English", () => {
   test.use({ language: "en-US" });
   const texts = TEXTS.en;
 
-  test("is off by default, works only with protection on, and is saved", async ({ extension, server }) => {
+  test("is greyed out with a hint while protection is off, and says what it sends", async ({ extension, server }) => {
     const popup = await extension.openPopup();
     const ai = popup.locator("#ai-switch");
     await expect(ai).toHaveRole("switch");
     await expect(ai).toHaveAccessibleName(texts.aiSwitchLabel);
-    await expect(popup.locator("#ai-privacy")).toHaveText(texts.aiPrivacy);
+    await expect(popup.locator("#ai-privacy")).toHaveText(texts.aiPrivacyLine);
+    await expect(popup.locator("#ai-description")).toHaveText(texts.aiDescription);
 
-    // Protection starts off, so the AI switch is greyed and cannot be pressed.
+    // Protection starts off, so the AI switch cannot be pressed, and the hint says why.
     await expect(ai).toBeDisabled();
-    await expect(ai).toHaveAttribute("aria-checked", "false");
-    await expect(popup.locator("#ai-subtitle")).toHaveText(texts.aiUnavailable);
+    await expect(popup.locator("#ai-hint")).toBeVisible();
+    await expect(popup.locator("#ai-hint")).toHaveText(texts.aiNeedsProtection);
 
     await turnOnProtection(popup);
     await expect(ai).toBeEnabled();
-    await expect(ai).toHaveAttribute("aria-checked", "false");
-    await expect(popup.locator("#ai-subtitle")).toHaveText(texts.aiSubtitle);
-
-    await ai.click();
-    await expect(ai).toHaveAttribute("aria-checked", "true");
-    expect((await extension.send({ type: "GET_STATUS" })).aiEnabled).toBe(true);
-
-    // Saved: a new popup shows it on.
-    await popup.close();
-    const again = await extension.openPopup();
-    await expect(again.locator("#ai-switch")).toHaveAttribute("aria-checked", "true");
-
-    // Protection off greys it out, and turning protection on brings it back as it was.
-    await again.locator("#enabled-switch").click();
-    await expect(again.locator("#ai-switch")).toBeDisabled();
-    await expect(again.locator("#ai-switch")).toHaveAttribute("aria-checked", "false");
-    await again.locator("#enabled-switch").click();
-    await expect(again.locator("#ai-switch")).toHaveAttribute("aria-checked", "true");
-
-    await again.locator("#ai-switch").click();
-    await expect(again.locator("#ai-switch")).toHaveAttribute("aria-checked", "false");
-    expect((await extension.send({ type: "GET_STATUS" })).aiEnabled).toBe(false);
+    await expect(popup.locator("#ai-hint")).toBeHidden();
 
     // Pressing the switch alone sends no text anywhere.
+    await ai.click();
+    await expect(ai).toHaveAttribute("aria-checked", "true");
     await extension.waitForSentRequests();
     expect(server.to("POST /analyze")).toEqual([]);
     expect(server.to("POST /watchlist/incidents")).toEqual([]);
@@ -72,7 +55,8 @@ test.describe("in English", () => {
   test("the privacy screen explains AI mode", async ({ extension }) => {
     const popup = await extension.openPopup();
     await popup.locator("#open-privacy").click();
-    await expect(popup.locator("#privacy-text")).toContainText("When Warnly AI is on");
+    await expect(popup.locator("#privacy-text")).toContainText("every new text on Instagram");
+    await expect(popup.locator("#privacy-text")).toContainText("unless Warnly AI is on");
   });
 });
 
@@ -82,10 +66,8 @@ test.describe("in Hebrew", () => {
 
   test("shows the Hebrew texts", async ({ extension }) => {
     const popup = await extension.openPopup();
-    await expect(popup.locator("#ai-subtitle")).toHaveText(texts.aiUnavailable);
-    await expect(popup.locator("#ai-privacy")).toHaveText(texts.aiPrivacy);
-    await turnOnProtection(popup);
-    await expect(popup.locator("#ai-subtitle")).toHaveText(texts.aiSubtitle);
+    await expect(popup.locator("#ai-privacy")).toHaveText(texts.aiPrivacyLine);
+    await expect(popup.locator("#ai-hint")).toHaveText(texts.aiNeedsProtection);
     // The product name stays left to right inside the Hebrew card.
     await expect(popup.locator("#ai-title")).toHaveText("Warnly AI");
   });

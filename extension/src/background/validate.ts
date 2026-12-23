@@ -1,4 +1,4 @@
-import type { AnalyzeResponse, Category, ReportConfirmation, ResourceId, RulesResponse, Severity } from "@besafe/shared";
+import type { AnalyzeResponse, Category, ReportConfirmation, RulesResponse, Severity } from "@besafe/shared";
 
 // Small checks of what the server sends. The shared Zod schemas are not used here on purpose:
 // they would add the whole Zod library to the extension (see src/ui/contract/types.test.ts).
@@ -14,12 +14,12 @@ const CATEGORIES: Record<Category, true> = {
   self_harm: true,
   scam: true,
 };
-const RESOURCES: Record<ResourceId, true> = { eran: true, sahar: true, maor: true, police: true };
+const RESOURCES = ["eran", "sahar", "maor", "police"];
+const HELPLINES = ["eran", "sahar"];
+// Same limits as the server: no phone numbers or links in what the model writes.
+const CONTACT = /(?:\p{Nd}[\s().+-]*){3}|https?:|www\./iu;
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_RULES = 50;
-const MAX_MESSAGE = 500;
-/** Contacts come only from our catalog: an answer with a phone number or a link is refused (T20). */
-const CONTACT_DETAILS = /(?:\p{Nd}[\s().+-]*){3}|https?:|www\./iu;
 
 export function isRulesResponse(value: unknown): value is RulesResponse {
   if (!isObject(value) || !Number.isInteger(value.rulesVersion)) return false;
@@ -32,67 +32,58 @@ export function isReportConfirmation(value: unknown, eventId: string): value is 
   return isObject(value) && value.reported === true && value.eventId === eventId;
 }
 
-/**
- * The answer of POST /analyze (T20, AnalyzeResponseSchema in packages/shared/src/moderation.ts),
- * with the same rules: no unknown fields, and a verdict that agrees with itself.
- */
 export function isAnalyzeResponse(value: unknown): value is AnalyzeResponse {
-  if (!hasOnly(value, ["detection", "guidance", "suggestedResponse", "severeSexualOffense", "confidence"])) return false;
+  if (!isObject(value) || !hasOnly(value, ["detection", "guidance", "suggestedResponse", "severeSexualOffense", "confidence"])) return false;
   const { detection, guidance, suggestedResponse, severeSexualOffense, confidence } = value;
-  if (typeof severeSexualOffense !== "boolean") return false;
-  if (typeof confidence !== "number" || !(confidence >= 0 && confidence <= 1)) return false;
+  if (typeof severeSexualOffense !== "boolean" || typeof confidence !== "number" || !(confidence >= 0 && confidence <= 1)) return false;
   if (suggestedResponse !== null && !isMessage(suggestedResponse)) return false;
   if (detection !== null && !isDetection(detection)) return false;
   if (guidance !== null && !isGuidance(guidance)) return false;
-
-  // A clean text has nothing else. A finding always says what to do.
+  // The parts must agree with each other.
   if (detection === null) return guidance === null && suggestedResponse === null && !severeSexualOffense;
   if (guidance === null) return false;
-  const { category, severity } = detection as NonNullable<AnalyzeResponse["detection"]>;
-  if (category === "self_harm") {
-    const { resourceIds } = guidance as { resourceIds: ResourceId[] };
-    return suggestedResponse === null && !severeSexualOffense && resourceIds.some((id) => id === "eran" || id === "sahar");
+  if (detection.category === "self_harm") {
+    return suggestedResponse === null && !severeSexualOffense && guidance.resourceIds.some((id) => HELPLINES.includes(id));
   }
-  return !severeSexualOffense || (severity === "high" && (category === "sexual_content" || category === "grooming_signals"));
+  return !severeSexualOffense || (detection.severity === "high" && ["sexual_content", "grooming_signals"].includes(detection.category));
 }
 
-function isDetection(value: unknown): boolean {
-  if (!hasOnly(value, ["category", "severity", "explanation", "matchedRuleIds"])) return false;
-  const { matchedRuleIds } = value;
+type Detection = { category: Category; severity: Severity; explanation: string; matchedRuleIds: string[] };
+type Guidance = { whatToDo: string; resourceIds: string[] };
+
+function isDetection(value: unknown): value is Detection {
   return (
+    isObject(value) &&
+    hasOnly(value, ["category", "severity", "explanation", "matchedRuleIds"]) &&
     isKeyOf(CATEGORIES, value.category) &&
     isKeyOf(SEVERITIES, value.severity) &&
     isMessage(value.explanation) &&
-    Array.isArray(matchedRuleIds) &&
-    matchedRuleIds.length >= 1 &&
-    matchedRuleIds.length <= MAX_RULES &&
-    matchedRuleIds.every((id) => typeof id === "string" && ID.test(id)) &&
-    new Set(matchedRuleIds).size === matchedRuleIds.length
+    Array.isArray(value.matchedRuleIds) &&
+    value.matchedRuleIds.length >= 1 &&
+    value.matchedRuleIds.length <= MAX_RULES &&
+    value.matchedRuleIds.every((id) => typeof id === "string" && ID.test(id)) &&
+    new Set(value.matchedRuleIds).size === value.matchedRuleIds.length
   );
 }
 
-function isGuidance(value: unknown): boolean {
-  if (!hasOnly(value, ["whatToDo", "resourceIds"])) return false;
-  const { resourceIds } = value;
+function isGuidance(value: unknown): value is Guidance {
   return (
+    isObject(value) &&
+    hasOnly(value, ["whatToDo", "resourceIds"]) &&
     isMessage(value.whatToDo) &&
-    Array.isArray(resourceIds) &&
-    resourceIds.length <= 4 &&
-    resourceIds.every((id) => isKeyOf(RESOURCES, id)) &&
-    new Set(resourceIds).size === resourceIds.length
+    Array.isArray(value.resourceIds) &&
+    value.resourceIds.length <= 4 &&
+    value.resourceIds.every((id) => typeof id === "string" && RESOURCES.includes(id)) &&
+    new Set(value.resourceIds).size === value.resourceIds.length
   );
 }
 
-/** Text from the model that we may show: not empty, at most 500 characters, no contact details. */
 function isMessage(value: unknown): value is string {
-  return isText(value) && Array.from(value).length <= MAX_MESSAGE && !CONTACT_DETAILS.test(value);
+  return isText(value) && Array.from(value).length <= 500 && !CONTACT.test(value);
 }
 
-/** An object with exactly these fields, all present. */
-function hasOnly(value: unknown, keys: string[]): value is Record<string, unknown> {
-  if (!isObject(value) || Array.isArray(value)) return false;
-  const own = Object.keys(value);
-  return own.length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+function hasOnly(value: object, keys: string[]): boolean {
+  return Object.keys(value).every((key) => keys.includes(key));
 }
 
 function isRule(value: unknown): boolean {

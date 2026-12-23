@@ -34,7 +34,7 @@ export const PROPOSED_MESSAGES: Record<Language, readonly string[]> = {
   ],
   he: [
     "popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed",
-    "ai.subtitle", "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
+    "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
   ],
 };
 
@@ -64,13 +64,16 @@ export interface Messages {
     showAll: (total: number) => string;
     showLess: string;
   };
-  /** AI mode (T22): the "Warnly AI" part of the popover (docs/design/ai-ui). */
   ai: {
+    regionLabel: string;
     title: string;
     subtitle: string;
-    /** A severe sexual offense: above the Report button. */
+    checking: string;
+    unavailable: string;
+    tryAgain: string;
+    /** T22: a severe sexual offense, above the Report button. */
     stronglyRecommend: string;
-    /** Replaces popover.privacyNote when the report carries the sender's username. */
+    /** T22: replaces popover.privacyNote when the report carries the sender's username. */
     privacyNoteWithUsername: string;
   };
   report: {
@@ -168,8 +171,12 @@ const en: Messages = {
     showLess: "Show less", // PROPOSED
   },
   ai: {
+    regionLabel: "Warnly AI context insight",
     title: "Warnly AI",
     subtitle: "AI insight • may be inaccurate",
+    checking: "Warnly AI is checking the context…",
+    unavailable: "Context analysis isn't available right now. The explanation above still applies.",
+    tryAgain: "Try again",
     stronglyRecommend: "We strongly recommend reporting this", // PROPOSED
     privacyNoteWithUsername:
       "This report goes only to the Warnly team, with the sender's username so the team can act. Nothing is sent to Instagram.", // PROPOSED
@@ -277,8 +284,12 @@ const he: Messages = {
     showLess: "הצגת פחות", // PROPOSED
   },
   ai: {
+    regionLabel: "תובנת הקשר של Warnly AI",
     title: "Warnly AI",
-    subtitle: "תובנת AI • ייתכנו טעויות",
+    subtitle: "תובנת AI • ייתכן שהיא לא מדויקת",
+    checking: "Warnly AI בודק את ההקשר…",
+    unavailable: "ניתוח ההקשר לא זמין כרגע. ההסבר שלמעלה עדיין נכון.",
+    tryAgain: "לנסות שוב",
     stronglyRecommend: "אנחנו ממליצים מאוד לדווח על זה", // PROPOSED
     privacyNoteWithUsername:
       "הדיווח נשלח רק לצוות Warnly, עם שם המשתמש של השולח כדי שהצוות יוכל לטפל. שום דבר לא נשלח לאינסטגרם.", // PROPOSED

@@ -1,18 +1,19 @@
 /**
- * AI mode (T22) in a real browser: the built extension with the stand-in model
- * (VITE_LOCAL_MODEL=fake: a rule match is sure, "maybe" is not sure) and the fake server's /analyze.
+ * AI mode (T22) in a real browser: the built extension and the fake server's /analyze.
+ * With Warnly AI on, the server's answer alone decides the badge. With no answer (an error, or
+ * confidence 0, the server's own rules fallback) the page uses its rules, as with AI off.
  */
 import type { Page } from "@playwright/test";
 import type { AnalyzeResponse } from "@besafe/shared";
 import { getMessages } from "../src/ui/i18n/messages";
 import { expect, test, type Extension } from "./extension";
 import type { FakeServer } from "./fakeServer";
-import { badges, ENGLISH_DM_LABELS, HARMFUL, instagramPage, openBadge, type Fixture, type PageOptions } from "./instagram";
+import { badges, EMPTY_DRAFT, ENGLISH_DM_LABELS, HARMFUL, instagramPage, openBadge, type Fixture, type PageOptions } from "./instagram";
 
 const en = getMessages("en");
 const COMMENT = 'Great photo, <a href="/demo_friend/">@demo_friend</a> look';
-/** The fake model is not sure about it, and no rule matches it. */
-const UNSURE = "maybe you should stop posting";
+/** No rule matches it: only the AI can find it. */
+const UNRULED = "nobody would miss you if you stopped posting";
 
 const finding: AnalyzeResponse = {
   detection: { category: "harassment", severity: "medium", explanation: "It tells someone to disappear.", matchedRuleIds: ["rule_12"] },
@@ -39,53 +40,63 @@ const shadowHas = (page: Page, text: string) => expect(badges(page).first()).toC
 test.describe("AI mode", () => {
   test.beforeEach(async ({ extension }) => turnOnAi(extension));
 
-  test("the browser is sure: a badge, and nothing goes to the server", async ({ extension, server }) => {
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, HARMFUL.en]]);
+  test("the server finds what the rules miss, and the popover shows its words", async ({ extension, server }) => {
+    server.setAnalyzeAnswerFor(UNRULED, { verdict: finding });
+    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, UNRULED]]);
     await expect(badges(page)).toHaveCount(1);
-    await extension.waitForSentRequests();
-    expect(analyzed(server)).toEqual([]);
-  });
-
-  test("not sure: the server finds what the rules miss, and explains it", async ({ extension, server }) => {
-    server.setAnalyzeAnswer({ verdict: finding });
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, UNSURE]]);
-    await expect(badges(page)).toHaveCount(1);
-    expect(analyzed(server)).toContainEqual({ source: "comment", text: UNSURE, languageHint: "en" });
+    expect(analyzed(server)).toContainEqual({ source: "comment", text: UNRULED, languageHint: "en" });
     await openBadge(page);
+    await expect(badges(page).locator(".ai--ready")).toHaveCount(1);
     await shadowHas(page, en.ai.title);
-    await shadowHas(page, "It tells someone to disappear. You can mute this person.");
+    await shadowHas(page, "It tells someone to disappear.");
+    await shadowHas(page, "You can mute this person.");
     await expect.poll(() => server.to("POST /events").map((request) => request.body)).toContainEqual(
       expect.objectContaining({ source: "comment", matchedRuleIds: ["rule_12"] }),
     );
   });
 
   test("personal details are hidden before the text leaves the computer", async ({ extension, server }) => {
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, "maybe write me at dana@example.com"]]);
+    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, "write me at dana@example.com"]]);
     await expect.poll(() => analyzed(server)).toContainEqual(
-      { source: "comment", text: "maybe write me at [REDACTED]", languageHint: "en" },
+      { source: "comment", text: "write me at [REDACTED]", languageHint: "en" },
     );
     expect(JSON.stringify(server.to("POST /analyze"))).not.toContain("dana@example.com");
     await page.close();
   });
 
-  test("the server says it is fine: no badge", async ({ extension, server }) => {
+  test("the server says it is fine: no badge, even where a rule matches", async ({ extension, server }) => {
     server.setAnalyzeAnswer({ verdict: clean });
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, `maybe ${HARMFUL.en}`]]);
-    await expect.poll(() => analyzed(server).length).toBeGreaterThan(0);
+    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, HARMFUL.en]]);
+    await expect.poll(() => analyzed(server)).toContainEqual({ source: "comment", text: HARMFUL.en, languageHint: "en" });
     await extension.waitForSentRequests();
     await expect(badges(page)).toHaveCount(0);
   });
 
-  test("the server is down: the rules decide", async ({ extension, server }) => {
-    server.setAnalyzeAnswer({ status: 503 });
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, `maybe ${HARMFUL.en}`]]);
-    await expect(badges(page)).toHaveCount(1);
-    await openBadge(page);
-    await expect(badges(page).locator(".popover__ai")).toHaveCount(0);
+  for (const [name, answer] of [
+    ["the server is down (503)", { status: 503 }],
+    ["the server has no /analyze (404)", { status: 404 }],
+    ["confidence 0, the server's own rules fallback", { verdict: { ...finding, confidence: 0 } }],
+  ] as const) {
+    test(`${name}: the rules decide, with no AI block`, async ({ extension, server }) => {
+      server.setAnalyzeAnswer(answer);
+      const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, HARMFUL.en]]);
+      await expect(badges(page)).toHaveCount(1);
+      expect(analyzed(server).length).toBeGreaterThan(0);
+      await openBadge(page);
+      await expect(badges(page).locator(".ai")).toHaveCount(0);
+    });
+  }
+
+  test("a draft goes to the server too, after a pause", async ({ extension, server }) => {
+    const page = await open(extension, "/direct/t/1/", "dm-thread", [EMPTY_DRAFT]);
+    await page.getByRole("textbox").click();
+    await page.keyboard.type("hello there");
+    await expect.poll(() => analyzed(server)).toContainEqual({ source: "dm_draft", text: "hello there", languageHint: "en" });
   });
 
   test("a severe sexual offense in a DM: an incident with the username, and a report with it", async ({ extension, server }) => {
-    server.setAnalyzeAnswer({
+    const text = "send me a photo, our secret";
+    server.setAnalyzeAnswerFor(text, {
       verdict: {
         ...finding,
         detection: { category: "grooming_signals", severity: "high", explanation: "It asks for secret photos.", matchedRuleIds: ["rule_12"] },
@@ -93,7 +104,6 @@ test.describe("AI mode", () => {
         severeSexualOffense: true,
       },
     });
-    const text = "maybe send me a photo, our secret";
     const page = await open(extension, "/direct/t/1/", "dm-thread", [["Hi, how are you?", text], ...ENGLISH_DM_LABELS]);
     await expect(badges(page)).toHaveCount(1);
 
@@ -103,6 +113,7 @@ test.describe("AI mode", () => {
 
     await openBadge(page);
     await shadowHas(page, en.ai.stronglyRecommend);
+    await shadowHas(page, en.ai.privacyNoteWithUsername);
     await badges(page).getByRole("button", { name: en.report.default }).click();
     await expect.poll(() => server.to("POST /reports").map((request) => request.body)).toEqual([
       expect.objectContaining({ source: "dm_incoming", username: "demo_friend" }),
@@ -111,9 +122,21 @@ test.describe("AI mode", () => {
     expect(server.to("POST /reports")[0]!.body).toMatchObject({ eventId: incident.eventId });
   });
 
+  test("an ordinary finding: the report has no username, and no incident is sent", async ({ extension, server }) => {
+    server.setAnalyzeAnswerFor(UNRULED, { verdict: finding });
+    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, UNRULED]]);
+    await expect(badges(page)).toHaveCount(1);
+    await openBadge(page);
+    await shadowHas(page, en.popover.privacyNote);
+    await badges(page).getByRole("button", { name: en.report.default }).click();
+    await expect.poll(() => server.to("POST /reports").length).toBe(1);
+    expect(server.to("POST /reports")[0]!.body).not.toHaveProperty("username");
+    expect(server.to("POST /watchlist/incidents")).toEqual([]);
+  });
+
   test("AI mode off: back to the rules, and nothing goes to /analyze", async ({ extension, server }) => {
     await extension.send({ type: "SET_AI_ENABLED", aiEnabled: false });
-    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, `maybe ${HARMFUL.en}`]]);
+    const page = await open(extension, "/p/DEMOPOST/", "post-popup", [[COMMENT, HARMFUL.en]]);
     await expect(badges(page)).toHaveCount(1);
     await extension.waitForSentRequests();
     expect(analyzed(server)).toEqual([]);

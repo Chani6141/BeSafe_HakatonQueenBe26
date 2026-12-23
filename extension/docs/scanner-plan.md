@@ -20,8 +20,9 @@ Instagram changes the page
   -> count it, without text    MATCH_EVENT -> service worker (T12)
 ```
 
-In AI mode (T22) the AI checks the text in place of the rules, and the rules are the fallback when it has no
-answer. The badge waits for the AI. See [ai-mode.md](ai-mode.md).
+In AI mode (T22) every new text goes to the server's AI (`ANALYZE`), which checks it in place of the rules; the
+rules are the fallback when it has no answer. The badge waits for the AI, and the popover shows its answer in the
+"Warnly AI" block. See [ai-mode.md](ai-mode.md).
 
 ## What each file does
 

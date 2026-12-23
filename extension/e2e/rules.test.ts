@@ -20,6 +20,7 @@ test("after install it is off and sends nothing", async ({ extension, server }) 
     online: null,
     rulesVersion: null,
     rulesCheckedAt: null,
+    aiEnabled: false,
   });
   expect(await extension.send({ type: "GET_RULES" })).toEqual({ status: "off" });
 
@@ -140,4 +141,34 @@ test("the 5-minute alarm exists only while on, and checks the rules", async ({ e
   await expect.poll(() => extension.alarms()).toEqual([expect.objectContaining({ periodInMinutes: 5 })]);
   await extension.send({ type: "SET_ENABLED", enabled: false });
   await expect.poll(() => extension.alarms()).toEqual([]);
+});
+
+test("Warnly AI: off by default, so nothing is analyzed or sent; the popup switch turns it on and it is remembered", async ({ extension, server }) => {
+  const analysis = { source: "comment", text: "you idiot", languageHint: "en" } as const;
+  await extension.send({ type: "SET_ENABLED", enabled: true });
+  await expect.poll(() => extension.send({ type: "GET_RULES" })).toEqual(READY);
+
+  // Protection is on but AI is off: no request leaves the browser.
+  expect(await extension.send({ type: "ANALYZE", analysis })).toEqual({ status: "off" });
+  await extension.waitForSentRequests();
+  expect(server.requests.filter((request) => request.path === "/analyze")).toEqual([]);
+
+  const popup = await extension.openPopup();
+  await expect(popup.locator("#ai-switch")).toHaveAttribute("aria-checked", "false");
+  await popup.locator("#ai-switch").click();
+  await expect(popup.locator("#ai-switch")).toHaveAttribute("aria-checked", "true");
+  expect(await extension.send({ type: "GET_STATUS" })).toMatchObject({ enabled: true, aiEnabled: true });
+
+  // AI on: the text goes to POST /analyze with exactly three fields. When the server cannot answer (404 here),
+  // the answer is "unavailable" and the page uses its own rules (T22).
+  server.setAnalyzeAnswer({ status: 404 });
+  expect(await extension.send({ type: "ANALYZE", analysis })).toEqual({ status: "unavailable" });
+  const sent = server.requests.filter((request) => request.method === "POST" && request.path === "/analyze");
+  expect(sent).toHaveLength(1);
+  expect(sent[0].body).toEqual(analysis);
+
+  // Protection off: the preference stays, but nothing is analyzed.
+  await extension.send({ type: "SET_ENABLED", enabled: false });
+  expect(await extension.send({ type: "ANALYZE", analysis })).toEqual({ status: "off" });
+  expect(await extension.send({ type: "GET_STATUS" })).toMatchObject({ enabled: false, aiEnabled: true });
 });

@@ -11,7 +11,7 @@ import { createReporter } from "./reports";
 import { DM_BADGE_BELOW, DM_BADGE_BESIDE } from "./pageTexts";
 import { findDraftWarningSpot, NARROW_CHAT_PX } from "./selectors";
 import { createScanner, SCAN_DELAY_MS } from "./scanner";
-import type { AiVerdict } from "../ai/verdict";
+import type { AnalyzeResponse as AiVerdict } from "@besafe/shared";
 import type { WatchlistIncidentRequest } from "@besafe/shared";
 
 const INSULT: Rule = {
@@ -136,6 +136,8 @@ describe("comments", () => {
     expect(sendReport).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: events[0]!.eventId, source: "comment", text: "you idiot" }),
     );
+    // Only a severe sexual offense in AI mode carries the author's username (Eden, 23 Dec 2026).
+    expect(sendReport.mock.calls[0]![0]).not.toHaveProperty("username");
   });
 
   it("keeps a reported comment reported when Instagram builds it again", async () => {
@@ -280,7 +282,6 @@ describe("page changes", () => {
 describe("AI mode (T22)", () => {
   const AI_RULES = { ...RULES, ai: true };
   const finding = (change: Partial<AiVerdict> = {}): AiVerdict => ({
-    origin: "server",
     confidence: 0.9,
     detection: { category: "harassment", severity: "medium", matchedRuleIds: ["insult"], explanation: "It isolates someone." },
     guidance: { whatToDo: "Tell an adult you trust.", resourceIds: ["eran"] },
@@ -326,7 +327,8 @@ describe("AI mode (T22)", () => {
 
     await openPopover();
     expect(shadowText()).toContain("Warnly AI");
-    expect(shadowText()).toContain("It isolates someone. Tell an adult you trust.");
+    expect(shadowText()).toContain("It isolates someone.");
+    expect(shadowText()).toContain("Tell an adult you trust.");
   });
 
   it("the AI says it is fine: no badge, even where a rule matches", async () => {
@@ -420,6 +422,33 @@ describe("AI mode (T22)", () => {
       expect(shadowText()).toContain(getMessages("en").ai.privacyNoteWithUsername);
       expect(sendReport.mock.calls[0]![0]).toMatchObject({ eventId: events[0]!.eventId, username: "demo_friend" });
     });
+  });
+
+  it("an incident also for a detection counted before AI mode was turned on", async () => {
+    const severe = finding({ detection: { category: "harassment", severity: "high", matchedRuleIds: ["insult"], explanation: "x." }, severeSexualOffense: true });
+    openAi("post-popup", "/p/DEMOPOST/", async (text) => (text === "you idiot" ? severe : clean));
+    commentText("1004").textContent = "you idiot";
+    await start(); // AI off: the rules count it.
+    const counted = events.find((event) => event.source === "comment")!;
+    const before = events.length;
+    await start(AI_RULES);
+    await afterAnswer();
+    expect(events).toHaveLength(before); // Not counted twice.
+    expect(incidents.map((incident) => incident.eventId)).toContain(counted.eventId);
+    const sent = incidents.length;
+    await scan();
+    expect(incidents).toHaveLength(sent); // Once per detection.
+  });
+
+  it("a severe finding with rule ids this copy does not know: the strong note shows, with no Report button", async () => {
+    const severe = finding({ detection: { category: "sexual_content", severity: "high", matchedRuleIds: ["new_rule"], explanation: "x." }, severeSexualOffense: true });
+    openAi("post-popup", "/p/DEMOPOST/", async () => severe);
+    commentText("1004").textContent = "something new";
+    await start(AI_RULES);
+    await afterAnswer();
+    await openPopover();
+    expect(shadowText()).toContain(getMessages("en").ai.stronglyRecommend);
+    expect(shadowText()).not.toContain(getMessages("en").report.default);
   });
 
   it("any other report has no username", async () => {

@@ -95,6 +95,21 @@ it("sends no text, except in a report", async () => {
   await worker.tell({ status: "off" });
 });
 
+it("AI off: sends no ANALYZE while scanning", async () => {
+  const worker = await open(READY);
+  expect(worker.of("ANALYZE")).toHaveLength(0);
+  await worker.tell({ status: "off" });
+});
+
+it("AI on (T22): each new text goes to ANALYZE, with only source, text and languageHint", async () => {
+  const worker = await open({ ...READY, ai: true });
+  await vi.waitFor(() => expect(worker.of("ANALYZE").length).toBeGreaterThan(0));
+  for (const message of worker.of("ANALYZE")) {
+    expect(Object.keys((message as { analysis: object }).analysis).sort()).toEqual(["languageHint", "source", "text"]);
+  }
+  await worker.tell({ status: "off" });
+});
+
 it("does nothing while the extension is off", async () => {
   const worker = await open({ status: "off" });
   expect(badges()).toHaveLength(0);

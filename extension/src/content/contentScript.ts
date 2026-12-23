@@ -6,7 +6,7 @@
  *   rules change   RULES_CHANGED from the service worker -> the same, without a page refresh
  *   a detection    MATCH_EVENT (metadata only)
  *   Report         SEND_REPORT (with text, only when she presses Report)
- *   AI mode (T22)  ANALYZE_TEXT for each new text and draft, REPORT_INCIDENT on a severe sexual offense
+ *   AI mode (T22)  ANALYZE for each new text and draft, REPORT_INCIDENT on a severe sexual offense
  */
 import type { EventRequest, Source } from "@besafe/shared";
 import { detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
@@ -41,7 +41,8 @@ export function startContentScript({ doc, getPath, runtime }: ContentScriptOptio
   // A failure is "no verdict": the rules decide, as without AI.
   const analyze = (text: string, source: Source) =>
     runtime
-      .send({ type: "ANALYZE_TEXT", request: { source, text, languageHint: detectLanguage(normalize(text)) } })
+      .send({ type: "ANALYZE", analysis: { source, text, languageHint: detectLanguage(normalize(text)) } })
+      .then((outcome) => (outcome?.status === "ok" ? outcome.analysis : null))
       .catch(() => null);
 
   const scanner = createScanner({

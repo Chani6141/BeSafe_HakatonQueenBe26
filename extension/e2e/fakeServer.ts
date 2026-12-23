@@ -92,6 +92,8 @@ export class FakeServer {
   private readonly modes = new Map<Route, Mode>();
   private waiting: { route: Route; resume: () => void }[] = [];
   private analyzeAnswer: AnalyzeAnswer = { verdict: mockCleanAnalysis() };
+  /** Answers for one text (after masking), before the general answer. */
+  private analyzeAnswersByText = new Map<string, AnalyzeAnswer>();
 
   constructor() {
     this.setRules(mockRules());
@@ -145,6 +147,17 @@ export class FakeServer {
     this.analyzeAnswer = answer;
   }
 
+  /** Sets what POST /analyze answers for this one text (as it arrives, masked). Other texts keep the general answer. */
+  setAnalyzeAnswerFor(text: string, answer: AnalyzeAnswer): void {
+    if ("verdict" in answer) AnalyzeResponseSchema.parse(answer.verdict);
+    this.analyzeAnswersByText.set(text, answer);
+  }
+
+  private analyzeAnswerFor(body: unknown): AnalyzeAnswer {
+    const text = (body as { text?: unknown } | undefined)?.text;
+    return (typeof text === "string" && this.analyzeAnswersByText.get(text)) || this.analyzeAnswer;
+  }
+
   /** The recorded requests to one route. */
   to(route: Route): RecordedRequest[] {
     return this.requests.filter((request) => `${request.method} ${request.path}` === route);
@@ -181,7 +194,7 @@ export class FakeServer {
     while (this.modes.get(route) === "hang") {
       await new Promise<void>((resume) => this.waiting.push({ route, resume }));
     }
-    const delayMs = route === "POST /analyze" ? (this.analyzeAnswer.delayMs ?? 0) : 0;
+    const delayMs = route === "POST /analyze" ? (this.analyzeAnswerFor(record.body).delayMs ?? 0) : 0;
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     const answer = this.modes.get(route) === "error" ? error(500) : this.answer(route, record);
 
@@ -220,7 +233,7 @@ export class FakeServer {
       }
       case "POST /analyze": {
         if (!AnalyzeRequestSchema.safeParse(json).success) return error(400);
-        const answer = this.analyzeAnswer;
+        const answer = this.analyzeAnswerFor(json);
         return "verdict" in answer ? { status: 200, body: answer.verdict } : error(answer.status);
       }
       case "POST /watchlist/incidents":

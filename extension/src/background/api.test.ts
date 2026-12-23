@@ -1,14 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AnalyzeRequest, EventRequest, ReportRequest } from "@besafe/shared";
+import type { EventRequest, ReportRequest } from "@besafe/shared";
 import rules from "../../../docs/mocks/rules.response.json";
 import event from "../../../docs/mocks/event.request.json";
 import report from "../../../docs/mocks/report.request.json";
 import confirmation from "../../../docs/mocks/report.confirmation.json";
-import analyzeRequest from "../../../docs/mocks/analyze.request.json";
-import analyzeFinding from "../../../docs/mocks/analyze.response.json";
-import analyzeSafe from "../../../docs/mocks/analyze.safe.response.json";
-import analyzeSupport from "../../../docs/mocks/analyze.support.response.json";
-import incident from "../../../docs/mocks/watchlist.incident.request.json";
+import analysis from "../../../docs/mocks/analyze.response.json";
 import { ApiError, createApi } from "./api";
 
 const api = createApi("https://server.test/");
@@ -69,6 +65,145 @@ describe("getRules", () => {
     const empty = { rulesVersion: 3, items: [] };
     fetchMock.mockResolvedValue(json(empty));
     await expect(api.getRules(null)).resolves.toEqual({ status: "updated", response: empty });
+  });
+});
+
+describe("analyze", () => {
+  const request = { source: "comment", text: "hello there", languageHint: "en" } as const;
+
+  it("posts only source, text and languageHint, and returns a valid answer", async () => {
+    fetchMock.mockResolvedValue(json(analysis));
+    await expect(api.analyze({ ...request, username: "x" } as typeof request)).resolves.toEqual(analysis);
+    expect(sent().url).toBe("https://server.test/analyze");
+    expect(sent().init?.method).toBe("POST");
+    expect(sent().body).toEqual(request);
+  });
+
+  it.each([
+    ["wrong shape", { detection: "yes" }],
+    ["missing fields", {}],
+    ["unknown extra field", { ...analysis, extra: 1 }],
+  ])("rejects an invalid answer: %s", async (_name, body) => {
+    fetchMock.mockResolvedValue(json(body));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: 200 });
+  });
+
+  it.each([404, 500])("status %i becomes an ApiError", async (status) => {
+    fetchMock.mockResolvedValue(json({}, status));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status });
+  });
+
+  it("no connection becomes an ApiError", async () => {
+    fetchMock.mockRejectedValue(new TypeError("offline"));
+    await expect(api.analyze(request)).rejects.toMatchObject({ name: "ApiError", status: null });
+  });
+});
+
+describe("analyze outbound masking", () => {
+  const send = async (text: string, source: "comment" | "post" | "dm_incoming" = "comment") => {
+    fetchMock.mockResolvedValue(json(analysis));
+    await api.analyze({ source, text, languageHint: "en" });
+    return sent().body as { source: string; text: string; languageHint: string };
+  };
+
+  it("masks an email address", async () => {
+    const body = await send("write me at jane.doe@example.com please");
+    expect(body.text).toBe("write me at [REDACTED] please");
+  });
+
+  it.each(["050-123-4567", "0501234567", "+972 50 123 4567", "+972-50-1234567", "(03) 123 4567"])("masks the phone number %s", async (phone) => {
+    const body = await send(`call ${phone} now`);
+    expect(body.text).toBe("call [REDACTED] now");
+  });
+
+  it("masks an @username", async () => {
+    const body = await send("follow @some_user.name today");
+    expect(body.text).toBe("follow [REDACTED] today");
+  });
+
+  it("masks inside Hebrew RTL text, including bidi marks", async () => {
+    const body = await send("תתקשר אליי \u200f050\u200f-123\u200f-4567\u200f עכשיו או ל- @dana_il");
+    expect(body.text).not.toMatch(/\d/);
+    expect(body.text).not.toContain("dana_il");
+    expect(body.text).toContain("תתקשר אליי");
+    expect(body.text).toContain("[REDACTED]");
+  });
+
+  it("keeps emoji text intact", async () => {
+    const body = await send("hello \u{1F600}\u{1F44D} friend");
+    expect(body.text).toBe("hello \u{1F600}\u{1F44D} friend");
+  });
+
+  it("masks first, then limits to 5000 code points", async () => {
+    const email = "a@b.example.com";
+    const body = await send(`${"x".repeat(4985)} ${email} tail`);
+    expect(body.text).not.toContain("example.com");
+    expect(body.text).not.toContain("@");
+    expect(Array.from(body.text).length).toBeLessThanOrEqual(5000);
+    expect(body.text.startsWith("x".repeat(4985))).toBe(true);
+    expect(body.text).toContain("[REDACTED]");
+  });
+
+  it("counts code points, not UTF-16 units, for the limit", async () => {
+    const body = await send("\u{1F600}".repeat(6000));
+    expect(Array.from(body.text)).toHaveLength(5000);
+  });
+
+  it("sends exactly source, text and languageHint", async () => {
+    const body = await send("hello", "dm_incoming");
+    expect(Object.keys(body).sort()).toEqual(["languageHint", "source", "text"]);
+  });
+
+  it("never sends the raw text anywhere in the request, and never logs it", async () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((name) => vi.spyOn(console, name).mockImplementation(() => {}));
+    await send("secret mail me@private.example 0501234567 @hidden_name");
+    const [url, init] = fetchMock.mock.calls[0]!;
+    const everything = JSON.stringify([url, init]);
+    for (const raw of ["me@private.example", "0501234567", "hidden_name"]) expect(everything).not.toContain(raw);
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
+  it("does not send blank text, or text that is only whitespace", async () => {
+    for (const text of ["", "   \n\t "]) {
+      await expect(api.analyze({ source: "comment", text, languageHint: "en" })).rejects.toMatchObject({ name: "ApiError", status: 400 });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends a draft too (T22), masked like every text", async () => {
+    fetchMock.mockResolvedValue(Response.json(analysis));
+    await api.analyze({ source: "dm_draft", text: "call 050-123-4567", languageHint: "en" });
+    expect(sent().body).toEqual({ source: "dm_draft", text: "call [REDACTED]", languageHint: "en" });
+  });
+});
+
+describe("reportIncident (T22)", () => {
+  const incident = {
+    source: "dm_incoming", text: "secret words", languageHint: "en", eventId: "evt_9", username: "demo_suspect",
+  } as const;
+
+  it("posts exactly the contract's fields and accepts 204", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident({ ...incident, extra: "no" } as never);
+    expect(sent().url).toBe("https://server.test/watchlist/incidents");
+    expect(sent().body).toEqual(incident);
+  });
+
+  it("masks the text, but keeps the username field", async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    await api.reportIncident({ ...incident, text: "call 050-123-4567 @someone" });
+    expect(sent().body).toEqual({ ...incident, text: "call [REDACTED] [REDACTED]" });
+  });
+
+  it("never sends a draft", async () => {
+    await expect(api.reportIncident({ ...incident, source: "dm_draft" } as never)).rejects.toMatchObject({ status: 400 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([200, 400, 404, 429, 500])("fails on %i", async (status) => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
+    await expect(api.reportIncident(incident)).rejects.toBeInstanceOf(ApiError);
   });
 });
 
@@ -134,77 +269,4 @@ describe("sendReport", () => {
       await expect(api.sendReport(report as ReportRequest)).rejects.toBeInstanceOf(ApiError);
     },
   );
-});
-
-describe("analyze", () => {
-  const request = analyzeRequest as AnalyzeRequest;
-  const sexual = {
-    detection: { category: "grooming_signals", severity: "high", explanation: "This asks to keep a secret.", matchedRuleIds: ["grooming_01"] },
-    guidance: { whatToDo: "Do not answer, and tell an adult you trust.", resourceIds: ["police"] },
-    suggestedResponse: null,
-    severeSexualOffense: true,
-    confidence: 0.97,
-  };
-
-  it.each([
-    ["a finding", analyzeFinding],
-    ["a clean text", analyzeSafe],
-    ["self-harm support", analyzeSupport],
-    ["a severe sexual offense", sexual],
-  ])("returns the verdict: %s", async (_name, body) => {
-    fetchMock.mockResolvedValue(json(body));
-    await expect(api.analyze(request)).resolves.toEqual(body);
-  });
-
-  it("sends only source, text and languageHint, even when it gets more", async () => {
-    fetchMock.mockResolvedValue(json(analyzeSafe));
-    await api.analyze({ ...request, username: "someone", eventId: "evt_1" } as unknown as AnalyzeRequest);
-    expect(sent().url).toBe("https://server.test/analyze");
-    expect(sent().init?.method).toBe("POST");
-    expect(sent().body).toEqual(request);
-  });
-
-  const finding = analyzeFinding;
-  it.each([
-    ["an extra field", { ...analyzeSafe, username: "x" }],
-    ["a missing field", { detection: null, guidance: null, suggestedResponse: null, severeSexualOffense: false }],
-    ["confidence above 1", { ...analyzeSafe, confidence: 1.2 }],
-    ["confidence that is not a number", { ...analyzeSafe, confidence: "high" }],
-    ["a clean text with guidance", { ...analyzeSafe, guidance: finding.guidance }],
-    ["a clean text flagged as a sexual offense", { ...analyzeSafe, severeSexualOffense: true }],
-    ["a finding without guidance", { ...finding, guidance: null }],
-    ["an unknown category", { ...finding, detection: { ...finding.detection, category: "spam" } }],
-    ["no rule ids", { ...finding, detection: { ...finding.detection, matchedRuleIds: [] } }],
-    ["a phone number in the advice", { ...finding, guidance: { ...finding.guidance, whatToDo: "Call 052-123-4567" } }],
-    ["a link in the suggested response", { ...finding, suggestedResponse: "See https://example.com" }],
-    ["an explanation over 500 characters", { ...finding, detection: { ...finding.detection, explanation: "א".repeat(501) } }],
-    ["an unknown contact", { ...finding, guidance: { ...finding.guidance, resourceIds: ["mom"] } }],
-    ["the same contact twice", { ...finding, guidance: { ...finding.guidance, resourceIds: ["eran", "eran"] } }],
-    ["self-harm with a suggested response", { ...analyzeSupport, suggestedResponse: "Cheer up" }],
-    ["self-harm without eran or sahar", { ...analyzeSupport, guidance: { ...analyzeSupport.guidance, resourceIds: ["police"] } }],
-    ["a sexual offense on harassment", { ...finding, severeSexualOffense: true }],
-    ["a sexual offense with medium severity", { ...sexual, detection: { ...sexual.detection, severity: "medium" } }],
-  ])("rejects an invalid answer: %s", async (_name, body) => {
-    fetchMock.mockResolvedValue(json(body));
-    await expect(api.analyze(request)).rejects.toBeInstanceOf(ApiError);
-  });
-
-  it.each([400, 429, 500])("fails on status %i", async (status) => {
-    fetchMock.mockResolvedValue(json({ error: { code: "X", message: "x" } }, status));
-    await expect(api.analyze(request)).rejects.toMatchObject({ status });
-  });
-});
-
-describe("reportIncident (T22)", () => {
-  it("posts exactly the contract's fields and accepts 204", async () => {
-    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-    await api.reportIncident({ ...incident, extra: "no" } as typeof incident as never);
-    expect(sent().url).toBe("https://server.test/watchlist/incidents");
-    expect(sent().body).toEqual(incident);
-  });
-
-  it.each([200, 400, 429, 500])("fails on %i", async (status) => {
-    fetchMock.mockResolvedValue(new Response(null, { status }));
-    await expect(api.reportIncident(incident as never)).rejects.toBeInstanceOf(ApiError);
-  });
 });

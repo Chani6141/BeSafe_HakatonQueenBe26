@@ -15,6 +15,9 @@ import {
   ShieldCheckIcon,
   TriangleAlertIcon,
 } from "./icons";
+import { useAiAnalysis } from "../ai/useAiAnalysis";
+import type { AiOutcome } from "../../messages";
+import { AiInsight } from "./AiInsight";
 import { ReportButton } from "./ReportButton";
 import { SelfHarmCard } from "./SelfHarmCard";
 
@@ -41,6 +44,12 @@ export interface ExplanationPopoverProps {
    * The state lives in the owner (WarnlyBadge), so it survives the popover closing.
    */
   report?: { status: ReportStatus; onReport: () => void; buttonRef?: Ref<HTMLButtonElement> };
+  /** Warnly AI: see BadgeHandlers.onAnalyze. Omitted = no AI block and no request. */
+  onAnalyze?: () => Promise<AiOutcome>;
+  /** T22: see BadgeHandlers.stronglyRecommendReport. */
+  stronglyRecommendReport?: boolean;
+  /** T22: the report carries the sender's username: the privacy note says so. */
+  reportWithUsername?: boolean;
 }
 
 /**
@@ -58,10 +67,18 @@ export interface ExplanationPopoverProps {
 const supportsPopoverApi = () =>
   typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
 
-export function ExplanationPopover({ id, view, anchor, onClose, report }: ExplanationPopoverProps) {
+export function ExplanationPopover({ id, view, anchor, onClose, report, onAnalyze, stronglyRecommendReport, reportWithUsername }: ExplanationPopoverProps) {
   const messages = getMessages(view.language);
   const ref = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  // The support card never shows the AI block, so it never asks.
+  const ai = useAiAnalysis(onAnalyze, view.variant !== "support");
+  // The AI block turned into the support card: the focused retry/region may be gone, so keep focus
+  // inside the dialog (the dialog itself, like on open).
+  const aiSupport = ai.state.kind === "support";
+  useEffect(() => {
+    if (aiSupport) ref.current?.focus({ preventScroll: true });
+  }, [aiSupport]);
   // Latest props in refs so the long-lived listeners below never go stale.
   const onCloseRef = useRef(onClose);
   // Updated after the commit (not during render); declared first so every effect below sees it.
@@ -110,7 +127,7 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
     reposition();
     // Re-measure when the content (language, explanations) or its height (Show all) changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, expanded]);
+  }, [view, expanded, ai.state]);
 
   // Keep it attached to the badge while the page scrolls or resizes.
   useEffect(() => {
@@ -191,7 +208,9 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
 
   // self_harm: the support card replaces the explanation, inside the same popover shell
   // (placement, top layer, Esc, outside click and focus handling are identical).
-  const support = view.variant === "support";
+  // It also takes over when the AI classified the text as self_harm (even if the local rules
+  // matched something else): the card is built from the local catalog, never from model output.
+  const support = view.variant === "support" || ai.state.kind === "support";
 
   // "Show all (N)": N counts every explanation of every category (not categories), so the count
   // always matches what can be opened. Regular popover: the first explanation is already shown
@@ -302,20 +321,10 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
 
           {moreReasons}
 
-          {view.ai?.text && (
-            <div className="popover__ai">
-              <div className="popover__ai-header">
-                <span className="popover__ai-mark" aria-hidden="true">AI</span>
-                <div>
-                  <div className="popover__ai-title">{messages.ai.title}</div>
-                  <div className="popover__ai-subtitle">{messages.ai.subtitle}</div>
-                </div>
-              </div>
-              <div className="popover__ai-text">{view.ai.text}</div>
-            </div>
-          )}
+          <AiInsight state={ai.state} language={view.language} onRetry={ai.retry} />
 
-          {report && view.ai?.stronglyRecommendReport && (
+          {/* Shown also when there is no Report button, so the severe warning is never hidden. */}
+          {stronglyRecommendReport && (
             <div className="popover__strong" role="note">
               <OctagonAlertIcon />
               <span>{messages.ai.stronglyRecommend}</span>
@@ -331,7 +340,7 @@ export function ExplanationPopover({ id, view, anchor, onClose, report }: Explan
                 buttonRef={report.buttonRef}
               />
               <div className="popover__note">
-                {view.ai?.stronglyRecommendReport ? messages.ai.privacyNoteWithUsername : messages.popover.privacyNote}
+                {reportWithUsername ? messages.ai.privacyNoteWithUsername : messages.popover.privacyNote}
               </div>
         </>
       )}

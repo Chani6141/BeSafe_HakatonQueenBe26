@@ -21,30 +21,31 @@
           <p id="status"></p>
           <p id="status-scope"></p>
         </div>
-        <button id="enabled-switch" class="switch" type="button" role="switch" aria-checked="false" disabled>
+        <button id="enabled-switch" type="button" role="switch" aria-checked="false" disabled>
           <span class="knob"></span>
         </button>
       </div>
 
-      <!-- The "Warnly AI" switch (T22). It works only while protection is on. -->
-      <div id="ai-card" class="ai-card">
-        <span class="ai-badge" aria-hidden="true">AI</span>
-        <div class="ai-texts">
-          <p id="ai-title" dir="ltr">Warnly AI</p>
-          <p id="ai-subtitle"></p>
+      <div id="ai-card">
+        <div class="ai-row">
+          <img class="ai-icon" src="../ui/assets/AgentAI_Icon.png" alt="" width="40" height="40" draggable="false" />
+          <div>
+            <p id="ai-title" data-text="aiTitle"></p>
+            <p id="ai-description" data-text="aiDescription"></p>
+          </div>
+          <button id="ai-switch" type="button" role="switch" aria-checked="false" disabled>
+            <span class="knob"></span>
+          </button>
         </div>
-        <button id="ai-switch" class="switch" type="button" role="switch" aria-checked="false" disabled>
-          <span class="knob"></span>
-        </button>
+        <p id="ai-privacy">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+          </svg>
+          <span data-text="aiPrivacyLine"></span>
+        </p>
+        <p id="ai-hint" data-text="aiNeedsProtection" hidden></p>
       </div>
-
-      <p id="ai-privacy">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="11" width="14" height="10" rx="2" />
-          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-        </svg>
-        <span data-text="aiPrivacy"></span>
-      </p>
 
       <p id="activity">
         <svg class="icon icon-on" viewBox="0 0 24 24" aria-hidden="true">

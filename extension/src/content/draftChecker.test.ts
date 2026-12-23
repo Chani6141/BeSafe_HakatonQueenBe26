@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act } from "react";
 import type { EventRequest, Rule } from "@besafe/shared";
-import type { AiVerdict } from "../ai/verdict";
+import type { AnalyzeResponse as AiVerdict } from "@besafe/shared";
 import { createDraftChecker, newWords, TYPING_PAUSE_MS } from "./draftChecker";
 import { findCommentRow, findEmojiButton } from "./selectors";
 
@@ -510,7 +510,6 @@ describe("the caption editor of a post", () => {
 describe("AI mode (T22)", () => {
   const AI_RULES = { ...RULES, ai: true };
   const verdictFor = (text: string): AiVerdict => ({
-    origin: "server",
     confidence: 0.9,
     detection: text.includes("loser")
       ? { category: "harassment", severity: "medium", matchedRuleIds: ["insult"], explanation: "It puts someone down." }
@@ -564,6 +563,21 @@ describe("AI mode (T22)", () => {
     expect(warnings()).toHaveLength(0);
     await wait(TYPING_PAUSE_MS);
     expect(warnings()).toHaveLength(0);
+  });
+
+  it("typing a key and deleting it while the answer is on its way still warns", async () => {
+    let answerFirst!: (verdict: AiVerdict) => void;
+    let calls = 0;
+    await startAi((text) =>
+      ++calls === 1 ? new Promise((resolve) => (answerFirst = resolve)) : Promise.resolve(verdictFor(text)));
+    await type("you loser");
+    await wait(TYPING_PAUSE_MS);
+    await type("you loser!");
+    await type("you loser");
+    await act(async () => answerFirst(verdictFor("you loser")));
+    await wait(TYPING_PAUSE_MS);
+    expect(calls).toBe(2); // Asked again for the same text.
+    expect(warnings()).toHaveLength(1);
   });
 
   it("typing a new text removes the warning at once", async () => {

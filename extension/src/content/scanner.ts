@@ -6,20 +6,21 @@
  *
  * Privacy: the texts stay in the page. Only the event (ids, source and language) leaves it.
  *
- * AI mode (T22): each new text goes to the service worker (ANALYZE_TEXT), and its badge waits
- * for the AI. The AI's verdict replaces the rules. No verdict (the server did not answer): the
+ * AI mode (T22): each new text goes to the service worker (ANALYZE), and its badge waits for the
+ * server AI. The AI's verdict replaces the rules. No verdict (the server did not answer): the
  * rules decide, as without AI. A severe sexual offense also sends an incident with the author.
+ * The popover shows the AI's answer in its "Warnly AI" block (AiInsight, Maayan's design).
  */
-import type { EventRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
+import type { AnalyzeResponse, EventRequest, Rule, WatchlistIncidentRequest } from "@besafe/shared";
 import { compileRules, detectLanguage, normalize } from "../../../packages/rule-engine/src/rule-engine";
-import type { AiVerdict } from "../ai/verdict";
-import { renderBadge, type BadgeHandle } from "../ui/renderBadge";
+import type { AiOutcome } from "../messages";
+import { renderBadge, type BadgeHandle, type BadgeHandlers } from "../ui/renderBadge";
 import { resultOfVerdict, type AiResult } from "./aiResult";
 import { readPage, type PageText } from "./pageTexts";
 import { forReader } from "./readerExplanations";
 import type { Reporter } from "./reports";
 import { createResultMemory, type ActiveRules, type CheckedText } from "./resultMemory";
-import { findAuthor, findDmUser } from "./selectors";
+import { findReportUsername } from "./selectors";
 
 /** Our own element around each badge. selectors.ts knows it and skips it. */
 export const BADGE_ATTRIBUTE = "data-warnly-badge";
@@ -35,14 +36,14 @@ export interface ScannerOptions {
   sendEvent: (event: EventRequest) => void;
   /** Sends the report when the user presses Report, and knows what was already reported. */
   reports: Reporter;
-  /** AI mode (T22): the AI's verdict, or null when there is none. */
-  analyze?: (text: string, source: PageText["source"]) => Promise<AiVerdict | null>;
+  /** AI mode (T22): the server AI's verdict, or null when there is none. */
+  analyze?: (text: string, source: PageText["source"]) => Promise<AnalyzeResponse | null>;
   /** AI mode (T22): a severe sexual offense, with the author, for the watchlist. */
   sendIncident?: (incident: WatchlistIncidentRequest) => void;
 }
 
 /** The AI's answer for one text: waiting, none (use the rules), or a result. */
-type AiAnswer = "waiting" | "none" | { verdict: AiVerdict; ai: AiResult };
+type AiAnswer = "waiting" | "none" | { verdict: AnalyzeResponse; ai: AiResult };
 
 interface ShownBadge {
   container: HTMLElement;
@@ -51,12 +52,15 @@ interface ShownBadge {
   item: PageText;
   checked: CheckedText;
   ai: AiResult | null;
+  handlers: BadgeHandlers;
 }
 
 export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendIncident }: ScannerOptions) {
   const memory = createResultMemory();
   /** AI mode only: the AI's answers by source and text. Page memory only, like resultMemory. */
   let aiAnswers: Map<string, AiAnswer> | null = null;
+  /** The eventIds that already sent a watchlist incident. Page memory only. */
+  const incidentsSent = new Set<string>();
   let compiledRules: ReturnType<typeof compileRules> = [];
   /** By the element of the text: when Instagram deletes it, its badge goes too. */
   const shown = new Map<Element, ShownBadge>();
@@ -89,9 +93,11 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendI
       }
       const ai = answer === "none" ? null : answer.ai;
       const checked = memory.check(item, rules, ai?.result);
-      if (checked.newEvent) {
-        sendEvent(checked.newEvent);
-        if (answer !== "none" && answer.verdict.severeSexualOffense) reportIncident(item, checked.newEvent.eventId);
+      if (checked.newEvent) sendEvent(checked.newEvent);
+      // Once per detection, also when the detection was counted before AI mode was turned on.
+      if (answer !== "none" && answer.verdict.severeSexualOffense && checked.eventId && !incidentsSent.has(checked.eventId)) {
+        incidentsSent.add(checked.eventId);
+        reportIncident(item, checked.eventId);
       }
       if (checked.result.matched) {
         onPage.add(item.element);
@@ -139,17 +145,22 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendI
     });
   }
 
+  /** The same strict reading as a report (Noa, T21): no author when it is not sure. */
   function authorOf(item: PageText): string | null {
-    return item.source === "dm_incoming" ? findDmUser(doc) : findAuthor(item.element);
+    return findReportUsername(item.element, item.badgeSpot, item.source) ?? null;
   }
 
   function showBadge(item: PageText, checked: CheckedText, ai: AiResult | null): void {
     const old = shown.get(item.element);
     if (old && old.container.isConnected) {
-      if (old.checked.result !== checked.result || old.ai?.insight !== ai?.insight) {
-        old.handle.update(checked.result, handlersFor(old));
-      }
+      const aiChanged = old.ai?.analysis !== ai?.analysis;
+      const changed = old.checked.result !== checked.result || aiChanged || old.item.text !== item.text;
       old.ai = ai;
+      old.checked = checked;
+      if (changed) {
+        old.handlers = handlersFor(old, aiChanged ? undefined : old.handlers);
+        old.handle = renderBadge(old.container, checked.result, old.handlers);
+      }
       // The chat became narrow or wide: the same badge moves, it is not built again.
       if (old.item.badgeSpot !== item.badgeSpot || old.item.badgePosition !== item.badgePosition) {
         place(old.container, item);
@@ -164,21 +175,31 @@ export function createScanner({ doc, getPath, sendEvent, reports, analyze, sendI
     const container = doc.createElement("div");
     container.setAttribute(BADGE_ATTRIBUTE, "");
     place(container, item);
-    const badge: ShownBadge = { container, item, checked, ai, handle: null! };
-    badge.handle = renderBadge(container, checked.result, handlersFor(badge));
+    const badge: ShownBadge = { container, item, checked, ai, handle: null!, handlers: null! };
+    badge.handlers = handlersFor(badge);
+    badge.handle = renderBadge(container, checked.result, badge.handlers);
     shown.set(item.element, badge);
   }
 
-  function handlersFor(badge: ShownBadge) {
+  /**
+   * `previous`: keep its onAnalyze when the AI answer did not change. The popover's AI block treats
+   * a new onAnalyze as a new text, so it must change only with the answer.
+   */
+  function handlersFor(badge: ShownBadge, previous?: BadgeHandlers): BadgeHandlers {
     const { checked, ai } = badge;
+    // The answer is already here: the AI block shows it at once, with no second request.
+    const outcome: AiOutcome | null = ai ? { status: "ok", analysis: ai.analysis } : null;
     return {
       // No eventId: the AI found something no rule names, so there is nothing to report with.
       onReport: checked.eventId
-        ? () => reports.send(badge.item, badge.checked, badge.ai?.insight.stronglyRecommendReport ? authorOf(badge.item) : null)
+        ? () => reports.send(badge.item, badge.checked, badge.ai?.stronglyRecommendReport ?? false)
         : undefined,
       // Instagram built a reported item again: its new badge starts as "already reported".
       alreadyReported: checked.eventId !== null && reports.isReported(checked.eventId),
-      ai: ai?.insight,
+      onAnalyze: outcome ? (previous?.onAnalyze ?? (() => Promise.resolve(outcome))) : undefined,
+      stronglyRecommendReport: ai?.stronglyRecommendReport ?? false,
+      // The privacy note promises the username only when the report can really carry it.
+      reportWithUsername: !!ai?.stronglyRecommendReport && authorOf(badge.item) !== null,
     };
   }
   function place(container: HTMLElement, item: PageText): void {

@@ -1,8 +1,5 @@
 import type { AnalyzeRequest, EventRequest, ReportRequest, WatchlistIncidentRequest } from "@besafe/shared";
-import type { LocalModel } from "../ai/localModel";
-import type { AiVerdict, BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
-import { redactPersonalInfo } from "../../../packages/shared/src/redaction";
-import { analyzeText } from "./analysis";
+import type { AiOutcome, BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
 import { ApiError, type Api } from "./api";
 import { createEventQueue } from "./events";
 import { readOffReminderDone, readSaved, save, saveOffReminderDone } from "./storage";
@@ -12,7 +9,7 @@ export const REFRESH_ALARM = "refresh-rules";
 const REFRESH_MINUTES = 5;
 
 /** The logic of the service worker. index.ts connects it to Chrome's events. */
-export function createWorker(api: Api, model: LocalModel) {
+export function createWorker(api: Api) {
   let refreshing: Promise<boolean> | null = null;
   let reminding: Promise<boolean> = Promise.resolve(false);
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
@@ -73,13 +70,7 @@ export function createWorker(api: Api, model: LocalModel) {
 
   async function getStatus(): Promise<ExtensionStatus> {
     const { enabled, aiEnabled, online, rules } = await readSaved();
-    return {
-      enabled,
-      aiEnabled,
-      online,
-      rulesVersion: rules?.rulesVersion ?? null,
-      rulesCheckedAt: rules?.checkedAt ?? null,
-    };
+    return { enabled, aiEnabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
   }
 
   /** One answer at a time, so two Instagram tabs that open together do not both remind. */
@@ -131,33 +122,40 @@ export function createWorker(api: Api, model: LocalModel) {
     return { ok: true };
   }
 
-  /** The switch changes the way every open page checks, so the pages are told at once. */
-  async function setAiEnabled(aiEnabled: boolean): Promise<void> {
+  async function setAiEnabled(aiEnabled: boolean): Promise<ExtensionStatus> {
+    const before = (await readSaved()).aiEnabled;
     await save({ aiEnabled });
-    const state = await currentRules();
-    if (state.status === "ready") await tellInstagramTabs(state);
+    // The switch changes the way every open page checks, so the pages are told at once.
+    if (before !== aiEnabled) await tellInstagramTabs(await currentRules());
+    return getStatus();
   }
 
   /**
-   * AI mode (T22). Any failure gives null, and the page uses the rules: the AI never makes the
-   * extension stop working. The text is masked, judged and forgotten: never saved, logged or queued.
+   * AI mode (T22): every new text, drafts too. Any failure gives "unavailable", and the page uses
+   * the rules: the AI never makes the extension stop working. The text is masked (in api.analyze),
+   * sent and forgotten: never saved, logged or queued.
    */
-  async function analyze(request: AnalyzeRequest): Promise<AiVerdict | null> {
-    const { enabled, aiEnabled, rules } = await readSaved();
-    if (!enabled || !aiEnabled || !rules) return null;
-    return analyzeText(request, { version: rules.rulesVersion, items: rules.items }, {
-      model,
-      server: (masked) => rememberOnline(api.analyze(masked)),
-    });
+  async function analyze(request: AnalyzeRequest): Promise<AiOutcome> {
+    const { enabled, aiEnabled } = await readSaved();
+    if (!enabled || !aiEnabled) return { status: "off" };
+    // Not rememberOnline: a failing AI endpoint must not mark the rules server as offline.
+    try {
+      const analysis = await api.analyze(request);
+      // Confidence 0 is the server's own rules fallback (contract T21), not an AI verdict:
+      // the page keeps its own rules result.
+      if (analysis.confidence === 0) return { status: "unavailable" };
+      return { status: "ok", analysis };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return { status: "unavailable" };
+    }
   }
 
   /** Not awaited by the page. A failure is lost: nothing with a username is kept to send again. */
   async function reportIncident(incident: WatchlistIncidentRequest): Promise<null> {
     const { enabled, aiEnabled } = await readSaved();
     if (!enabled || !aiEnabled || (incident.source as string) === "dm_draft") return null;
-    // Masked like every text that leaves the computer. The username is the one detail that stays.
-    const masked = { ...incident, text: redactPersonalInfo(incident.text) };
-    inBackground(rememberOnline(api.reportIncident(masked)).catch((error: unknown) => {
+    inBackground(api.reportIncident(incident).catch((error: unknown) => {
       if (!(error instanceof ApiError)) throw error;
     }));
     return null;
@@ -175,9 +173,7 @@ export function createWorker(api: Api, model: LocalModel) {
       if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
     },
 
-    async answer(
-      message: BackgroundMessage,
-    ): Promise<RulesState | ExtensionStatus | ReportResult | AiVerdict | boolean | null> {
+    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | AiOutcome | boolean | null> {
       switch (message.type) {
         case "GET_RULES":
           return getRules();
@@ -189,19 +185,18 @@ export function createWorker(api: Api, model: LocalModel) {
         case "SET_ENABLED":
           await setEnabled(message.enabled);
           return getStatus();
+        case "SET_AI_ENABLED":
+          return setAiEnabled(message.aiEnabled);
+        case "ANALYZE":
+          return analyze(message.analysis);
         case "MATCH_EVENT":
           return matchEvent(message.event);
         case "SEND_REPORT":
           return sendReport(message.report);
         case "OFF_REMINDER":
           return offReminder();
-        case "ANALYZE_TEXT":
-          return analyze(message.request);
         case "REPORT_INCIDENT":
           return reportIncident(message.incident);
-        case "SET_AI_ENABLED":
-          await setAiEnabled(message.aiEnabled);
-          return getStatus();
       }
     },
   };

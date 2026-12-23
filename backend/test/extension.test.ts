@@ -8,6 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { RulesResponseSchema } from '@besafe/shared';
 import { seed } from '../prisma/data';
 import { registerExtensionRoutes } from '../src/extension';
+import { registerAnalysis } from '../src/ai/routes';
 import { errorHandler } from '../src/middleware/errorHandler';
 import { requestLogger } from '../src/middleware/requestLogger';
 
@@ -15,9 +16,13 @@ const db = new PGlite();
 const app = express();
 app.use(requestLogger, express.json());
 let reads = 0;
-const { reloadRules } = registerExtensionRoutes(app, async (sql, params) => {
+const { reloadRules, getRules } = registerExtensionRoutes(app, async (sql, params) => {
     if (!params.length) reads++;
     return (await db.query(sql, params)).rows;
+});
+registerAnalysis(app, {
+    getRules, timeoutMs: 1000, cacheTtlMs: 0, escalationThreshold: 0.75,
+    callsPerMinute: 0, requestsPerMinute: 10
 });
 app.use(errorHandler);
 
@@ -45,6 +50,26 @@ test('rules share a versioned cache, support 304 and refresh after admin edits',
         assert.deepEqual(updated.body.items, []);
     } finally {
         await db.exec('UPDATE rules SET active = true');
+        await reloadRules();
+    }
+});
+
+test('Analysis shares the active rules snapshot without saving events or reports', async () => {
+    const analyze = () => request(app).post('/analyze').send({
+        text: 'dumb', source: 'dm_draft', languageHint: 'en'
+    }).expect(200);
+    const before = await db.query('SELECT count(*) FROM flag_events');
+    await request(app).get('/rules').expect(200);
+    const previousReads = reads;
+    assert.deepEqual((await analyze()).body.detection.matchedRuleIds, ['demo_z']);
+    assert.equal(reads, previousReads);
+    await db.exec(`UPDATE rules SET active = false WHERE "ruleId" = 'demo_z'`);
+    try {
+        await reloadRules();
+        assert.equal((await analyze()).body.detection, null);
+        assert.deepEqual((await db.query('SELECT count(*) FROM flag_events')).rows, before.rows);
+    } finally {
+        await db.exec(`UPDATE rules SET active = true WHERE "ruleId" = 'demo_z'`);
         await reloadRules();
     }
 });
