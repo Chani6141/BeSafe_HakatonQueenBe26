@@ -2,7 +2,8 @@
  * Mock scenarios, selectable with `?scenario=` in the dev server and passed explicitly in tests.
  * Each scenario applies to every admin data request (rules, rule edits, reports, statistics):
  *  - default:      the official mocks: the one-rule rules response and its two official report events
- *  - demo:         the local eight-rule fixture and a matching set of report events
+ *  - demo:         the local eight-rule fixture and a matching set of report events, plus 23 synthetic
+ *                  watchlist entries (two pages)
  *  - empty:        valid responses with no rules, no events and zero statistics
  *  - error:        every data request answers with the official 500 body
  *  - unauthorized: every data request answers with the official 401 body (expired session)

@@ -19,12 +19,12 @@ async function openDashboard(options: { scenario?: MockScenario; client?: ApiCli
 const rows = () => screen.getAllByRole("row").slice(1); // without the header row
 
 describe("dashboard layout and navigation", () => {
-  it("lands on Rules after sign-in, with the three sidebar entries", async () => {
+  it("lands on Rules after sign-in, with the four sidebar entries", async () => {
     await openDashboard();
     expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Rules", "Reports", "Statistics"]);
+    expect(links.map((link) => link.textContent)).toEqual(["Rules", "Reports", "Statistics", "Watchlist"]);
     expect(within(nav).getByRole("link", { name: "Rules" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Reports" })).not.toHaveAttribute("aria-current");
   });
@@ -272,7 +272,7 @@ describe("Hebrew dashboard (RTL)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "כללים" })).toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute("dir", "rtl");
     const nav = screen.getByRole("navigation", { name: "ניווט ראשי" });
-    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["כללים", "דיווחים", "סטטיסטיקה"]);
+    expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["כללים", "דיווחים", "סטטיסטיקה", "רשימת מעקב"]);
     expect(await screen.findByText("8 כללים · 7 פעילים")).toBeInTheDocument();
     expect(within(rows()[0]!).getByText("הטרדה ובריונות")).toBeInTheDocument();
     expect(within(rows()[0]!).getByText("בינונית")).toBeInTheDocument();
