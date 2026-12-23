@@ -6,6 +6,7 @@ import { Segments } from "../components/editor/Segments";
 import { ChevronDownIcon, ReportsIcon } from "../components/icons";
 import { Pagination } from "../components/Pagination";
 import { SeverityPill } from "../components/SeverityPill";
+import { SourceHelp } from "../components/SourceHelp";
 import { AsyncView } from "../components/states/AsyncView";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
@@ -252,7 +253,10 @@ function ReportsTable({ items }: { items: AdminEvent[] }) {
         <thead>
           <tr>
             <th scope="col">{t.reports.columns.when}</th>
-            <th scope="col">{t.reports.columns.source}</th>
+            <th scope="col">
+              {t.reports.columns.source}
+              <SourceHelp />
+            </th>
             <th scope="col">{t.reports.columns.severity}</th>
             <th scope="col">{t.reports.columns.rules}</th>
             <th scope="col">{t.reports.columns.status}</th>

@@ -68,6 +68,18 @@ export const SELECTORS = {
 
   /** The box where the user types a DM. */
   dmComposer: '[role="textbox"][contenteditable="true"]',
+
+  /**
+   * The box where the user types a comment on a post: a textarea in a form, under every post in
+   * the feed, in a popup and in a full post page (post-popup.html, post-full-page.html).
+   */
+  commentComposer: 'form textarea',
+
+  /**
+   * A window over the page. The caption editor of a post ("Edit info") is in one, and is built like
+   * the DM box; the DM box is never in one, also not in the small chat window.
+   */
+  dialog: '[role="dialog"]',
 } as const;
 
 export interface FoundText {
@@ -271,6 +283,20 @@ export function findDmDraft(root: ParentNode): FoundText | null {
   return element ? { element, text: readText(element) } : null;
 }
 
+/** A box where the user writes something to send: a DM or a comment on a post. */
+export function isDraftBox(element: Element): boolean {
+  return element.matches(SELECTORS.dmComposer) || element.matches(SELECTORS.commentComposer);
+}
+
+/**
+ * The text in a box where the user writes. A textarea keeps its text in `value`, not in the
+ * page, so readText() does not see it. We only read it and never write in it.
+ */
+export function readDraftText(box: Element): string {
+  if (box.tagName === 'TEXTAREA') return (box as HTMLTextAreaElement).value.replace(/\u00a0/g, ' ').trim();
+  return readText(box);
+}
+
 /**
  * The username of the person in the open chat, or null when there is no such link.
  * It works in the full chat page and in the small chat window, where the address
@@ -353,6 +379,35 @@ export function findDraftWarningSpot(composer: Element): Element {
     row = row.parentElement;
   }
   return composer.parentElement ?? composer;
+}
+
+/**
+ * The comment row: the user's profile picture and the form with the box, side by side
+ * (section > div > img + form, seen on real Instagram on 22 December 2026). The warning on a
+ * comment rises out of the picture. Only a picture right next to the form counts: higher up there
+ * are the pictures of the comments and the post. Without one (the feed), the row is the form.
+ */
+export function findCommentRow(box: Element): { row: Element; picture: Element | null } {
+  const form = box.closest('form');
+  if (!form) return { row: findDraftWarningSpot(box), picture: null };
+  for (let row = form.parentElement, steps = 0; row && steps < 2; row = row.parentElement, steps++) {
+    const pictures = [...row.querySelectorAll('img')].filter((img) => !form.contains(img));
+    if (pictures.length === 1) return { row, picture: pictures[0]! };
+    if (pictures.length > 1) break;
+  }
+  return { row: form, picture: null };
+}
+
+/**
+ * The emoji button under the caption box of a post: the first button in the row with an icon,
+ * outside the box. Null when there is none.
+ */
+export function findEmojiButton(row: Element, box: Element): Element | null {
+  for (const icon of row.querySelectorAll('svg')) {
+    if (box.contains(icon)) continue;
+    return icon.closest('button, [role="button"]') ?? icon;
+  }
+  return null;
 }
 
 /** Goes up from the text until the next step up also holds the username. */

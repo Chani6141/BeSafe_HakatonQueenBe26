@@ -1,6 +1,7 @@
 // These types mirror the shared API definitions in packages/shared/src
 // (common.ts, rules.ts, interfaces.ts). Keep them in sync with that package.
 
+/** 'dm_draft': text the user wrote and did not send yet, in a DM, a comment, or the caption of her post. */
 export type Source = 'post' | 'comment' | 'dm_incoming' | 'dm_draft';
 export type Severity = 'low' | 'medium' | 'high';
 export type Language = 'he' | 'en';
