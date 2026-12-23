@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import express from 'express';
+import request from 'supertest';
+import { PGlite } from '@electric-sql/pglite';
+import { registerWatchlist, sweepWatchlist } from '../src/watchlist';
+import { errorHandler } from '../src/middleware/errorHandler';
+import { createSessions } from '../src/admin/session';
+import { requireSession } from '../src/admin/requireSession';
+import type { Query } from '../src/admin/types';
+
+test('watchlist intake, grants, masking, correction and expiry', async t => {
+    const db = new PGlite();
+    t.after(() => db.close());
+    await db.exec(readFileSync('prisma/migrations/20261223000100_watchlist/migration.sql','utf8'));
+    await db.exec(`CREATE TABLE flag_events ("eventId" text PRIMARY KEY, source text);
+        INSERT INTO flag_events SELECT 'e'||i,'post' FROM generate_series(1,10) i`);
+    const query: Query = async (sql, params) => (await db.query(sql, params)).rows;
+    const secret = 'synthetic';
+    const sessions = createSessions({ secret, now: Date.now, ttlSeconds: 300 });
+    const cookie = sessions.issue().split(';')[0]!;
+    const token = 'x'.repeat(43);
+    const app = express();
+    app.set('trust proxy', 1);
+    app.use('/admin', requireSession(sessions));
+    app.use(express.json());
+    let confidence = .74999;
+    registerWatchlist(app, {
+        enabled: true, secret, query,
+        transaction: work => db.transaction(tx => work(async (sql, params) => (await tx.query(sql, params)).rows)),
+        async analyze(input) {
+            assert.ok(!('username' in input) && !input.text.includes('@'));
+            return { confidence, severeSexualOffense: true };
+        }
+    });
+    app.use(errorHandler);
+    const client = request(app);
+    const admin = '/admin/watchlist';
+    const headers = { Cookie: cookie, 'X-Forwarded-Proto': 'https' };
+    const list = () => client.get(admin).set(headers).expect(200);
+    const patch = (id: string, action: string) => client.patch(admin).set(headers).send({ id, action });
+    const send = (eventId: string, text: string, extra = {}) =>
+        client.post('/watchlist/incidents').set(headers).auth(token, { type: 'bearer' })
+            .send({ eventId, text, username: 'Demo', languageHint: 'en', source: 'post', ...extra });
+    await client.get(admin).expect(401);
+    await client.get(admin).set(headers).expect(403);
+    await send('e1','one').expect(401);
+    for (const [value, scope] of [[cookie.split('=')[1]!, 'review'], [token, 'incident']] as const) {
+        await query("INSERT INTO watch_grants VALUES ($1,$2,'test',now()+interval '5 minutes')",
+            [createHash('sha256').update(value).digest('hex'), 'watchlist:' + scope]);
+    }
+    await send('e1','one',{ confidence: 1 }).expect(400);
+    await send('e1','one',{ source: 'comment' }).expect(400);
+    await send('e1','one').expect(204);
+    assert.deepEqual((await list()).body.entries, []);
+    confidence = .95;
+    await send('e2','two').expect(204);
+    await send('e2','other').expect(204);
+    await send('e3','two').expect(204);
+    confidence = .75;
+    await send('e4','four @private_handle').expect(204);
+    const [row] = (await list()).body.entries;
+    assert.equal(row.username,'demo');
+    assert.equal(row.incidentCount,2);
+    assert.equal(row.riskLevel,'critical');
+    assert.ok(!row.maskedExcerpt.includes('private_handle'));
+    await db.exec("UPDATE watch_incidents SET seen=now()-interval '31 days' WHERE confidence>.9");
+    await sweepWatchlist(query);
+    assert.equal((await list()).body.entries[0].riskLevel,'suspected');
+    await patch(row.id,'dismiss').expect(204);
+    await send('e5','four @private_handle').expect(204);
+    assert.deepEqual((await list()).body.entries, []);
+    await send('e6','six').expect(204);
+    const fresh = (await list()).body.entries[0];
+    assert.notEqual(fresh.id,row.id);
+    await patch(fresh.id,'remove').expect(204);
+    await patch(fresh.id,'remove').expect(404);
+});

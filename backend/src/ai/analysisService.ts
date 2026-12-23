@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { AnalyzeRequest, AnalyzeResponse, Category, RulesResponse } from '@besafe/shared';
 import { ApiError } from '../middleware/errorHandler';
 import { redactPersonalInfo } from '../redaction';
@@ -113,14 +113,14 @@ export function createAnalysisService(options: AnalysisOptions) {
         }
     }
 
-    return async function analyze(request: AnalyzeRequest, rules: RulesResponse): Promise<AnalyzeResponse> {
+    return async function analyze(request: AnalyzeRequest, rules: RulesResponse, fresh = false): Promise<AnalyzeResponse> {
         const text = redactPersonalInfo(request.text);
         if (!text.trim()) throw new ApiError(400);
         if (!classify || !rules.items.length) return localVerdict(request, rules.items);
 
         // Never cache raw inputs, unvalidated output or infrastructure failures.
         const { source, languageHint } = request;
-        const key = createHash('sha256').update(JSON.stringify([rules.rulesVersion, source, languageHint, text])).digest('hex');
+        const key = fresh ? randomUUID() : createHash('sha256').update(JSON.stringify([rules.rulesVersion, source, languageHint, text])).digest('hex');
         const hit = cache.get(key);
         if (hit && hit.expires > now()) return hit.result;
         if (hit) forget(key);
@@ -128,7 +128,7 @@ export function createAnalysisService(options: AnalysisOptions) {
         if (!work) {
             if (pending.size >= pendingLimit) return localVerdict(request, rules.items);
             work = classifyText(classify, { ...request, text }, rules).then(({ result, cacheable }) => {
-                if (cacheable) remember(key, result);
+                if (!fresh && cacheable) remember(key, result);
                 return result;
             }).finally(() => pending.delete(key));
             pending.set(key, work);

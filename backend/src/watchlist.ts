@@ -1,0 +1,143 @@
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import type { Express, RequestHandler } from 'express';
+import {
+    AdminWatchlistPatchSchema, AdminWatchlistQuerySchema, AdminWatchlistResponseSchema,
+    WatchlistIncidentRequestSchema, type AnalyzeRequest, type AnalyzeResponse,
+    type WatchlistIncidentRequest
+} from '@besafe/shared';
+import { clientKey } from './admin/loginLimiter';
+import { noStore } from './admin/noStore';
+import { SESSION_COOKIE } from './admin/session';
+import type { Query, Transaction } from './admin/types';
+import { ApiError } from './middleware/errorHandler';
+import { validateBody } from './middleware/validateBody';
+import { validateQuery, parsedQuery } from './middleware/validateQuery';
+import { redactPersonalInfo } from './redaction';
+
+interface Dependencies {
+    enabled: boolean;
+    secret: string;
+    query: Query;
+    transaction: Transaction;
+    analyze: (input: AnalyzeRequest) => Promise<Pick<AnalyzeResponse, 'confidence' | 'severeSexualOffense'>>;
+}
+
+// Leave a margin for the hourly sweep even if one run fails.
+export async function sweepWatchlist(query: Query) {
+    await query("DELETE FROM watch_incidents WHERE seen <= now() - interval '717 hours'", []);
+    await query('DELETE FROM watch_grants WHERE expires <= now()', []);
+}
+
+const active = "seen > now() - interval '717 hours'";
+
+export function registerWatchlist(app: Express, deps: Dependencies) {
+    const { query, transaction } = deps;
+    const key = (...parts: string[]) => createHmac('sha256', deps.secret)
+        .update(JSON.stringify(['watchlist', ...parts])).digest('hex');
+
+    const counts = new Map<string, number>();
+    let reset = 0;
+    function limit(id: string, max: number) {
+        if (Date.now() >= reset) {
+            counts.clear();
+            reset = Date.now() + 60000;
+        }
+        const count = counts.get(id) ?? 0;
+        if (count >= max || (!count && counts.size >= 10000)) return false;
+        counts.set(id, count + 1);
+        return true;
+    }
+
+    // The existing /admin gate validates the session before this additional case grant.
+    function authorize(review: boolean): RequestHandler {
+        return async (req, res, next) => {
+            if (!deps.enabled || !req.secure) throw new ApiError(403);
+            if (!review && !limit('ip:' + clientKey(req.ip), 60)) {
+                res.status(429).end();
+                return;
+            }
+            const token = review
+                ? req.headers.cookie?.split(';').map(v => v.trim())
+                    .find(v => v.startsWith(SESSION_COOKIE + '='))?.slice(SESSION_COOKIE.length + 1)
+                : /^Bearer ([A-Za-z0-9_-]{43,128})$/i.exec(req.headers.authorization ?? '')?.[1];
+            if (!token) throw new ApiError(401);
+            const digest = createHash('sha256').update(token).digest('hex');
+            const [grant] = await query('SELECT principal, scope FROM watch_grants WHERE digest=$1 AND expires>now()',
+                [digest]) as { principal: string; scope: string }[];
+            if (!grant) throw new ApiError(review ? 403 : 401);
+            if (grant.scope !== (review ? 'watchlist:review' : 'watchlist:incident')) throw new ApiError(403);
+            if (!review && !limit('enrollment:' + grant.principal, 12)) {
+                res.status(429).end();
+                return;
+            }
+            res.locals.reviewer = digest;
+            next();
+        };
+    }
+
+    const eventCheck = 'SELECT 1 FROM flag_events WHERE "eventId"=$1 AND source::text=$2';
+    // Serialize entry creation and corrections, keeping model calls outside the lock.
+    const lock = (run: Query) => run('LOCK TABLE watch_incidents IN SHARE ROW EXCLUSIVE MODE', []);
+
+    app.post('/watchlist/incidents', noStore, authorize(false), validateBody(WatchlistIncidentRequestSchema),
+        async (req, res) => {
+            const input: WatchlistIncidentRequest = req.body;
+            const { source, eventId, languageHint } = input;
+            const username = input.username.toLowerCase();
+            const text = redactPersonalInfo(input.text).trim();
+            if (!text || text.includes('\0')) throw new ApiError(400);
+            const event = [eventId, source];
+            if (!(await query(eventCheck, event)).length) throw new ApiError(400);
+            const eventKey = key('event', eventId);
+            const messageKey = key('message', username, text.normalize().replace(/\s+/g, ' '));
+            const result = await deps.analyze({ text, source, languageHint });
+            if (result.severeSexualOffense && result.confidence >= 0.75 && result.confidence <= 1) {
+                await transaction(async run => {
+                    await lock(run);
+                    if (!(await run(eventCheck + ' FOR SHARE', event)).length) return;
+                    await run(`INSERT INTO watch_incidents
+                        (event_key,message_key,entry,username,source,confidence,excerpt)
+                        VALUES ($1,$2,COALESCE((SELECT entry FROM watch_incidents
+                            WHERE username=$3 AND ${active} LIMIT 1),$4),$3,$5,$6,$7)
+                        ON CONFLICT DO NOTHING`,
+                        [eventKey, messageKey, username, randomUUID(), source, result.confidence,
+                            Array.from(text).slice(0, 250).join('')]);
+                });
+            }
+            res.status(204).end();
+        });
+
+    app.get('/admin/watchlist', authorize(true), validateQuery(AdminWatchlistQuerySchema), async (_, res) => {
+        const { cursor } = parsedQuery(res, AdminWatchlistQuerySchema);
+        const encode = (id: string) => id + key('cursor', res.locals.reviewer, id).slice(0, 28);
+        const after = cursor?.slice(0, 36) ?? '';
+        if (cursor && cursor !== encode(after)) throw new ApiError(400);
+        const rows = await query(`SELECT entry AS id, username, max(confidence) AS confidence,
+                count(*)::int AS "incidentCount", min(seen) AS first, max(seen) AS last,
+                (array_agg(excerpt ORDER BY seen DESC,event_key))[1] AS "maskedExcerpt"
+            FROM watch_incidents WHERE entry > $1 AND ${active}
+            GROUP BY entry,username ORDER BY entry LIMIT 21`, [after]) as {
+                id: string; confidence: number; first: Date; last: Date
+            }[];
+        const entries = rows.slice(0, 20).map(({ first, last, ...row }) => ({
+            ...row, firstSeen: first.toISOString(), lastSeen: last.toISOString(),
+            classificationSource: 'ai', attributionStatus: 'unverified',
+            riskLevel: row.confidence >= .95 ? 'critical' : row.confidence >= .90 ? 'high_risk' : 'suspected'
+        }));
+        res.json(AdminWatchlistResponseSchema.parse({
+            entries, nextCursor: rows.length > 20 ? encode(rows[19]!.id) : null
+        }));
+    });
+
+    app.patch('/admin/watchlist', authorize(true), validateBody(AdminWatchlistPatchSchema), async (req, res) => {
+        const { id, action } = req.body;
+        const found = await transaction(async run => {
+            await lock(run);
+            const change = action === 'remove' ? 'DELETE FROM watch_incidents' :
+                'UPDATE watch_incidents SET entry=NULL,username=NULL,source=NULL,confidence=NULL,excerpt=NULL';
+            const changed = await run(change + ' WHERE entry=$1 AND ' + active + ' RETURNING 1', [id]);
+            return changed.length > 0;
+        });
+        res.status(found ? 204 : 404).end();
+    });
+}
