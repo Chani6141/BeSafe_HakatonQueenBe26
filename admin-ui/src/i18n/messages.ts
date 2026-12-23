@@ -1,4 +1,4 @@
-import type { Category, Language, Severity, Source, WatchlistRiskLevel } from "@besafe/shared";
+import type { Category, Language, Severity, Source } from "@besafe/shared";
 
 export type { Language };
 
@@ -210,56 +210,86 @@ export type Messages = {
       other: string;
     };
   };
-  /**
-   * The Watchlist screen. `handle` arguments arrive already wrapped in Unicode isolates ("@name"), so a Latin
-   * handle never reorders the Hebrew around it.
-   */
+  /** The page controls shared by the Rules and Reports screens. */
   watchlist: {
     title: string;
     subtitle: string;
-    tableLabel: string;
-    columns: { username: string; risk: string; confidence: string; detections: string; firstSeen: string; lastSeen: string; details: string };
-    rowTag: string;
-    risk: Record<WatchlistRiskLevel, string>;
-    confidenceValue: (percent: number) => string;
-    details: string;
-    detailsLabel: (handle: string) => string;
-    showing: (count: number) => string;
-    loadMore: string;
-    loadingMore: string;
-    loadMoreFailed: string;
+    tabsLabel: string;
+    overview: string;
+    accounts: string;
+    /** Footnote under both views: AI suspicion only, authorship unverified. */
+    disclaimer: string;
+    refresh: string;
     emptyTitle: string;
     emptyHint: string;
-    deniedTitle: string;
-    deniedHint: string;
+    /** Shown when the cursor pages could not all be loaded: totals are then partial. */
+    partialNote: (loaded: number) => string;
+    risk: { suspected: string; high_risk: string; critical: string };
+    overviewView: {
+      kpiFlagged: string;
+      kpiIncidents: string;
+      kpiRepeat: string;
+      kpiRepeatHint: string;
+      kpiCritical: string;
+      kpiCriticalHint: string;
+      riskChartTitle: string;
+      riskChartHint: string;
+      donutCenter: string;
+      incidentsChartTitle: string;
+      incidentsChartHint: string;
+      buckets: { one: string; few: string; many: string };
+      chartSummary: (title: string, parts: string) => string;
+      accountsCount: (count: number) => string;
+    };
+    accountsView: {
+      searchLabel: string;
+      searchPlaceholder: string;
+      sortLabel: string;
+      sort: { incidents: string; risk: string; confidence: string; lastSeen: string };
+      columns: { username: string; incidents: string; risk: string; confidence: string; lastSeen: string; attribution: string };
+      unverified: string;
+      tableLabel: string;
+      /** Search and sorting only see the accounts that were loaded. */
+      loadedNote: (loaded: number) => string;
+      showing: (from: number, to: number, total: number) => string;
+      noMatchesTitle: string;
+      noMatchesHint: string;
+      clearSearch: string;
+      openDetails: (username: string) => string;
+    };
     drawer: {
-      badge: string;
+      title: string;
       close: string;
-      detections: string;
-      confidence: string;
+      incidents: string;
       risk: string;
+      confidence: string;
+      confidenceNote: string;
       firstSeen: string;
       lastSeen: string;
-      notice: string;
       excerpt: string;
-      actionsTitle: string;
+      excerptNote: string;
+      attribution: string;
+      unverified: string;
+      unverifiedNote: string;
+      actions: string;
       dismiss: string;
-      dismissHint: string;
       remove: string;
+      dismissHint: string;
       removeHint: string;
-    };
-    confirm: {
-      dismissTitle: (handle: string) => string;
-      removeTitle: (handle: string) => string;
-      dismissYes: string;
-      removeYes: string;
+      confirmDismissTitle: (username: string) => string;
+      confirmDismissBody: string;
+      confirmRemoveTitle: (username: string) => string;
+      confirmRemoveBody: string;
+      confirmDismiss: string;
+      confirmRemove: string;
       cancel: string;
       working: string;
+      errorGeneric: string;
+      errorNetwork: string;
+      errorNotFound: string;
+      retry: string;
     };
-    done: { dismiss: (handle: string) => string; remove: (handle: string) => string };
-    failed: { notFound: string; denied: string; network: string; generic: string };
   };
-  /** The page controls shared by the Rules and Reports screens. */
   pagination: {
     pagesLabel: string;
     previous: string;
@@ -527,69 +557,80 @@ export const messages: Record<Language, Messages> = {
         other: "The rule is not valid.",
       },
     },
-    // Watchlist screen. Title and column names follow the designs; everything else is proposed wording.
     watchlist: {
       title: "Safety Watchlist",
-      subtitle:
-        "Accounts the AI flagged for grooming signals or unwanted sexual content. Each flag is an AI suspicion about the content only: who wrote it was not verified, and being flagged is not a finding that the account committed a violation.",
-      tableLabel: "Flagged accounts",
-      columns: {
-        username: "Instagram username",
-        risk: "Risk level",
-        confidence: "AI confidence (content)",
-        detections: "Detections",
-        firstSeen: "First detected",
-        lastSeen: "Last detected",
-        details: "Details",
-      },
-      rowTag: "AI suspicion · author not verified",
+      subtitle: "Accounts flagged for review after the AI detected grooming signals or unwanted sexual content. Being flagged for review is not a finding that the account committed a violation.",
+      tabsLabel: "Watchlist views",
+      overview: "Overview",
+      accounts: "Accounts",
+      disclaimer: "AI suspicion based on message content. The reported username is unverified: confidence describes the content, not who wrote it.",
+      refresh: "Refresh",
+      emptyTitle: "No flagged accounts",
+      emptyHint: "Accounts appear here only after the server's AI confirms grooming signals or unwanted sexual content with high confidence.",
+      partialNote: (loaded) => `Only the first ${loaded} accounts could be loaded, so these numbers are partial.`,
       risk: { suspected: "Suspected", high_risk: "High risk", critical: "Critical" },
-      confidenceValue: (percent) => `${percent}%`,
-      details: "Details",
-      detailsLabel: (handle) => `Details for ${handle}`,
-      showing: (count) => `Showing ${count} ${count === 1 ? "account" : "accounts"}`,
-      loadMore: "Load more",
-      loadingMore: "Loading…",
-      loadMoreFailed: "Couldn't load more accounts. Try again.",
-      emptyTitle: "No flagged accounts right now.",
-      emptyHint: "Accounts appear here only after the AI flags grooming signals or unwanted sexual content with high confidence. Entries are deleted after 30 days.",
-      deniedTitle: "The watchlist isn't available",
-      deniedHint:
-        "It's turned off on this server, or your sign-in doesn't have reviewer access. If you need it, ask the team lead.",
+      overviewView: {
+        kpiFlagged: "Flagged accounts",
+        kpiIncidents: "Retained incidents",
+        kpiRepeat: "Accounts with 2+ incidents",
+        kpiRepeatHint: "Two or more incidents",
+        kpiCritical: "Critical-risk accounts",
+        kpiCriticalHint: "AI risk level: critical",
+        riskChartTitle: "Accounts by AI risk level",
+        riskChartHint: "Content confidence bands",
+        donutCenter: "accounts",
+        incidentsChartTitle: "Accounts by incident count",
+        incidentsChartHint: "Retained incidents per account",
+        buckets: { one: "1 incident", few: "2–4 incidents", many: "5+ incidents" },
+        chartSummary: (title, parts) => `${title}: ${parts}`,
+        accountsCount: (count) => `${count} ${count === 1 ? "account" : "accounts"}`,
+      },
+      accountsView: {
+        searchLabel: "Search by username",
+        searchPlaceholder: "username",
+        sortLabel: "Sort by",
+        sort: { incidents: "Incident count", risk: "AI risk level", confidence: "Content confidence", lastSeen: "Last detected" },
+        columns: { username: "Reported Instagram username", incidents: "Incidents", risk: "AI risk level", confidence: "Content confidence", lastSeen: "Last detected", attribution: "Attribution" },
+        unverified: "Unverified",
+        tableLabel: "Flagged accounts",
+        loadedNote: (loaded) => `Search and sorting apply only to the ${loaded} loaded accounts.`,
+        showing: (from, to, total) => `Showing ${from}–${to} of ${total} accounts`,
+        noMatchesTitle: "No accounts match this search",
+        noMatchesHint: "Check the spelling or clear the search.",
+        clearSearch: "Clear search",
+        openDetails: (username) => `Open details for ${username}`,
+      },
       drawer: {
-        badge: "AI suspicion · not proof",
+        title: "Account details",
         close: "Close",
-        detections: "Detections",
-        confidence: "AI confidence",
-        risk: "Risk level",
+        incidents: "Incidents",
+        risk: "AI risk level",
+        confidence: "Content confidence",
+        confidenceNote: "Confidence describes the content only. It is not proof of who wrote it or of a violation.",
         firstSeen: "First detected",
         lastSeen: "Last detected",
-        notice:
-          "The AI flagged this content as likely grooming or unwanted sexual content. The confidence describes the text only. The username comes from where the text appeared and was not verified, so this is not a finding about the account or the person behind it.",
-        excerpt: "Latest excerpt (personal details masked)",
-        actionsTitle: "Review",
-        dismiss: "Dismiss as a false positive",
-        dismissHint: "Hides this flag. The same messages won't bring it back; only new detections can.",
-        remove: "Remove from the list",
-        removeHint: "Deletes this entry and its stored evidence. This can't be undone.",
-      },
-      confirm: {
-        dismissTitle: (handle) => `Dismiss ${handle} as a false positive?`,
-        removeTitle: (handle) => `Remove ${handle} and its evidence from the list?`,
-        dismissYes: "Yes, dismiss",
-        removeYes: "Yes, remove",
+        excerpt: "Latest masked excerpt",
+        excerptNote: "Personal details are masked before storage.",
+        attribution: "Attribution",
+        unverified: "Unverified",
+        unverifiedNote: "The username comes from the page of the reporting user and may be wrong or reassigned.",
+        actions: "Review actions",
+        dismiss: "Dismiss",
+        remove: "Remove",
+        dismissHint: "Hide this flag as a false positive. Only new evidence can flag it again.",
+        removeHint: "Delete the entry and its evidence.",
+        confirmDismissTitle: (username) => `Dismiss ${username}?`,
+        confirmDismissBody: "The flag will be hidden as a false positive. Only new qualifying evidence can create a new flag.",
+        confirmRemoveTitle: (username) => `Remove ${username}?`,
+        confirmRemoveBody: "The entry and its stored evidence will be deleted. This cannot be undone.",
+        confirmDismiss: "Dismiss flag",
+        confirmRemove: "Remove entry",
         cancel: "Cancel",
-        working: "Saving…",
-      },
-      done: {
-        dismiss: (handle) => `${handle} was dismissed as a false positive.`,
-        remove: (handle) => `${handle} was removed from the list.`,
-      },
-      failed: {
-        notFound: "This entry is no longer on the list. It may have expired or been handled by someone else.",
-        denied: "You don't have access to change the watchlist.",
-        network: "Can't reach the server. Nothing was changed. Try again.",
-        generic: "The change wasn't saved. Try again.",
+        working: "Working…",
+        errorGeneric: "The action could not be completed. Nothing was changed. You can try again.",
+        errorNetwork: "Can't reach the server. Nothing was changed. You can try again.",
+        errorNotFound: "This entry no longer exists. The list will refresh.",
+        retry: "Try again",
       },
     },
     pagination: { pagesLabel: "Pages", previous: "Previous", next: "Next", page: (number) => `Page ${number}` },
@@ -853,68 +894,80 @@ export const messages: Record<Language, Messages> = {
         other: "הכלל אינו תקין.",
       },
     },
-    // מסך רשימת המעקב. הכותרת ושמות העמודות מהעיצוב; שאר הנוסח מוצע.
     watchlist: {
       title: "רשימת מעקב בטיחות",
-      subtitle:
-        "חשבונות שה-AI סימן לבדיקה בעקבות זיהוי של סימני פיתוי או תוכן מיני לא רצוי. כל סימון הוא חשד של ה-AI לגבי התוכן בלבד: לא אומת מי כתב אותו, וסימון לבדיקה אינו קביעה שהחשבון ביצע הפרה.",
-      tableLabel: "חשבונות מסומנים",
-      columns: {
-        username: "שם משתמש באינסטגרם",
-        risk: "רמת סיכון",
-        confidence: "ביטחון ה-AI (בתוכן)",
-        detections: "זיהויים",
-        firstSeen: "זיהוי ראשון",
-        lastSeen: "זיהוי אחרון",
-        details: "פרטים",
+      subtitle: "חשבונות שסומנו לבדיקה לאחר שה-AI זיהה סימני פיתוי או תוכן מיני לא רצוי. סימון לבדיקה אינו קביעה שהחשבון ביצע הפרה.",
+      tabsLabel: "תצוגות רשימת המעקב",
+      overview: "סקירה",
+      accounts: "חשבונות",
+      disclaimer: "חשד של AI על סמך תוכן ההודעה. שם המשתמש שדווח אינו מאומת: רמת הביטחון מתארת את התוכן ולא את הכותב.",
+      refresh: "רענון",
+      emptyTitle: "אין חשבונות מסומנים",
+      emptyHint: "חשבונות מופיעים כאן רק אחרי שה-AI בשרת אישר ברמת ביטחון גבוהה סימני פיתוי או תוכן מיני לא רצוי.",
+      partialNote: (loaded) => `נטענו רק ${loaded} החשבונות הראשונים, ולכן המספרים חלקיים.`,
+      risk: { suspected: "חשוד", high_risk: "סיכון גבוה", critical: "קריטי" },
+      overviewView: {
+        kpiFlagged: "חשבונות מסומנים",
+        kpiIncidents: "אירועים שנשמרו",
+        kpiRepeat: "חשבונות עם 2+ אירועים",
+        kpiRepeatHint: "שני אירועים או יותר",
+        kpiCritical: "חשבונות ברמת סיכון קריטית",
+        kpiCriticalHint: "רמת סיכון AI: קריטית",
+        riskChartTitle: "חשבונות לפי רמת סיכון AI",
+        riskChartHint: "טווחי ביטחון בסיווג התוכן",
+        donutCenter: "חשבונות",
+        incidentsChartTitle: "חשבונות לפי מספר אירועים",
+        incidentsChartHint: "אירועים שנשמרו לכל חשבון",
+        buckets: { one: "אירוע אחד", few: "2–4 אירועים", many: "5+ אירועים" },
+        chartSummary: (title, parts) => `${title}: ${parts}`,
+        accountsCount: (count) => (count === 1 ? "חשבון אחד" : `${count} חשבונות`),
       },
-      rowTag: "חשד של AI · זהות הכותב לא אומתה",
-      risk: { suspected: "חשד", high_risk: "סיכון גבוה", critical: "קריטי" },
-      confidenceValue: (percent) => `${percent}%`,
-      details: "פרטים",
-      detailsLabel: (handle) => `פרטים על ${handle}`,
-      showing: (count) => (count === 1 ? "מוצג חשבון אחד" : `מוצגים ${count} חשבונות`),
-      loadMore: "לטעון עוד",
-      loadingMore: "טוען…",
-      loadMoreFailed: "לא הצלחנו לטעון עוד חשבונות. אפשר לנסות שוב.",
-      emptyTitle: "אין כרגע חשבונות מסומנים.",
-      emptyHint: "חשבונות מופיעים כאן רק אחרי שה-AI מזהה ברמת ביטחון גבוהה סימני פיתוי או תוכן מיני לא רצוי. רשומות נמחקות אחרי 30 יום.",
-      deniedTitle: "רשימת המעקב לא זמינה",
-      deniedHint: "היא כבויה בשרת הזה, או שלחשבון שלך אין הרשאת בדיקה. אם צריך גישה, אפשר לפנות לראש הצוות.",
+      accountsView: {
+        searchLabel: "חיפוש לפי שם משתמש",
+        searchPlaceholder: "username",
+        sortLabel: "מיון",
+        sort: { incidents: "מספר אירועים", risk: "רמת סיכון AI", confidence: "ביטחון בסיווג התוכן", lastSeen: "זיהוי אחרון" },
+        columns: { username: "שם משתמש באינסטגרם שדווח", incidents: "אירועים", risk: "רמת סיכון AI", confidence: "ביטחון בסיווג התוכן", lastSeen: "זיהוי אחרון", attribution: "שיוך" },
+        unverified: "לא מאומת",
+        tableLabel: "חשבונות מסומנים",
+        loadedNote: (loaded) => `החיפוש והמיון חלים רק על ${loaded} החשבונות שנטענו.`,
+        showing: (from, to, total) => `מציג ${from}–${to} מתוך ${total} חשבונות`,
+        noMatchesTitle: "אין חשבונות שמתאימים לחיפוש",
+        noMatchesHint: "כדאי לבדוק את האיות או לנקות את החיפוש.",
+        clearSearch: "ניקוי חיפוש",
+        openDetails: (username) => `פתיחת פרטים עבור ${username}`,
+      },
       drawer: {
-        badge: "חשד של AI · לא הוכחה",
+        title: "פרטי חשבון",
         close: "סגירה",
-        detections: "זיהויים",
-        confidence: "ביטחון ה-AI",
-        risk: "רמת סיכון",
+        incidents: "אירועים",
+        risk: "רמת סיכון AI",
+        confidence: "ביטחון בסיווג התוכן",
+        confidenceNote: "רמת הביטחון מתארת את התוכן בלבד. היא אינה הוכחה למי כתב אותו או להפרה.",
         firstSeen: "זיהוי ראשון",
         lastSeen: "זיהוי אחרון",
-        notice:
-          "ה-AI סימן את התוכן הזה כחשד לפיתוי או לתוכן מיני לא רצוי. רמת הביטחון מתייחסת לטקסט בלבד. שם המשתמש נלקח מהמקום שבו הופיע הטקסט ולא אומת, ולכן אין כאן קביעה לגבי החשבון או לגבי האדם שמאחוריו.",
-        excerpt: "הקטע האחרון (פרטים אישיים הוסתרו)",
-        actionsTitle: "בדיקה",
-        dismiss: "סימון כהתרעת שווא",
-        dismissHint: "הסימון יוסתר. אותן הודעות לא יחזירו אותו, רק זיהויים חדשים.",
-        remove: "הסרה מהרשימה",
-        removeHint: "הרשומה והראיות השמורות שלה יימחקו. אי אפשר לבטל את הפעולה.",
-      },
-      confirm: {
-        dismissTitle: (handle) => `לסמן את ${handle} כהתרעת שווא?`,
-        removeTitle: (handle) => `להסיר את ${handle} ואת הראיות שלו מהרשימה?`,
-        dismissYes: "כן, לסמן",
-        removeYes: "כן, להסיר",
+        excerpt: "הקטע האחרון (מוסתר)",
+        excerptNote: "פרטים אישיים מוסתרים לפני השמירה.",
+        attribution: "שיוך",
+        unverified: "לא מאומת",
+        unverifiedNote: "שם המשתמש נלקח מהדף של המשתמש המדווח ועלול להיות שגוי או שהוקצה מחדש.",
+        actions: "פעולות בדיקה",
+        dismiss: "דחייה",
+        remove: "הסרה",
+        dismissHint: "הסתרת הסימון כחיובי שגוי. רק ראיה חדשה יכולה לסמן שוב.",
+        removeHint: "מחיקת הרשומה והראיות שלה.",
+        confirmDismissTitle: (username) => `לדחות את ${username}?`,
+        confirmDismissBody: "הסימון יוסתר כחיובי שגוי. רק ראיה חדשה שעומדת בתנאים יכולה ליצור סימון חדש.",
+        confirmRemoveTitle: (username) => `להסיר את ${username}?`,
+        confirmRemoveBody: "הרשומה והראיות השמורות שלה יימחקו. אי אפשר לבטל את הפעולה.",
+        confirmDismiss: "דחיית הסימון",
+        confirmRemove: "הסרת הרשומה",
         cancel: "ביטול",
-        working: "שומר…",
-      },
-      done: {
-        dismiss: (handle) => `${handle} סומן כהתרעת שווא.`,
-        remove: (handle) => `${handle} הוסר מהרשימה.`,
-      },
-      failed: {
-        notFound: "הרשומה כבר לא ברשימה. ייתכן שפג תוקפה או שמישהו אחר כבר טיפל בה.",
-        denied: "אין לך הרשאה לשנות את רשימת המעקב.",
-        network: "אין חיבור לשרת. שום דבר לא השתנה. אפשר לנסות שוב.",
-        generic: "השינוי לא נשמר. אפשר לנסות שוב.",
+        working: "מבצעים…",
+        errorGeneric: "אי אפשר היה להשלים את הפעולה. דבר לא השתנה. אפשר לנסות שוב.",
+        errorNetwork: "אין חיבור לשרת. דבר לא השתנה. אפשר לנסות שוב.",
+        errorNotFound: "הרשומה כבר לא קיימת. הרשימה תתרענן.",
+        retry: "לנסות שוב",
       },
     },
     pagination: { pagesLabel: "דפדוף", previous: "הקודם", next: "הבא", page: (number) => `עמוד ${number}` },

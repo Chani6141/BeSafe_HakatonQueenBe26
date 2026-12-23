@@ -42,16 +42,10 @@ export interface ApiClient {
   listReports(query?: Partial<AdminReportsQuery>): Promise<AdminReportsResponse>;
   /** GET /admin/stats, optionally limited to a creation-time window (`from` inclusive, `to` exclusive). */
   getStats(query?: AdminStatsQuery): Promise<AdminStatsResponse>;
-  /**
-   * GET /admin/watchlist. Up to 20 AI-flagged accounts per page; pass the previous page's `nextCursor`
-   * for the next one. Throws ApiError: 401 no session, 403 the watchlist is off or this reviewer has no grant.
-   */
+  /** GET /admin/watchlist: up to 20 AI-flagged accounts and the cursor of the next page (null at the end). */
   listWatchlist(cursor?: string): Promise<AdminWatchlistResponse>;
-  /**
-   * PATCH /admin/watchlist. "dismiss" hides a false positive (its evidence cannot bring it back);
-   * "remove" deletes the entry and its evidence. Resolves on 204; throws ApiError (401, 403, 404 unknown id).
-   */
-  updateWatchlist(id: string, action: AdminWatchlistPatch["action"]): Promise<void>;
+  /** PATCH /admin/watchlist: dismiss or remove one entry. Resolves on 204; throws ApiError (401, 403, 404, 500). */
+  updateWatchlist(patch: AdminWatchlistPatch): Promise<void>;
 }
 
 export type TransportRequest = {
@@ -181,9 +175,8 @@ export function createApiClient(transport: Transport): ApiClient {
       );
     },
 
-    async updateWatchlist(id, action) {
-      const body: AdminWatchlistPatch = { id, action };
-      const response = await send(transport, { method: "PATCH", path: "/admin/watchlist", body });
+    async updateWatchlist(patch) {
+      const response = await send(transport, { method: "PATCH", path: "/admin/watchlist", body: patch });
       if (response.status !== 204) throw toApiError(response);
     },
   };

@@ -15,15 +15,15 @@
 | 2 | Read-only merge review | none | A (3 bugs found, all fixed with tests) |
 | 3 | Server `/analyze` vs regex on the 288-row QA set | scratchpad only | A |
 | 4 | Extension → `/watchlist/incidents` | `background/api.ts`, `worker.ts`, `config.ts`, e2e fake server | A- (left one e2e test for the owner, fixed after) |
-| 5 | Dashboard watchlist page | `admin-ui/**` | A |
+| 5 | Dashboard watchlist page | `admin-ui/**` | A (dropped: Maayan's T25 kept) |
 
 ## Extension behaviour
 - Grooming signals or unwanted sexual content with confidence 0.75 or more (AI on, incoming text only): strong "recommend reporting" note, the username goes only in that report, and one incident per detection to `/watchlist/incidents`. The server checks the same rule before saving (`backend/src/watchlist.ts`). The `severeSexualOffense` flag is no longer used for this.
 - The incident is sent after the detection's event (the server needs the event first), with `Authorization: Bearer $VITE_WATCHLIST_TOKEN`. No token: no incident.
 
 ## Dashboard
-- `/watchlist`: list of AI suspicions (author unverified), details drawer, Dismiss and Remove with confirmation, a calm screen on 403.
-- Design parts with no API data (overview charts, per-source counts, search, profile links) are not built.
+- The watchlist page is Maayan's T25 (PR #37, `admin-ui/src/watchlist/`). The page workstream 5 built on T22 was dropped in its favour (Eden, 23 Dec).
+- Only its wording changed here: the subtitle and empty hint name grooming signals or unwanted sexual content, and the KPI is "Retained incidents".
 
 ## Server findings (for Noa)
 - `/analyze` returned the same rule ids as the regex on 282 of 284 rows.

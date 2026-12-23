@@ -6,7 +6,7 @@ import { RuleEditorPage } from "./pages/RuleEditorPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { RulesPage } from "./pages/RulesPage";
-import { WatchlistPage } from "./pages/WatchlistPage";
+import { WatchlistPage } from "./watchlist/WatchlistPage";
 
 export function App() {
   return (

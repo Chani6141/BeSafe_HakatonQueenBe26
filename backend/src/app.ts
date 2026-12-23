@@ -3,6 +3,7 @@ import cors from 'cors';
 import { config } from './config';
 import { checkDatabase, prisma } from './db';
 import { registerExtensionRoutes } from './extension';
+import { lunaModerator } from './ai/luna';
 import { openAIModerator } from './ai/openai';
 import { localClassifier } from './ai/localClassifier';
 import { registerAnalysis } from './ai/routes';
@@ -69,7 +70,8 @@ export { reloadRules };
 const analyze = registerAnalysis(app, {
     getRules,
     classify: config.LOCAL_MODEL_ENABLED ? localClassifier : undefined,
-    moderate: config.AI_ENABLED && config.OPENAI_API_KEY ? openAIModerator(config.OPENAI_API_KEY) : undefined,
+    moderate: config.AI_ENABLED && config.OPENAI_API_KEY ?
+        (config.AI_MODEL === 'gpt-6-luna' ? lunaModerator : openAIModerator)(config.OPENAI_API_KEY) : undefined,
     timeoutMs: config.AI_TIMEOUT_MS,
     cacheTtlMs: config.AI_CACHE_TTL_SECONDS * 1000,
     escalationThreshold: config.AI_ESCALATION_THRESHOLD,

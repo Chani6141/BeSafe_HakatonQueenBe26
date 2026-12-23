@@ -252,7 +252,7 @@ test('The real SDK only posts masked text as data to Moderation even for injecti
     }]));
 });
 
-test('A matching external flag can support a borderline active local rule, never supply an ID', async () => {
+test('External flags can detect active categories independently and refine borderline matches', async () => {
     const custom: Rule = {
         ...rule, ruleId: 'custom',
         patternsByLanguage: { en: ['hide her folder'], he: ['תסתירו את התיק שלה'] }
@@ -263,7 +263,7 @@ test('A matching external flag can support a borderline active local rule, never
         ...options, classify: localClassifier, moderate: flags && fakeModerator(flags)
     });
     const insufficient: (Record<string, number> | undefined)[] = [
-        undefined, {}, { hate: 0.99 }, { harassment: 0.74 }, { violence: 0.99 }
+        undefined, {}, { hate: 0.99 }, { violence: 0.99 }
     ];
     for (const flags of insufficient) {
         const result = await hybrid(flags)(sample, snapshot);
@@ -283,7 +283,12 @@ test('A matching external flag can support a borderline active local rule, never
     assert.deepEqual(combined.detection?.matchedRuleIds, ['custom']);
     assert.equal(combined.detection?.explanation, custom.readerExplanationsByLanguage?.he);
     const unresolved = await analyze(input, snapshot);
-    assert.equal(unresolved.detection, null);
+    assert.deepEqual(unresolved.detection?.matchedRuleIds, ['custom']);
+    const novel = await hybrid({ harassment: 0.74 })({ ...hebrew, text: 'משפט חדש לגמרי' }, snapshot);
+    assert.equal(novel.detection?.category, 'harassment');
+    assert.equal(novel.detection?.explanation, 'התוכן הזה עלול לפגוע.');
+    assert.equal(novel.severeSexualOffense, false);
+    assert.equal(novel.suggestedResponse, null);
     assert.equal(unresolved.confidence, 0.5);
     assert.equal((await analyze(sample, { rulesVersion: 3, items: [support] })).detection, null);
 });

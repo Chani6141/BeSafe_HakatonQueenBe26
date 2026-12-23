@@ -75,6 +75,23 @@ export const localClassifier: Classifier = async (stage, request, rules, signal,
         const category = rules.find(rule => rule.ruleId === ids[0])?.category;
         if (category === 'harassment' || category === 'sexual_content' || category === 'grooming_signals') ids.pop();
     }
+    // The provider can detect an active category without any lexical match.
+    // Use an active rule for routing, but avoid subtype-specific copy and actions.
+    if (detailed && !ids.length && corroborated?.size) {
+        const eligible = rules.filter(rule => corroborated.has(rule.category));
+        const selected = orderMatches(eligible.map(rule => rule.ruleId), eligible)[0];
+        if (selected) {
+            const copy = await localVerdict(request, rules, [selected.ruleId]);
+            if (copy.detection) {
+                const he = request.languageHint === 'he';
+                copy.detection.explanation = selected.category === 'self_harm'
+                    ? (he ? 'אפשר לקבל תמיכה.' : 'Support is available.')
+                    : (he ? 'התוכן הזה עלול לפגוע.' : 'This content may be hurtful.');
+            }
+            return { ...copy, suggestedResponse: null, guidance: guidanceFor(request, selected),
+                needsReview: false, confidence: 0.5 };
+        }
+    }
     const primary = orderMatches(ids, rules)[0];
     const needsReview = !detailed && ((novel && similarity >= 0.30) || (ids.length > 0 && benign > 0.45));
     const copy = await localVerdict(request, rules, ids);

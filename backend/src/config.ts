@@ -8,6 +8,7 @@ const envSchema = z.object({
 
     OPENAI_API_KEY: z.string().trim().optional(),
     LOCAL_MODEL_ENABLED: z.enum(['true', 'false']).default('true').transform(value => value === 'true'),
+    AI_MODEL: z.enum(['omni-moderation-latest', 'gpt-6-luna']).default('omni-moderation-latest'),
     AI_ENABLED: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
     AI_TIMEOUT_MS: z.coerce.number().int().min(100).max(30000).default(5000),
     AI_CACHE_TTL_SECONDS: z.coerce.number().int().min(0).max(600).default(300),

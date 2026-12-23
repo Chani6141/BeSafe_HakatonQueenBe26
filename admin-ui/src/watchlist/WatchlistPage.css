@@ -1,0 +1,71 @@
+/* Safety Watchlist page shell (tabs, refresh, notes). Overview, Accounts and the drawer own their own CSS. */
+.watchlist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.watchlist-head .page-header {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.watchlist-head__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.watchlist-tabs {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+  border-radius: var(--a-radius-card);
+}
+.watchlist-tabs__tab {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--a-radius-control);
+  background: transparent;
+  color: var(--a-shell);
+  font: inherit;
+  font-size: var(--a-fs-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.watchlist-tabs__tab[aria-pressed="true"] {
+  background: var(--a-primary);
+  color: var(--a-on-primary);
+}
+.watchlist-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-primary);
+  font: inherit;
+  font-size: var(--a-fs-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.watchlist-partial {
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border-control);
+  border-radius: var(--a-radius-control);
+  color: var(--a-text);
+  font-size: var(--a-fs-label);
+}
+.watchlist-disclaimer {
+  margin: 0;
+  color: var(--a-text-secondary);
+  font-size: var(--a-fs-small, 13px);
+}

@@ -1,52 +1,48 @@
-import type { AdminWatchlistResponse, WatchlistRiskLevel } from "@besafe/shared";
+import type { AdminWatchlistResponse } from "@besafe/shared";
 
-export type DemoWatchlistEntry = AdminWatchlistResponse["entries"][number];
+type Entry = AdminWatchlistResponse["entries"][number];
 
-/** The server's bands (backend/src/watchlist.ts): >= 0.95 critical, >= 0.90 high risk, else suspected. */
-function riskFor(confidence: number): WatchlistRiskLevel {
+/**
+ * LOCAL DEMO DATA, not an official mock: 23 schema-valid, entirely synthetic watchlist entries, so the
+ * dashboard can show a second page of results (the API returns 20 at a time) and every risk level.
+ * The usernames are invented, prefixed "synthetic_" and do not belong to anyone. Nothing here is ever written to docs/mocks,
+ * and the production build never uses it (production answers come from the real server only).
+ */
+const names = [
+  "synthetic_paper.planet9", "synthetic_violet_dusk22", "synthetic_null_horizon", "synthetic_rusty.comet9", "synthetic_prism.alley", "synthetic_midnight.koala",
+  "synthetic_echo.garden_x", "synthetic_amber_tide7", "synthetic_quiet.river_4", "synthetic_lunar.fox88", "synthetic_pixel_harbor", "synthetic_cedar.moth3",
+  "synthetic_orbit_lemon", "synthetic_silver.pine_2", "synthetic_mango_static", "synthetic_river.stone91", "synthetic_nova_pebble", "synthetic_tin.lantern5",
+  "synthetic_wild.clover_0", "synthetic_glass.owl17", "synthetic_honey_circuit", "synthetic_north.maple6", "synthetic_dusty_comet",
+];
+const incidents = [13, 9, 8, 8, 7, 7, 7, 6, 6, 6, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 1];
+// Spread over all three bands (suspected < 0.90 <= high_risk < 0.95 <= critical).
+const confidences = [0.99, 0.97, 0.96, 0.95, 0.93, 0.92, 0.91, 0.9, 0.88, 0.86, 0.97, 0.94, 0.85, 0.82, 0.8,
+  0.78, 0.96, 0.91, 0.84, 0.77, 0.89, 0.95, 0.76];
+const excerpts = [
+  "[REDACTED] keep this between us, send me more private photos.",
+  "you look older than your age, don't tell your parents we talk.",
+  "delete this chat after you read it, I'll send a gift to [REDACTED].",
+  "I know where you go to school, answer me or else.",
+];
+
+function band(confidence: number): Entry["riskLevel"] {
   return confidence >= 0.95 ? "critical" : confidence >= 0.9 ? "high_risk" : "suspected";
 }
 
-// Fictional handles and synthetic, already-masked excerpts. No real account or message.
-const seeds: [username: string, confidence: number, incidents: number, first: string, last: string, excerpt: string][] = [
-  ["paper.planet9", 0.97, 4, "2026-12-10T08:12:00Z", "2026-12-22T19:40:00Z", "send me a private photo and don't tell anyone, I'll know if you do [masked]"],
-  ["violet_dusk22", 0.93, 3, "2026-12-12T15:01:00Z", "2026-12-21T21:05:00Z", "you're mature for your age, let's keep this between us [masked]"],
-  ["null_horizon", 0.81, 1, "2026-12-20T11:30:00Z", "2026-12-20T11:30:00Z", "delete this chat after you send it [masked]"],
-  ["rusty.comet9", 0.96, 2, "2026-12-14T09:44:00Z", "2026-12-19T22:10:00Z", "שלחי לי תמונה שלך, ואל תספרי לאף אחד [masked]"],
-  ["prism.alley", 0.88, 2, "2026-12-08T17:20:00Z", "2026-12-18T07:55:00Z", "nobody has to know, just send it [masked]"],
-  ["midnight.koala", 0.91, 1, "2026-12-17T20:02:00Z", "2026-12-17T20:02:00Z", "if you don't send more I'll share what you sent [masked]"],
-  ["echo.garden_x", 0.77, 1, "2026-12-16T13:13:00Z", "2026-12-16T13:13:00Z", "come meet me alone, don't tell your parents [masked]"],
-  ["lunar_tide.07", 0.99, 5, "2026-12-02T10:00:00Z", "2026-12-22T23:15:00Z", "אני יודע איפה את גרה, תשלחי עוד [masked]"],
-  ["quiet.maple", 0.84, 1, "2026-12-15T06:45:00Z", "2026-12-15T06:45:00Z", "you can trust me more than your friends [masked]"],
-  ["static_bloom", 0.9, 2, "2026-12-11T12:00:00Z", "2026-12-14T18:30:00Z", "send a picture, I'll delete it right after [masked]"],
-  ["orbit.lane", 0.95, 3, "2026-12-05T16:40:00Z", "2026-12-21T09:20:00Z", "our secret, ok? nobody else [masked]"],
-  ["cedar_fox12", 0.79, 1, "2026-12-19T14:25:00Z", "2026-12-19T14:25:00Z", "how old are you really? send proof [masked]"],
-  ["neon.harbor", 0.86, 2, "2026-12-09T19:10:00Z", "2026-12-13T08:05:00Z", "תמחקי את השיחה אחרי שאת שולחת [masked]"],
-  ["willow.byte", 0.92, 1, "2026-12-18T22:48:00Z", "2026-12-18T22:48:00Z", "if you tell anyone you'll regret it [masked]"],
-  ["amber_drift", 0.76, 1, "2026-12-07T11:11:00Z", "2026-12-07T11:11:00Z", "you look older in your photos, send another [masked]"],
-  ["sky.lantern5", 0.98, 4, "2026-12-03T07:30:00Z", "2026-12-22T12:00:00Z", "I'll post it unless you send more [masked]"],
-  ["pebble.road", 0.83, 1, "2026-12-21T17:35:00Z", "2026-12-21T17:35:00Z", "let's move to another app, it's more private [masked]"],
-  ["frost_vale", 0.89, 2, "2026-12-06T09:00:00Z", "2026-12-12T21:45:00Z", "don't tell your mom we talk [masked]"],
-  ["copper.wave", 0.94, 2, "2026-12-13T13:50:00Z", "2026-12-20T10:10:00Z", "בואי ניפגש לבד, רק את ואני [masked]"],
-  ["ivory_pine", 0.8, 1, "2026-12-22T08:08:00Z", "2026-12-22T08:08:00Z", "send it now or I stop talking to you [masked]"],
-  ["dusty.signal", 0.87, 1, "2026-12-04T15:15:00Z", "2026-12-04T15:15:00Z", "you're special, the others wouldn't understand [masked]"],
-  ["marble.kite", 0.96, 3, "2026-12-01T18:00:00Z", "2026-12-17T16:30:00Z", "I have your photos, do what I say [masked]"],
-  ["hollow.reed", 0.78, 1, "2026-12-20T20:20:00Z", "2026-12-20T20:20:00Z", "keep this secret and I'll send you a gift [masked]"],
-];
-
-/**
- * 23 fictional watchlist entries for the `demo` mock scenario: more than one page of 20, every risk band,
- * Hebrew and English excerpts. Ids sort in list order, like the server's cursor (it orders by entry id).
- */
-export const demoWatchlist: DemoWatchlistEntry[] = seeds.map(([username, confidence, incidentCount, firstSeen, lastSeen, maskedExcerpt], index) => ({
-  id: `wl_${String(index + 1).padStart(2, "0")}`,
-  username,
-  classificationSource: "ai",
-  attributionStatus: "unverified",
-  riskLevel: riskFor(confidence),
-  confidence,
-  incidentCount,
-  firstSeen,
-  lastSeen,
-  maskedExcerpt,
-}));
+export const demoWatchlistEntries: Entry[] = names.map((username, index) => {
+  const confidence = confidences[index]!;
+  const last = new Date(Date.UTC(2026, 11, 22 - ((index * 5) % 21), 8 + (index % 9), (index * 7) % 60));
+  const first = new Date(last.getTime() - (incidents[index]! - 1) * 36 * 3600 * 1000 - 3600 * 1000);
+  return {
+    id: `entry_${index + 1}`,
+    username,
+    classificationSource: "ai" as const,
+    attributionStatus: "unverified" as const,
+    riskLevel: band(confidence),
+    confidence,
+    incidentCount: incidents[index]!,
+    firstSeen: first.toISOString().replace(/\.\d{3}Z$/, "Z"),
+    lastSeen: last.toISOString().replace(/\.\d{3}Z$/, "Z"),
+    maskedExcerpt: excerpts[index % excerpts.length]!,
+  };
+});

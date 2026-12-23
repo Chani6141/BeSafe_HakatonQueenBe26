@@ -97,7 +97,7 @@ export function createAnalysisService(options: AnalysisOptions) {
             if (!supported) return { result: baseline, cacheable: !moderate };
             if (baseline.detection || !supported.size) return { result: baseline, cacheable: true };
 
-            // Only an unmatched candidate can benefit from corroboration. Keep
+            // Allow an independent category decision when local analysis is clean. Keep
             // the completed local result if this optional review fails or stalls.
             const combined = await Promise.race([
                 run('advanced', supported).catch(() => undefined), deadline
