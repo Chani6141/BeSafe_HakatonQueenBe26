@@ -5,6 +5,50 @@
 
 The Chrome extension matches text locally. For example, a comment matching two rules produces one flag, two rule links and zero stored characters. If the reader presses Report, the same flag gains a masked excerpt and counts as one user report. An outgoing DM can trigger a warning but can never be reported.
 
+### T20 · AI contract v2 (draft pending Eden's privacy approval)
+
+These routes are proposals for T21–T24. Existing v1 routes remain unchanged. All bodies are strict JSON. See packages/shared/src/moderation.ts and docs/mocks for the schemas and synthetic examples.
+
+**POST /analyze** returns 200. Send one new post, comment or incoming DM on scan, or a nonempty DM draft after a 400 ms pause. Cancel stale drafts and deduplicate unchanged items. All four sources qualify without a local match. Send only source, text (1–5000 Unicode code points, nonblank) and languageHint (he or en). No author metadata, thread history or account identifiers. Mask personal details before transmission and again before provider calls. No content logging or persistent storage of analysis input. Confirm provider retention settings before rollout.
+
+- detection is null for a clean result. Otherwise return the primary category and severity from v1, explanation and unique matchedRuleIds from active rules. Verify rule membership server-side. Use the highest severity, giving self_harm priority whenever present.
+- guidance contains whatToDo and unique resourceIds from the closed catalog (eran, sahar, maor, police). Resolve contact details locally. Model prose must omit contact details. Each prose field is limited to 500 characters.
+- suggestedResponse is a string or null. For self_harm use supportive wording, include eran or sahar and always return null for suggestedResponse. For clean results both guidance and suggestedResponse are null.
+- severeSexualOffense is a boolean, true only for high severity sexual_content or grooming_signals. confidence is a number from 0 to 1. A clean result always has a false flag.
+- Invalid input returns 400. On an external provider failure, use the local classifier and keep literal rules as the final fallback. Analysis itself creates no event or report. Keep v1 text-free events separate. Never submit dm_draft to /reports or /watchlist/incidents.
+
+### T21 · POST /analyze backend behavior
+
+The T20 request and response fields are unchanged. Valid requests return 200 with a T20 verdict. The default is the local bilingual classifier. Its confidence is a similarity score, not a calibrated probability. Interpret it as a signal about text only. The server fits two TF-IDF indices from the active rules and curated examples and uses catalog copy for local responses. This route never creates a watchlist entry.
+
+In hybrid mode both engines share a five-second analysis deadline by default. The local classifier completes its review independently. On an OpenAI timeout, provider error, invalid response or exhausted provider budget, return the validated local verdict. The same applies if optional combined review fails. Cancel outstanding work at the deadline and avoid caching a degraded result.
+
+Use literal rules when the local classifier is disabled or fails to produce a valid verdict within the deadline. This fallback has confidence 0 and severeSexualOffense false. It cannot trigger watchlist submission. The extension should retain its own local result when analysis fails or returns zero confidence.
+
+- Invalid inputs, including text empty after cleaning, return 400. Per-client throttling returns 429 with Retry-After in seconds and an empty body. On a database failure, use the existing 500 error response.
+- With external analysis enabled, the server runs the local classifier alongside one OpenAI omni-moderation-latest request on masked text. A flagged category and its score can support a borderline local match. A clean external result preserves local detections. Only active rules supply matchedRuleIds and severity. Guidance and replies use local templates. External scores alone cannot set severeSexualOffense or establish authorship. Provider scores and local review decisions stay on the server.
+- Requests contain one message only. No names or account fields are accepted separately. Analysis never submits an event, report or watchlist incident. Successful responses use Cache-Control no-store. Identical masked requests may share a short-lived in-memory result within a rules version, source and language.
+
+### T20 · Automatic dashboard-only Watchlist (draft pending Eden's privacy approval)
+
+This revision supersedes all previous Watchlist proposals for T20–T25. The backend automatically adds or updates internal AI flags without administrator approval. Only authorized dashboard staff see them. The extension submits incidents only. No list download, membership lookup, synchronization, account warning or account enforcement. Ordinary content warnings and v1 routes remain unchanged.
+
+**POST /watchlist/incidents** accepts the analysis request fields plus eventId and username (1–30 ASCII letters, digits, periods or underscores). Submit only after a severe sexual offense signal on incoming DMs, posts or comments. Never submit drafts. Require TLS, a revocable short-lived credential scoped to watchlist:incident, enrollment and network rate limits, and replay protection. Reject malformed input, client verdicts and extra fields. Check event and source and independently reanalyze masked text without the username. Return 204 for processed submissions regardless of inclusion, without membership information.
+
+**Automatic intake** requires severeSexualOffense true and final server confidence of at least 0.75. Escalate uncertain classifications for deeper analysis before intake. Failed or ineligible analyses create no entry. The following provisional bands use unrounded scores and require calibration.
+
+- From 0.75 to below 0.90, suspected.
+- From 0.90 to below 0.95, high_risk.
+- From 0.95 through 1, critical.
+
+Group observations by lowercase reported username. Deduplicate event IDs and repeated submissions of the same message. Count independent retained incidents once each. Use their maximum confidence for riskLevel and recompute on expiry or correction. Repetition can raise review priority only. Names can be reassigned and client DOM can be forged. Every row must show AI suspicion and unverified authorship. Confidence describes content only. Never infer identity or move history to another handle.
+
+**GET /admin/watchlist** returns 200 with up to 20 active entries and nextCursor (opaque Id or null). Optional cursor is reviewer-bound. Each entry includes id, username, classificationSource fixed to ai, attributionStatus fixed to unverified, riskLevel, confidence, incidentCount, firstSeen and lastSeen (UTC), and latest maskedExcerpt. No approval status or bulk export.
+
+**PATCH /admin/watchlist** accepts id and action (dismiss or remove), returning 204. Optional dismissal hides a false positive and prevents replay of dismissed evidence. Only new qualifying evidence may create a fresh flag. Remove deletes the entry and its evidence. No confirm action. Require a dashboard session and case authorization on both admin routes. Return 401 for missing authentication, 403 for denied access and 404 for unknown IDs.
+
+**Privacy** excludes raw text and usernames from logs and telemetry. Store only the reported handle, masked evidence, event reference, source, verdict, timestamps and minimal deduplication and correction data. Expire each incident and related data within 30 days and delete empty entries. Approval of unverified handle retention and credential provisioning are rollout prerequisites. Use synthetic data until then.
+
 ## 1. Route map
 
 Paths are relative to the configured backend origin. v1 is the document version. No path prefix is required. The previous scan prototype is outside v1.
@@ -84,10 +128,10 @@ Return 204 after recording the event and all rule links atomically. An identical
 
 ### POST /reports · BE-5, BE-7
 
-Only an explicit Report action sends incoming text. Disable the button while pending. Create one submissionId per action. Include the original eventId when available, even if the event request is still pending.
+Only an explicit Report action sends incoming content to this endpoint. Disable the button while pending. Create one submissionId per action. Include the original eventId when available, even if the event request is still pending.
 
 ```json
-{"submissionId":"rep_456","eventId":"evt_123","source":"comment","text":"את מטומטמת @demo","matchedRuleIds":["rule_12"]}
+{"submissionId":"rep_456","eventId":"evt_123","source":"comment","username":"demo.author_1","text":"את מטומטמת @demo","matchedRuleIds":["rule_12"]}
 ```
 
 **200 response**
@@ -100,8 +144,15 @@ Only an explicit Report action sends incoming text. Disable the button while pen
 2. Before any write, replace Israeli and international phone numbers, emails and @handles with `[REDACTED]`. Keep at most 200 characters around the match after masking. Never persist the original. Names, addresses and links may remain. The example saves `את מטומטמת [REDACTED]`.
 3. In one transaction, find or create the flag, link its rules and save the first report with reportedAt. If the report arrives first, infer language in memory from the full message before masking using section 2. A later event can supply the authoritative language. Preserve createdAt, reportedAt and excerpt.
 4. Confirm only after commit. On failure retain the request in page memory and allow manual retry with the **same submissionId and identical payload**. Return the original confirmation on replay. Never queue raw text to disk.
+5. Optional `username` (T22, Eden 23 Dec 2026): sent only when the user reports an item that the AI marked as a severe sexual offense, so the team can review the sender (see `docs/mocks/report.with-username.request.json`). Same format as in /watchlist/incidents. Every other report stays without usernames. The backend accepts the field; storing it is part of the watchlist work.
 
 **Proposed conflict handling.** Enforce uniqueness for eventId and submissionId. Compare retries using a server-keyed digest of canonical request fields, without storing raw text. Reject changed payloads under the same submissionId or conflicting event sources or rule sets with 400. A second submission for an already reported event keeps the first excerpt and counts once.
+
+### Author username on POST /reports
+
+On explicit Report only, include the reported author's bare Instagram handle in the optional username field when available. Use 1–30 ASCII letters, digits and underscores with optional single interior dots. Omit the field when the author is unknown or ambiguous. Reject null, empty, prefixed or malformed values with 400. Never substitute the reporting user, a display name, profile URL or an @mention. Retries reuse the original payload.
+
+The handle is an unverified client observation. Validate it in memory only. Keep it out of SQL, logs, analysis, analytics and the confirmation. No watchlist entry is created by a report. Older clients can omit username. The existing draft exclusion and masking of handles inside text remain unchanged.
 
 ## 4. Dashboard · BE-10
 

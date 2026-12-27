@@ -1,5 +1,5 @@
-import type { EventRequest, ReportRequest } from "@besafe/shared";
-import type { BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
+import type { AnalyzeRequest, EventRequest, ReportRequest, WatchlistIncidentRequest } from "@besafe/shared";
+import type { AiOutcome, BackgroundMessage, ExtensionStatus, ReportResult, RulesState } from "../messages";
 import { ApiError, type Api } from "./api";
 import { createEventQueue } from "./events";
 import { readOffReminderDone, readSaved, save, saveOffReminderDone } from "./storage";
@@ -12,6 +12,8 @@ const REFRESH_MINUTES = 5;
 export function createWorker(api: Api) {
   let refreshing: Promise<boolean> | null = null;
   let reminding: Promise<boolean> = Promise.resolve(false);
+  /** Settles when every match event so far was saved and one attempt to send it is over. */
+  let eventsAdded: Promise<void> = Promise.resolve();
   const events = createEventQueue((event) => rememberOnline(api.sendEvent(event)));
 
   /** Remembers if the server could be reached, for the "offline" notice in the popup. */
@@ -55,10 +57,10 @@ export function createWorker(api: Api) {
   }
 
   async function currentRules(): Promise<RulesState> {
-    const { enabled, rules } = await readSaved();
+    const { enabled, aiEnabled, rules } = await readSaved();
     if (!enabled) return { status: "off" };
     if (!rules) return { status: "unavailable" };
-    return { status: "ready", rulesVersion: rules.rulesVersion, rules: rules.items };
+    return { status: "ready", rulesVersion: rules.rulesVersion, rules: rules.items, ai: aiEnabled };
   }
 
   async function getRules(): Promise<RulesState> {
@@ -69,8 +71,8 @@ export function createWorker(api: Api) {
   }
 
   async function getStatus(): Promise<ExtensionStatus> {
-    const { enabled, online, rules } = await readSaved();
-    return { enabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
+    const { enabled, aiEnabled, online, rules } = await readSaved();
+    return { enabled, aiEnabled, online, rulesVersion: rules?.rulesVersion ?? null, rulesCheckedAt: rules?.checkedAt ?? null };
   }
 
   /** One answer at a time, so two Instagram tabs that open together do not both remind. */
@@ -106,7 +108,10 @@ export function createWorker(api: Api) {
 
   async function matchEvent(event: EventRequest): Promise<null> {
     // Not awaited: the icon on the page must not wait for the server.
-    if ((await readSaved()).enabled) inBackground(events.add(event));
+    const adding = readSaved().then(({ enabled }) => (enabled ? events.add(event) : undefined));
+    // A watchlist incident waits for this: the server accepts an incident only for a known event.
+    eventsAdded = Promise.all([eventsAdded, adding.catch(() => {})]).then(() => {});
+    inBackground(adding);
     return null;
   }
 
@@ -122,6 +127,53 @@ export function createWorker(api: Api) {
     return { ok: true };
   }
 
+  async function setAiEnabled(aiEnabled: boolean): Promise<ExtensionStatus> {
+    const before = (await readSaved()).aiEnabled;
+    await save({ aiEnabled });
+    // The switch changes the way every open page checks, so the pages are told at once.
+    if (before !== aiEnabled) await tellInstagramTabs(await currentRules());
+    return getStatus();
+  }
+
+  /**
+   * AI mode (T22): every new text, drafts too. Any failure gives "unavailable", and the page uses
+   * the rules: the AI never makes the extension stop working. The text is masked (in api.analyze),
+   * sent and forgotten: never saved, logged or queued.
+   */
+  async function analyze(request: AnalyzeRequest): Promise<AiOutcome> {
+    const { enabled, aiEnabled } = await readSaved();
+    if (!enabled || !aiEnabled) return { status: "off" };
+    // Not rememberOnline: a failing AI endpoint must not mark the rules server as offline.
+    try {
+      const analysis = await api.analyze(request);
+      // Confidence 0 is the server's own rules fallback (contract T21), not an AI verdict:
+      // the page keeps its own rules result.
+      if (analysis.confidence === 0) return { status: "unavailable" };
+      return { status: "ok", analysis };
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return { status: "unavailable" };
+    }
+  }
+
+  /**
+   * Not awaited by the page. A failure is lost: nothing with a username is kept to send again.
+   * The server accepts an incident only for an event it already has, so the waiting events go
+   * first. When they cannot be delivered the incident is still tried once (the server answers 400).
+   */
+  async function reportIncident(incident: WatchlistIncidentRequest): Promise<null> {
+    const { enabled, aiEnabled } = await readSaved();
+    if (!enabled || !aiEnabled || (incident.source as string) === "dm_draft") return null;
+    inBackground((async () => {
+      await eventsAdded;
+      await events.sendAll().catch((error: unknown) => console.error("Warnly:", error));
+      await api.reportIncident(incident).catch((error: unknown) => {
+        if (!(error instanceof ApiError)) throw error;
+      });
+    })());
+    return null;
+  }
+
   async function startRefreshAlarm(): Promise<void> {
     await chrome.alarms.create(REFRESH_ALARM, { periodInMinutes: REFRESH_MINUTES });
   }
@@ -134,7 +186,7 @@ export function createWorker(api: Api) {
       if ((await readSaved()).enabled && !(await chrome.alarms.get(REFRESH_ALARM))) await startRefreshAlarm();
     },
 
-    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | boolean | null> {
+    async answer(message: BackgroundMessage): Promise<RulesState | ExtensionStatus | ReportResult | AiOutcome | boolean | null> {
       switch (message.type) {
         case "GET_RULES":
           return getRules();
@@ -146,12 +198,18 @@ export function createWorker(api: Api) {
         case "SET_ENABLED":
           await setEnabled(message.enabled);
           return getStatus();
+        case "SET_AI_ENABLED":
+          return setAiEnabled(message.aiEnabled);
+        case "ANALYZE":
+          return analyze(message.analysis);
         case "MATCH_EVENT":
           return matchEvent(message.event);
         case "SEND_REPORT":
           return sendReport(message.report);
         case "OFF_REMINDER":
           return offReminder();
+        case "REPORT_INCIDENT":
+          return reportIncident(message.incident);
       }
     },
   };

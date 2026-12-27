@@ -4,6 +4,7 @@ const methods = new Set(['GET', 'HEAD', 'POST', 'PATCH', 'DELETE', 'OPTIONS', 'P
 const routes = new Set([
     '/health',
     '/rules',
+    '/analyze',
     '/events',
     '/reports',
     '/admin/session',
@@ -38,6 +39,8 @@ export const requestLogger: RequestHandler = (req, res, next) => {
             level: getLogLevel(statusCode),
             method,
             route,
+            aiModel: res.locals.aiModel,
+            aiProviderStatus: res.locals.aiProviderStatus,
             statusCode,
             durationMs: Math.round(performance.now() - start)
         }));

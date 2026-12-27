@@ -272,9 +272,60 @@ function isIncoming(
   return new Set(lastWords).size < lastWords.length ? true : null;
 }
 
+/**
+ * The username of whoever wrote a caption or a comment (T22: only for grooming signals or unwanted sexual content).
+ * It climbs from the text while the block holds no other comment, and takes the first link to a
+ * profile in it: Instagram puts the author's name before the text. Null when there is none.
+ */
+export function findAuthor(text: Element): string | null {
+  const comments = (element: Element) => element.querySelectorAll(SELECTORS.commentLink).length;
+  let block = text;
+  while (block.parentElement && block.parentElement !== text.ownerDocument.body && comments(block.parentElement) <= 1) {
+    block = block.parentElement;
+    if (block.matches('article, [role="dialog"]')) break;
+  }
+  for (const link of block.querySelectorAll('a[href]')) {
+    const username = readUsername(link);
+    if (username && !NOT_PROFILES.has(username)) return username;
+  }
+  return null;
+}
+
+/** Links that look like "/name/" but are pages of Instagram. */
+const NOT_PROFILES = new Set(['explore', 'reels', 'direct', 'accounts', 'stories', 'p', 'reel']);
+
 /** "/demo_friend/" gives "demo_friend". */
 function readUsername(link: Element | null | undefined): string | null {
   return /^\/([\w.]+)\/?$/.exec(link?.getAttribute('href') ?? '')?.[1] ?? null;
+}
+
+/** Only for a user-initiated report. Never treat a mention in the message as its author. */
+export function findReportUsername(element: Element, badgeSpot: Element, source: 'comment' | 'post' | 'dm_incoming') {
+  if (!element.isConnected || !badgeSpot.contains(element)) return;
+  const doc = element.ownerDocument;
+  let author: string | null;
+  if (source === 'dm_incoming') {
+    author = findDmUser(doc);
+    const group = element.closest(SELECTORS.dmMessageGroup);
+    if (!author || !group) return;
+    // Require the chat header and this bubble's sender labels to agree.
+    const labels = [...group.querySelectorAll(SELECTORS.labeledIcon)];
+    if (labels.filter(icon => icon.getAttribute('aria-label')?.match(/[\w.]+$/)?.[0] === author).length < 2) return;
+  } else {
+    let row = badgeSpot.previousElementSibling;
+    if (row?.matches(SELECTORS.ownBadge)) row = row.previousElementSibling;
+    if (!row) return;
+    if (source === 'comment' && !row.matches('h3') && !row.querySelector(SELECTORS.commentLink)) return;
+    const links = [...row.querySelectorAll('a[href]')].filter(link => {
+      const handle = readUsername(link);
+      return handle && readText(link).toLowerCase() === handle.toLowerCase();
+    });
+    if (links.length !== 1) return;
+    author = readUsername(links[0]);
+  }
+  if (!author || author.length > 30 || !/^\w+(?:\.\w+)*$/.test(author)) return;
+  if (author.toLowerCase() === findMyUsername(doc)?.toLowerCase()) return;
+  return author;
 }
 
 /** The DM box and the current draft. We only read it and never write in it. */

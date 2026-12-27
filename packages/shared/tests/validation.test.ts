@@ -87,6 +87,16 @@ test('Reject more than 50 matched rules', () => {
 
 // Report validation
 
+test('Only an explicit incoming report accepts an optional bare author username', () => {
+    for (const username of ['demo.author_1', 'a'.repeat(30), undefined]) {
+        assert.ok(ReportRequestSchema.safeParse({ ...validReport, username }).success);
+    }
+    for (const username of [null, 123, '', '@name', '.a', 'a.', 'a..b', 'a b', 'https://example.org', 'x'.repeat(31)]) {
+        assert.ok(!ReportRequestSchema.safeParse({ ...validReport, username }).success);
+    }
+    assert.ok(!EventRequestSchema.safeParse({ ...validEvent, username: 'author' }).success);
+});
+
 test('Reject reporting a DM draft', () => {
     const result = ReportRequestSchema.safeParse({
         ...validReport,

@@ -87,3 +87,36 @@ model FlagEventRule {
   @@unique([eventId, matchOrder])
   @@map("flag_event_rules")
 }
+
+model WatchGrant {
+  demoUntil DateTime? @map("demo_until") @db.Timestamptz(6)
+  digest    String   @id
+  scope     String
+  principal String
+  expires   DateTime @db.Timestamptz(6)
+
+  @@map("watch_grants")
+}
+
+model WatchEntry {
+  id        String @id
+  username  String @unique
+  incidents WatchIncident[]
+
+  @@map("watch_entries")
+}
+
+model WatchIncident {
+  eventKey   String   @id @map("event_key")
+  messageKey String   @unique @map("message_key")
+  seen       DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz(6)
+  entry      String?
+  account    WatchEntry? @relation(fields: [entry], references: [id], onDelete: Cascade)
+  source     String?
+  confidence Float?
+  excerpt    String?
+
+  @@index([seen], map: "watch_seen")
+  @@index([entry], map: "watch_entry")
+  @@map("watch_incidents")
+}

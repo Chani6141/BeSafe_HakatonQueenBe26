@@ -1,3 +1,5 @@
+import type { AiOutcome } from "../messages";
+import aiCss from "./components/AiInsight.css?inline";
 import popoverCss from "./components/ExplanationPopover.css?inline";
 import reportCss from "./components/ReportButton.css?inline";
 import supportCss from "./components/SelfHarmCard.css?inline";
@@ -13,12 +15,26 @@ import { mountInShadow, type ShadowMount } from "./shadow/mountInShadow";
  * "You already reported this"), rejecting means "failed" (error snackbar with "Try again").
  */
 export interface BadgeHandlers {
-  onReport: () => Promise<void>;
+  /** Omitted: no Report button (T22: an AI finding that names no known rule has nothing to report with). */
+  onReport?: () => Promise<void>;
   /**
    * PROPOSAL, not decided (open question with Noa: "already reported" and who holds it): the
    * item was reported before, so the button starts as "You already reported this".
    */
   alreadyReported?: boolean;
+  /**
+   * Warnly AI: called once each time the (regular, non-support) popover opens, and again on
+   * "Try again". Resolves with the outcome and never rejects in practice; a rejection is treated
+   * as unavailable. Omitted = no AI block and no request.
+   */
+  onAnalyze?: () => Promise<AiOutcome>;
+  /**
+   * T22: the AI found grooming signals or unwanted sexual content. The popover strongly recommends reporting, and the
+   * privacy note says the report carries the sender's username (Eden, 23 Dec 2026).
+   */
+  stronglyRecommendReport?: boolean;
+  /** T22: the report will carry the sender's username, so the privacy note says so. */
+  reportWithUsername?: boolean;
 }
 
 /**
@@ -79,14 +95,14 @@ export function renderBadge(
       return;
     }
     const view = { ...baseView, alreadyReported: currentHandlers.alreadyReported ?? baseView.alreadyReported };
-    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} />;
+    const node = <WarnlyBadge view={view} onReport={currentHandlers.onReport} onAnalyze={currentHandlers.onAnalyze} stronglyRecommendReport={currentHandlers.stronglyRecommendReport} reportWithUsername={currentHandlers.reportWithUsername} />;
     if (mount && mountedLanguage === view.language) {
       mount.update(node);
       return;
     }
     // lang/dir are set when a host is created, so a language change needs a fresh host.
     teardown();
-    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, reportCss, supportCss] });
+    mount = mountInShadow(el, node, { language: view.language, extraCss: [badgeCss, popoverCss, aiCss, reportCss, supportCss] });
     mountedLanguage = view.language;
   };
 

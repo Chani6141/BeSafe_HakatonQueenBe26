@@ -5,9 +5,13 @@ import {
   AdminRuleSchema,
   AdminRuleUpdateSchema,
   AdminStatsQuerySchema,
+  AdminWatchlistPatchSchema,
+  AdminWatchlistQuerySchema,
+  type AdminWatchlistResponse,
   type AdminEvent,
   type AdminRule,
 } from "@besafe/shared";
+import officialWatchlist from "../../../docs/mocks/admin.watchlist.response.json";
 import officialReports from "../../../docs/mocks/admin.reports.response.json";
 import officialRules from "../../../docs/mocks/admin.rules.response.json";
 import error400 from "../../../docs/mocks/error-400.json";
@@ -17,6 +21,7 @@ import error500 from "../../../docs/mocks/error-500.json";
 import type { Transport, TransportResponse } from "./client";
 import { demoEvents } from "./demoReports";
 import { demoRules } from "./demoRules";
+import { demoWatchlistEntries } from "./demoWatchlist";
 import { computeStats, queryReports } from "./mockReports";
 import type { MockScenario } from "./scenarios";
 
@@ -65,6 +70,34 @@ export function createMockTransport(options: MockOptions = {}): Transport {
   // Copies, so editing a rule here never touches the official mock or the demo fixture.
   const rules: AdminRule[] = structuredClone(dataset.rules);
   const events: AdminEvent[] = structuredClone(dataset.events);
+  const watchlist = structuredClone(
+    scenario === "demo" || scenario === "saveError" ? demoWatchlistEntries
+    : scenario === "empty" ? []
+    : (officialWatchlist.entries as AdminWatchlistResponse["entries"]),
+  );
+  const WATCHLIST_PAGE = 20;
+
+  /** Pages of 20 with an opaque cursor, like the contract. The cursor here is the id of the last entry returned. */
+  function handleWatchlistList(query: Record<string, string>): TransportResponse {
+    const parsed = AdminWatchlistQuerySchema.safeParse(query);
+    if (!parsed.success) return reply(400, error400);
+    const start = parsed.data.cursor === undefined ? 0 : watchlist.findIndex((entry) => entry.id === parsed.data.cursor) + 1;
+    if (parsed.data.cursor !== undefined && start === 0) return reply(400, error400);
+    const entries = watchlist.slice(start, start + WATCHLIST_PAGE);
+    const more = start + WATCHLIST_PAGE < watchlist.length;
+    return reply(200, { entries, nextCursor: more ? entries[entries.length - 1]!.id : null });
+  }
+
+  /** Dismiss and remove both take the entry off the active list (the demo has no evidence store). */
+  function handleWatchlistPatch(body: unknown): TransportResponse {
+    const parsed = AdminWatchlistPatchSchema.safeParse(body);
+    if (!parsed.success) return reply(400, error400);
+    if (scenario === "saveError") return reply(500, error500);
+    const index = watchlist.findIndex((entry) => entry.id === parsed.data.id);
+    if (index < 0) return reply(404, error404);
+    watchlist.splice(index, 1);
+    return reply(204);
+  }
 
   function handleRuleUpdate(ruleId: string, body: unknown): TransportResponse {
     const params = AdminRuleParamsSchema.safeParse({ ruleId });
@@ -112,7 +145,8 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     const ruleUpdate = method === "PATCH" ? /^\/admin\/rules\/([^/]+)$/.exec(path) : null;
     const isDataRoute =
       ruleUpdate !== null ||
-      (method === "GET" && (path === "/admin/rules" || path === "/admin/reports" || path === "/admin/stats"));
+      (method === "GET" && (path === "/admin/rules" || path === "/admin/reports" || path === "/admin/stats" || path === "/admin/watchlist")) ||
+      (method === "PATCH" && path === "/admin/watchlist");
     if (!isDataRoute) return reply(404, error404);
 
     // Every data route needs a session (the expired-session scenario always answers 401) and can
@@ -122,6 +156,7 @@ export function createMockTransport(options: MockOptions = {}): Transport {
 
     if (ruleUpdate) return handleRuleUpdate(decodeURIComponent(ruleUpdate[1]!), body);
 
+    if (path === "/admin/watchlist") return method === "PATCH" ? handleWatchlistPatch(body) : handleWatchlistList(query);
     if (path === "/admin/rules") return reply(200, { items: rules });
     if (path === "/admin/reports") {
       const parsed = AdminReportsQuerySchema.safeParse(query);

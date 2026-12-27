@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { act } from "react";
 import type { EventRequest, Rule } from "@besafe/shared";
+import type { AnalyzeResponse as AiVerdict } from "@besafe/shared";
 import { createDraftChecker, newWords, TYPING_PAUSE_MS } from "./draftChecker";
 import { findCommentRow, findEmojiButton } from "./selectors";
 
@@ -503,5 +504,90 @@ describe("the caption editor of a post", () => {
     // A DM bubble may come out of a narrow row as the small chat window; a caption bubble never.
     expect(warnings()[0]!.hasAttribute("data-warnly-draft-outside")).toBe(false);
     expect(caption().textContent).toBe("you idiot");
+  });
+});
+
+describe("AI mode (T22)", () => {
+  const AI_RULES = { ...RULES, ai: true };
+  const verdictFor = (text: string): AiVerdict => ({
+    confidence: 0.9,
+    detection: text.includes("loser")
+      ? { category: "harassment", severity: "medium", matchedRuleIds: ["insult"], explanation: "It puts someone down." }
+      : null,
+    guidance: text.includes("loser") ? { whatToDo: "Say it another way.", resourceIds: ["eran"] } : null,
+    suggestedResponse: text.includes("loser") ? "I see it differently." : null,
+    severeSexualOffense: false,
+  });
+  let analyze: ReturnType<typeof vi.fn<(text: string) => Promise<AiVerdict | null>>>;
+
+  async function startAi(answer: (text: string) => Promise<AiVerdict | null>) {
+    await act(async () => checker.setRules(null));
+    analyze = vi.fn(answer);
+    checker = createDraftChecker({ doc: document, sendEvent: (event) => events.push(event), analyze });
+    await type("");
+    await act(async () => checker.setRules(AI_RULES));
+  }
+
+  it("the AI decides after the pause, and its safer reply comes first", async () => {
+    await startAi(async (text) => verdictFor(text));
+    await type("you loser");
+    await wait(TYPING_PAUSE_MS);
+    expect(analyze).toHaveBeenCalledWith("you loser");
+    expect(warnings()).toHaveLength(1);
+    expect(warningText()).toContain("I see it differently.");
+    expect(events).toEqual([expect.objectContaining({ source: "dm_draft", matchedRuleIds: ["insult"] })]);
+  });
+
+  it("the AI says it is fine: no warning, even where a rule matches", async () => {
+    await startAi(async (text) => verdictFor(text));
+    await type("you idiot");
+    await wait(TYPING_PAUSE_MS);
+    expect(warnings()).toHaveLength(0);
+  });
+
+  it("no verdict: the rules decide", async () => {
+    await startAi(async () => null);
+    await type("you idiot");
+    await wait(TYPING_PAUSE_MS);
+    expect(warnings()).toHaveLength(1);
+  });
+
+  it("an answer for a text she already changed is thrown away", async () => {
+    let answerOld!: (verdict: AiVerdict) => void;
+    await startAi((text) =>
+      text === "you loser" ? new Promise((resolve) => (answerOld = resolve)) : Promise.resolve(verdictFor(text)));
+    await type("you loser");
+    await wait(TYPING_PAUSE_MS);
+    await type("you are nice");
+    await act(async () => answerOld(verdictFor("you loser")));
+    expect(warnings()).toHaveLength(0);
+    await wait(TYPING_PAUSE_MS);
+    expect(warnings()).toHaveLength(0);
+  });
+
+  it("typing a key and deleting it while the answer is on its way still warns", async () => {
+    let answerFirst!: (verdict: AiVerdict) => void;
+    let calls = 0;
+    await startAi((text) =>
+      ++calls === 1 ? new Promise((resolve) => (answerFirst = resolve)) : Promise.resolve(verdictFor(text)));
+    await type("you loser");
+    await wait(TYPING_PAUSE_MS);
+    await type("you loser!");
+    await type("you loser");
+    await act(async () => answerFirst(verdictFor("you loser")));
+    await wait(TYPING_PAUSE_MS);
+    expect(calls).toBe(2); // Asked again for the same text.
+    expect(warnings()).toHaveLength(1);
+  });
+
+  it("typing a new text removes the warning at once", async () => {
+    await startAi(async (text) => verdictFor(text));
+    await type("you loser");
+    await wait(TYPING_PAUSE_MS);
+    expect(warnings()).toHaveLength(1);
+    await type("you loser!");
+    expect(warnings()).toHaveLength(0);
+    await wait(TYPING_PAUSE_MS);
+    expect(warnings()).toHaveLength(1);
   });
 });

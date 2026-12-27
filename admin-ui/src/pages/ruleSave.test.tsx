@@ -138,7 +138,8 @@ describe("saving: success goes back to the list", () => {
     release();
     expect(await screen.findByText(SAVED)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { level: 1, name: "Rules" })).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Category" })).not.toBeInTheDocument();
+    // The editor is gone (the list has its own "Category" filter, so look for the editor Save button).
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     // The list was read again and shows the stored change.
     await waitFor(() => expect(listRules.mock.calls.length).toBe(loads + 1));
     expect(await screen.findByText(/jerk/)).toBeInTheDocument();

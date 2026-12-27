@@ -16,7 +16,7 @@ const app = express();
 app.use(requestLogger, express.json());
 registerExtensionRoutes(app, async (sql, params) => (await db.query(sql, params)).rows);
 registerReports(app, work => db.transaction(tx => work(async (sql, params) => {
-    assert.doesNotMatch(JSON.stringify(params), /@demo|050-123|example\.org|202-555-0123|privateSentinel/);
+    assert.doesNotMatch(JSON.stringify(params), /@demo|050-123|example\.org|202-555-0123|privateSentinel|private_author/);
     return (await tx.query(sql, params)).rows;
 })));
 app.use(errorHandler);
@@ -48,14 +48,14 @@ test('report after event preserves metadata and masks contacts before SQL and lo
     const log = t.mock.method(console, 'log', () => {});
     await event('after').expect(204);
     const before = await read('after');
-    await send({ ...report('after'), text: '@demo demo@example.org 050-1234567, +1 202-555-0123' })
+    await send({ ...report('after'), username: 'private_author', text: '@demo demo@example.org 050-1234567, +1 202-555-0123' })
         .expect(200, { reported: true, eventId: 'after' });
     const saved = await read('after');
     assert.equal(saved.excerpt, '[REDACTED] [REDACTED] [REDACTED], [REDACTED]');
     assert.deepEqual(saved.createdAt, before.createdAt);
     assert.equal(saved.language, 'en');
     assert.ok(saved.reportedAt);
-    assert.doesNotMatch(JSON.stringify(log.mock.calls.map(c => c.arguments)), /@demo|example\.org|050-1234567/);
+    assert.doesNotMatch(JSON.stringify(log.mock.calls.map(c => c.arguments)), /@demo|example\.org|050-1234567|private_author/);
 });
 
 test('invisible separators and multiline numbers are removed before database writes', async () => {

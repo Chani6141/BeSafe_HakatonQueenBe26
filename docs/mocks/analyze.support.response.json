@@ -1,0 +1,20 @@
+{
+  "detection": {
+    "category": "self_harm",
+    "severity": "high",
+    "explanation": "You deserve support.",
+    "matchedRuleIds": [
+      "support_01"
+    ]
+  },
+  "guidance": {
+    "whatToDo": "Reach out to someone you trust.",
+    "resourceIds": [
+      "eran",
+      "sahar"
+    ]
+  },
+  "suggestedResponse": null,
+  "severeSexualOffense": false,
+  "confidence": 0.92
+}

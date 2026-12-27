@@ -17,7 +17,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useApiResource } from "../hooks/useApiResource";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { Messages } from "../i18n/messages";
-import { rulesListPath, rulesPageFromState } from "../pagination";
+import { rulesListPathFromState } from "../rulesFilters";
 import "../components/editor/editor.css";
 
 /**
@@ -36,7 +36,7 @@ export function RuleEditorPage() {
 
   return (
     <div className="editor-shell">
-      <Link to={rulesListPath(rulesPageFromState(location.state))} className="back-link">
+      <Link to={rulesListPathFromState(location.state)} className="back-link">
         {t.editor.back}
       </Link>
       {!rule && <EditorHeader ruleId={ruleId} />}
@@ -103,7 +103,7 @@ function RuleEditor({ rule, allRules }: { rule: AdminRule; allRules: AdminRule[]
   const { t } = useLanguage();
   const navigate = useNavigate();
   // The Rules page this editor was opened from, so Save and Cancel go back to the same page of the list.
-  const listPath = rulesListPath(rulesPageFromState(useLocation().state));
+  const listPath = rulesListPathFromState(useLocation().state);
   const id = useId();
   const client = useApiClient();
   const { expireSession } = useAuth();

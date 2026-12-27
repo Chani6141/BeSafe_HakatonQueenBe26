@@ -15,6 +15,7 @@ export interface AdminConfig {
 }
 
 export interface AdminDeps {
+    demoReview?: boolean;
     config: AdminConfig;
     // Milliseconds since the epoch. Tests replace it to move time forward.
     now?: () => number;

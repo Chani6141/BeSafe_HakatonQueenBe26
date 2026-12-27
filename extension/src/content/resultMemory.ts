@@ -26,6 +26,8 @@ export interface CheckedText {
 interface SavedResult {
   text: string;
   rulesVersion: number;
+  /** The AI's result (T22), or undefined when the rules decided. */
+  given: MatchResult | undefined;
   result: MatchResult;
   /**
    * The eventId of every group of rules that matched here. One post has a short text in the feed
@@ -44,18 +46,20 @@ export function createResultMemory() {
   const byElement = new WeakMap<Element, SavedResult>();
 
   return {
-    check({ element, text, source, key }: TextToCheck, rules: ActiveRules): CheckedText {
+    /** `given`: the AI's result (T22). Without it, the rules check the text. */
+    check({ element, text, source, key }: TextToCheck, rules: ActiveRules, given?: MatchResult): CheckedText {
       const saved = key === null ? byElement.get(element) : byKey.get(key);
-      const isSame = saved?.text === text && saved.rulesVersion === rules.version;
-      const result = isSame ? saved.result : matchText(text, rules.compiled, source);
+      const isSame = saved?.text === text && saved.rulesVersion === rules.version && saved.given === given;
+      const result = isSame ? saved.result : (given ?? matchText(text, rules.compiled, source));
       const eventIds = saved?.eventIds ?? new Map<string, string>();
 
       if (!isSame) {
-        const next = { text, rulesVersion: rules.version, result, eventIds };
+        const next = { text, rulesVersion: rules.version, given, result, eventIds };
         if (key === null) byElement.set(element, next);
         else byKey.set(key, next);
       }
-      if (!result.matched) return { result, eventId: null, newEvent: null };
+      // The AI found something no rule names: shown, but not counted and not reportable.
+      if (!result.matched || result.matchedRuleIds.length === 0) return { result, eventId: null, newEvent: null };
 
       // The order is part of the name: the server refuses an eventId that comes back with another order.
       const { language, matchedRuleIds } = result;

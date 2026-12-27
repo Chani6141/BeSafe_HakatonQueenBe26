@@ -104,12 +104,12 @@ flowchart TB
 
 **Diagram legend:** Pink — Instagram · Lavender — Chrome extension · Blue — Backend · Sage — Admin dashboard
 
-1. The extension reads text as it appears on Instagram and sends it to the backend.
-2. The backend normalizes the text and checks it against **regex and keyword rules**. Each rule has a category, a severity, a reason and pre-written safer alternatives.
-3. If the text is harmful, the extension shows a warning badge; the backend saves a **redacted** report (no usernames, no personal details).
+1. The extension reads text as it appears on Instagram and applies the active rules locally.
+2. A match shows a warning badge and sends an event without text or author information.
+3. On an explicit report, the extension sends incoming text and the author's username when available. The server saves a masked excerpt and discards the separate username.
 4. Admins manage rules and review reports and stats in the dashboard.
 
-An **optional AI layer** (stretch goal) can double-check "weak" regex matches that depend on context and rewrite outgoing messages. BeSafe works fully without it.
+The [T21 backend](backend/README.md#t21-analysis) offers bilingual classification through `POST /analyze` with optional parallel OpenAI Moderation and a Regex fallback. Run `npm run analyze:local --prefix backend` to try the offline demo. Scanner integration is planned for T22.
 
 ---
 

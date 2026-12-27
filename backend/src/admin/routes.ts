@@ -8,7 +8,14 @@ import { createPasswordCheck } from './password';
 import { registerAdminRules } from './rules';
 import { registerAdminReports } from './reportList';
 import { requireSession } from './requireSession';
-import { createSessions } from './session';
+import { createSessions, SESSION_COOKIE } from './session';
+import { createHash, randomUUID } from 'node:crypto';
+
+function reviewDigest(header: string) {
+    const token = header.split(';').map(v => v.trim())
+        .find(v => v.startsWith(SESSION_COOKIE + '='))!.slice(SESSION_COOKIE.length + 1);
+    return createHash('sha256').update(token).digest('hex');
+}
 import { registerAdminStats } from './stats';
 import type { AdminDeps } from './types';
 
@@ -57,7 +64,7 @@ export function createAdminApi(deps: AdminDeps) {
     // Sign in. Wrong or missing password: 401 or 400, never a hint about which part was wrong.
     // Only wrong passwords count as failures; malformed bodies (400) do not.
     function routes(app: Express) {
-        app.post('/admin/session', validateBody(AdminLoginRequestSchema), (req, res) => {
+        app.post('/admin/session', validateBody(AdminLoginRequestSchema), async (req, res) => {
             const key = keyOf(req);
 
             if (!passwordMatches(req.body.password)) {
@@ -66,7 +73,13 @@ export function createAdminApi(deps: AdminDeps) {
             }
 
             limiter.succeed(key);
-            res.set('Set-Cookie', sessions.issue()).status(204).end();
+            const { cookie, token, until } = sessions.issueTicket();
+            if (deps.demoReview && req.secure) {
+                await deps.query(`INSERT INTO watch_grants(digest,scope,principal,expires,demo_until)
+                    VALUES ($1,'watchlist:review',$2,LEAST(now()+interval '15 minutes',$3::timestamptz),$3)`,
+                    [createHash('sha256').update(token).digest('hex'), randomUUID(), until]);
+            }
+            res.set('Set-Cookie', cookie).status(204).end();
         });
 
         // Is the browser still signed in? The gate has already checked the cookie, so reaching this
@@ -76,7 +89,11 @@ export function createAdminApi(deps: AdminDeps) {
         });
 
         // Sign out. The gate has already checked the session; the browser is told to drop the cookie.
-        app.delete('/admin/session', (req, res) => {
+        app.delete('/admin/session', async (req, res) => {
+            if (deps.demoReview) {
+                await deps.query("DELETE FROM watch_grants WHERE digest=$1 AND demo_until IS NOT NULL",
+                    [reviewDigest(req.headers.cookie!)]);
+            }
             res.set('Set-Cookie', sessions.clear()).status(204).end();
         });
 

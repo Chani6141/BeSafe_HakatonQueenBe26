@@ -28,8 +28,14 @@ import type { Category, Language, Severity } from "../contract/types";
  * categories are tracked separately in HEBREW_CATEGORIES_PROPOSED.
  */
 export const PROPOSED_MESSAGES: Record<Language, readonly string[]> = {
-  en: ["popover.showLess", "composer.hideSuggestions", "composer.copyFailed", "support.badgeAria"],
-  he: ["popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed"],
+  en: [
+    "popover.showLess", "composer.hideSuggestions", "composer.copyFailed", "support.badgeAria",
+    "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
+  ],
+  he: [
+    "popover.showAll", "popover.showLess", "composer.hideSuggestions", "composer.copyFailed",
+    "ai.stronglyRecommend", "ai.privacyNoteWithUsername",
+  ],
 };
 
 export interface SeverityMessages {
@@ -57,6 +63,18 @@ export interface Messages {
     mostSevereRule: string;
     showAll: (total: number) => string;
     showLess: string;
+  };
+  ai: {
+    regionLabel: string;
+    title: string;
+    subtitle: string;
+    checking: string;
+    unavailable: string;
+    tryAgain: string;
+    /** T22: grooming signals or unwanted sexual content, above the Report button. */
+    stronglyRecommend: string;
+    /** T22: replaces popover.privacyNote when the report carries the sender's username. */
+    privacyNoteWithUsername: string;
   };
   report: {
     default: string;
@@ -151,6 +169,17 @@ const en: Messages = {
     mostSevereRule: "the most severe rule",
     showAll: (total) => `Show all (${total})`, // required by T13 and the Product Spec: approved
     showLess: "Show less", // PROPOSED
+  },
+  ai: {
+    regionLabel: "Warnly AI context insight",
+    title: "Warnly AI",
+    subtitle: "AI insight • may be inaccurate",
+    checking: "Warnly AI is checking the context…",
+    unavailable: "Context analysis isn't available right now. The explanation above still applies.",
+    tryAgain: "Try again",
+    stronglyRecommend: "We strongly recommend reporting this", // PROPOSED
+    privacyNoteWithUsername:
+      "This report goes only to the Warnly team, with the sender's username so the team can act. Nothing is sent to Instagram.", // PROPOSED
   },
   report: {
     default: "Report to the Warnly team",
@@ -253,6 +282,17 @@ const he: Messages = {
     mostSevereRule: "הכלל החמור ביותר",
     showAll: (total) => `הצגת הכול (${total})`, // PROPOSED
     showLess: "הצגת פחות", // PROPOSED
+  },
+  ai: {
+    regionLabel: "תובנת הקשר של Warnly AI",
+    title: "Warnly AI",
+    subtitle: "תובנת AI • ייתכן שהיא לא מדויקת",
+    checking: "Warnly AI בודק את ההקשר…",
+    unavailable: "ניתוח ההקשר לא זמין כרגע. ההסבר שלמעלה עדיין נכון.",
+    tryAgain: "לנסות שוב",
+    stronglyRecommend: "אנחנו ממליצים מאוד לדווח על זה", // PROPOSED
+    privacyNoteWithUsername:
+      "הדיווח נשלח רק לצוות Warnly, עם שם המשתמש של השולח כדי שהצוות יוכל לטפל. שום דבר לא נשלח לאינסטגרם.", // PROPOSED
   },
   report: {
     default: "דיווח לצוות Warnly",

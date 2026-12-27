@@ -10,6 +10,154 @@ in the v1 contract belong to later tasks.
 Use `npm run dev` to start the TypeScript server. The old `server.js` file runs
 the separate `POST /scan` prototype outside API v1.
 
+## T21 analysis
+
+`POST /analyze` accepts the [T20 request](../docs/mocks/analyze.request.json) and
+returns the [shared verdict](../packages/shared/src/moderation.ts). The route
+reads the same active rules as `GET /rules` and performs no database writes.
+An existing key alone never sends text to OpenAI. AI_MODEL selects omni-moderation-latest (default) or gpt-6-luna.
+
+| AI_ENABLED | LOCAL_MODEL_ENABLED | Mode |
+| --- | --- | --- |
+| false | true (default) | Bilingual in-process classifier, no network calls to a model provider |
+| false | false | Literal rules, confidence zero |
+| true | true | Local classification and the selected OpenAI model in parallel, requires OPENAI_API_KEY |
+| true | false | Invalid configuration. Moderation requires the local classifier. |
+
+### Checking the deployed model
+
+Send a new synthetic comment to `POST /analyze` and check that server's request log.
+`aiModel` identifies the configured model. Look for `aiProviderStatus` equal to
+`completed` to confirm a validated provider response. Luna returns a category or
+`safe`. The server supplies the explanation and guidance, so different messages
+can produce identical wording even when Luna responds.
+
+`disabled`, `skipped` and `limited` indicate no provider attempt. `cache` and
+`shared` reuse previous or in-flight work. `failed`, `timeout` and `cancelled`
+indicate an unsuccessful attempt. Provider HTTP errors 400, 401, 403, 404 and 429
+appear as `bad_request`, `unauthorized`, `forbidden`, `not_found` and `rate_limited`
+respectively. The log omits the message, label and error details.
+
+### How the two results combine
+
+With AI_ENABLED=true, AI_MODEL=gpt-6-luna selects paid Responses API classification of one masked message with store=false. Only validated labels are accepted. Run node --import tsx scripts/evaluate-luna.ts --send-redacted from backend to evaluate the 32 synthetic examples using the configured API key.
+
+With the default AI_MODEL=omni-moderation-latest, on a cache miss start one `POST /v1/moderations` request alongside the first
+local pass. Only the model name and masked text go into the request body.
+There is no chat completion, free-form model output or prompt containing the
+rule catalog. A clean Moderation result cannot veto a local detection.
+
+| Flagged Moderation category | BeSafe candidate |
+| --- | --- |
+| harassment | harassment |
+| harassment/threatening, hate/threatening | threats |
+| hate | hate_speech |
+| sexual, sexual/minors | sexual_content |
+| self-harm, self-harm/intent, self-harm/instructions | self_harm |
+
+A mapped flag can trigger a detection without a local text match. The detailed
+pass first looks for a specific local candidate. If none qualifies, the service
+uses the first active rule by support priority, severity and catalog order in
+the flagged categories for routing. Its ID does not establish a subtype.
+This path returns generic copy, confidence 0.5 and no severe flag or rewrite.
+Provider scores are validated but do not override the flags. Only local evidence can match
+personal information requests, scams and grooming. Rules and templates
+supply the user-facing text. Self-harm takes priority and has no suggested reply.
+
+Both engines share one five-second deadline by default (`AI_TIMEOUT_MS=5000`).
+The local classifier completes its own review while Moderation runs. If OpenAI
+times out, fails, returns invalid output or reaches its quota, the server
+keeps the validated local result, including its confidence and guidance.
+An optional combined review that fails or runs out of time also keeps that
+result. A timeout cancels the outstanding request without starting a new timer.
+
+If the local model also fails or cannot finish within the deadline, Regex
+returns active matches with zero confidence and a false severe flag.
+Concurrent requests share work. A degraded result is never cached, so the
+next request can retry Moderation. Normal offline mode retains its own cache.
+
+### Try the local model
+
+After building the shared packages, run these commands from the repository root.
+The demo uses the seed rules and synthetic examples. It needs no database, key,
+external model download or running HTTP service.
+
+```sh
+npm run analyze:local --prefix backend
+```
+
+To test one T20 JSON request in PowerShell, pass it on standard input.
+
+```powershell
+Get-Content docs/mocks/analyze.request.json -Raw | npm.cmd --prefix backend run analyze:local -- --stdin
+```
+
+### Training and limits
+
+The local classifier fits a nearest-neighbour model in memory when it first
+sees an active rule snapshot. It combines bilingual rule patterns with
+[synthetic examples](src/ai/trainingExamples.ts) keyed by active rule ID.
+No user messages, reports, or QA rows are ingested as training examples.
+The first stage scores word overlap. The second stage reviews uncertain
+or serious candidates using word pairs, character trigrams and benign
+counterexamples. The model combines its strongest additional match with
+literal matches and selects guidance from local templates. Admin edits
+replace the snapshot. Only active IDs are eligible.
+
+Confidence is a heuristic similarity score. It is not a probability of
+misconduct. This is a small text classifier with curated responses. It can
+miss new slang, irony, speaker intent and long-range context. The serious
+signal has additional conservative checks for coercion or distribution
+threats. Validate and calibrate on independent data before any rollout.
+
+### Verification
+
+For local verification, build both packages from the repository root, then
+run the backend suite with the dependencies installed and Prisma Client generated.
+
+```sh
+npm run build --prefix packages/shared
+npm run build --prefix packages/rule-engine
+npm run typecheck --prefix backend
+npm test --prefix backend
+```
+
+The analysis tests inject a fake provider or an offline HTTP transport into the
+OpenAI SDK. The dataset test compares Regex, the local classifier and hybrid
+analysis with neutral simulated Moderation responses for the same seed snapshot.
+It counts invalid requests separately. The QA set helped tune local thresholds.
+These regression checks cannot measure live Moderation accuracy or latency.
+
+An additional [32 synthetic messages](../docs/qa/local-model-check.json)
+exercise new wording after threshold selection. Run both evaluations from
+`backend/` with `node --import tsx --test test/analysisDataset.test.ts test/localClassifier.test.ts`.
+
+| Initial evaluation | Local detections | Rule detections | Local false alarms | Rule false alarms |
+| --- | --- | --- | --- | --- |
+| QA development data | 185/185 | 184/185 | 6/99 | 7/99 |
+| Additional examples | 9/16 | 4/16 | 0/16 | 0/16 |
+
+Four empty or oversized QA inputs returned 400. The development sample
+counts detection of any harm. On the additional examples, eight of the
+sixteen harmful messages also had the expected primary category. These
+small synthetic samples cannot establish safety on real conversations.
+
+### Enabling Moderation on a server
+
+Confirm the project's privacy settings before sending content. Set
+`OPENAI_API_KEY` as a server secret, keep `LOCAL_MODEL_ENABLED=true`, set
+`AI_ENABLED=true` and restart the backend. See [.env.example](.env.example)
+for the deadline, local review threshold and cache settings. The service
+masks email addresses, handles and phone-like numbers. Free text can still
+contain personal information. The SDK disables debug logging and automatic
+retries. Review the [provider data controls](https://developers.openai.com/api/docs/guides/your-data)
+and [Moderation input restrictions](https://developers.openai.com/api/docs/guides/moderation) before rollout.
+
+The default limits are 60 requests per client and 120 external calls per minute
+per process. A second instance has its own counters. Verify proxy settings and
+restrict access upstream. A cache hit skips the provider. Set `AI_CACHE_TTL_SECONDS=0`
+to retain no completed results. In-flight duplicate requests still share work.
+
 ## T05 database
 
 Run commands from `backend/` after installing dependencies and building
@@ -454,3 +602,4 @@ repository root.
 | `GET /health` returns 500 | Check the network connection, Supabase availability and database URL privately. |
 | Browser reports a CORS error | Compare the browser origin with the configured dashboard origin or extension ID. Restart after changing settings. |
 | Only `POST /scan` works | Stop the legacy prototype and run `npm run dev` from `backend/`. |
+For the original 284 valid rows, run `node --import tsx scripts/evaluate-luna.ts --send-redacted --original`. Without --original the script keeps the 32-example Hebrew benchmark. Both modes send masked text to Luna and reuse its labels for the combined comparison.

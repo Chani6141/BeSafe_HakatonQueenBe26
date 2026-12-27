@@ -8,6 +8,13 @@ export interface PrivacySection {
 
 export interface PopupTexts {
   switchLabel: string;
+  aiTitle: string;
+  aiDescription: string;
+  aiPrivacyLine: string;
+  aiNeedsProtection: string;
+  aiSwitchLabel: string;
+  aiOn: string;
+  aiOff: string;
   loading: string;
   statusOn: string;
   statusOff: string;
@@ -36,6 +43,13 @@ export interface PopupTexts {
 
 const en: PopupTexts = {
   switchLabel: "Warnly protection",
+  aiTitle: "Warnly AI",
+  aiDescription: "AI checks the texts instead of the rules",
+  aiPrivacyLine: "When on, every text is sent for analysis, with phone numbers, emails and @usernames hidden.",
+  aiNeedsProtection: "Available when protection is on",
+  aiSwitchLabel: "Warnly AI",
+  aiOn: "Warnly AI is on",
+  aiOff: "Warnly AI is off",
   loading: "Loading…",
   statusOn: "Protection is on",
   statusOff: "Protection is off",
@@ -60,7 +74,7 @@ const en: PopupTexts = {
   privacySections: [
     {
       title: "What is checked",
-      body: "Only text on instagram.com: posts, comments and messages open on screen, and the DM you are typing. Never images. The check happens inside your browser.",
+      body: "Only text on instagram.com: posts, comments and messages open on screen, and the DM you are typing. Never images. The check happens inside your browser, unless Warnly AI is on.",
     },
     {
       title: "What is saved",
@@ -68,19 +82,31 @@ const en: PopupTexts = {
     },
     {
       title: 'Only when you press "Report"',
-      body: "The text is sent to the Warnly server. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
+      body: "The text is sent to the Warnly server. The sender's username is sent only when Warnly AI found grooming signals or unwanted sexual content. Phone numbers, emails and @usernames are replaced before saving, and at most 200 characters are saved. Other details in the text stay as they are.",
+    },
+    {
+      title: "Warnly AI (optional)",
+      body: "Off by default. When it is on, every new text on Instagram (posts, comments and messages) and the DM you are typing, after a short pause, are sent to the Warnly server for analysis. Phone numbers, emails and @usernames are hidden first. The text is not saved, and nothing is sent to Instagram. If the AI finds grooming signals or unwanted sexual content in a post, comment or message someone else wrote, that person's username is sent to the Warnly team automatically. If the server does not answer, the regular rules check instead. AI can be wrong.",
     },
   ],
   privacyPoints: [
+    "Warnly AI is off unless you turn it on",
     "While protection is off, nothing is checked or sent",
     "Matches and reports are kept for up to 30 days",
-    "The text you type in a DM is never sent to us",
+    "The text you type in a DM is never sent to us, unless Warnly AI is on",
     "Warnly never blocks, never reports on its own, and sends nothing to Instagram",
   ],
 };
 
 const he: PopupTexts = {
   switchLabel: "ההגנה של Warnly",
+  aiTitle: "Warnly AI",
+  aiDescription: "AI בודק את הטקסטים במקום הכללים",
+  aiPrivacyLine: "כשהוא פועל, כל טקסט נשלח לניתוח, אחרי שמספרי טלפון, מיילים ו־@שמות משתמש מוסתרים.",
+  aiNeedsProtection: "זמין כשההגנה פועלת",
+  aiSwitchLabel: "Warnly AI",
+  aiOn: "Warnly AI פועל",
+  aiOff: "Warnly AI כבוי",
   loading: "טוען…",
   statusOn: "ההגנה פעילה",
   statusOff: "ההגנה כבויה",
@@ -105,7 +131,7 @@ const he: PopupTexts = {
   privacySections: [
     {
       title: "מה נבדק",
-      body: "רק טקסט ב־instagram.com: פוסטים, תגובות והודעות שפתוחים על המסך, והודעה שכותבים ב־DM. לא תמונות. הבדיקה נעשית בתוך הדפדפן.",
+      body: "רק טקסט ב־instagram.com: פוסטים, תגובות והודעות שפתוחים על המסך, והודעה שכותבים ב־DM. לא תמונות. הבדיקה נעשית בתוך הדפדפן, אלא אם Warnly AI פועל.",
     },
     {
       title: "מה נשמר",
@@ -113,13 +139,18 @@ const he: PopupTexts = {
     },
     {
       title: 'רק כשלוחצים "דיווח"',
-      body: "הטקסט נשלח לשרת של Warnly. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
+      body: "הטקסט נשלח לשרת של Warnly. שם המשתמש של השולח נשלח רק כש־Warnly AI זיהה סימני פיתוי או תוכן מיני לא רצוי. מספרי טלפון, כתובות מייל ו־@שמות משתמש מוחלפים לפני השמירה, ונשמרים עד 200 תווים. פרטים אחרים בטקסט נשארים כמו שהם.",
+    },
+    {
+      title: "Warnly AI (אופציונלי)",
+      body: "כבוי כברירת מחדל. כשהוא פועל, כל טקסט חדש באינסטגרם (פוסטים, תגובות והודעות) והודעה שכותבים ב־DM, אחרי הפסקה קצרה בהקלדה, נשלחים לשרת של Warnly לניתוח. מספרי טלפון, מיילים ו־@שמות משתמש מוסתרים קודם. הטקסט לא נשמר ולא נשלח לאינסטגרם. אם ה־AI מזהה סימני פיתוי או תוכן מיני לא רצוי בפוסט, בתגובה או בהודעה שמישהו אחר כתב, שם המשתמש שלו נשלח לצוות Warnly אוטומטית. אם השרת לא עונה, הכללים הרגילים בודקים במקומו. ה־AI יכול לטעות.",
     },
   ],
   privacyPoints: [
+    "Warnly AI כבוי, אלא אם מפעילים אותו",
     "כשההגנה כבויה, שום דבר לא נבדק ולא נשלח",
     "סימונים ודיווחים נשמרים עד 30 יום",
-    "הטקסט שכותבים ב־DM אף פעם לא נשלח אלינו",
+    "הטקסט שכותבים ב־DM לא נשלח אלינו, אלא אם Warnly AI פועל",
     "Warnly לא חוסם, לא מדווח לבד ולא שולח דבר לאינסטגרם",
   ],
 };
